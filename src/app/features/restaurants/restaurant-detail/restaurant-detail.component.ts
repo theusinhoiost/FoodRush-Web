@@ -106,9 +106,13 @@ export class RestaurantDetailComponent implements OnInit {
     }));
   });
 
-  // New Menu Item Form State
+  // New / Edit Menu Item Form State
   protected readonly showNewItemModal = signal(false);
+  protected readonly editingItemId = signal<string | null>(null);
   protected readonly isSavingDish = signal(false);
+  protected readonly selectedDishImageFile = signal<File | null>(null);
+  protected readonly isUploadingRestaurantImage = signal(false);
+  protected readonly imageFeedback = signal<string | null>(null);
   protected readonly newDishForm = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(100)]],
     description: [''],
@@ -282,11 +286,116 @@ export class RestaurantDetailComponent implements OnInit {
     this.customizationError.set(null);
   }
 
+  onEditMenuItem(item: MenuItemResponse): void {
+    if (!this.canManageMenu()) return;
+    this.editingItemId.set(item.id);
+    const firstSize = item.sizes?.[0];
+    this.newDishForm.patchValue({
+      name: item.name,
+      description: item.description ?? '',
+      basePrice: item.basePrice,
+      sizeName: firstSize?.name ?? 'Tradicional',
+      sizePrice: firstSize?.price ?? item.basePrice,
+      stockQuantity: firstSize?.stockQuantity ?? 30,
+    });
+    this.showNewItemModal.set(true);
+  }
+
+  cancelDishForm(): void {
+    this.showNewItemModal.set(false);
+    this.editingItemId.set(null);
+    this.selectedDishImageFile.set(null);
+    this.newDishForm.reset({ basePrice: 29.9, sizeName: 'Tradicional', sizePrice: 29.9, stockQuantity: 30 });
+  }
+
+  onSelectDishImage(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+    this.selectedDishImageFile.set(file);
+  }
+
+  onUploadRestaurantImage(event: Event): void {
+    if (!this.canManageMenu()) return;
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    const id = this.restaurantId();
+    if (!file || !id) return;
+
+    this.isUploadingRestaurantImage.set(true);
+    this.imageFeedback.set(null);
+    this.restaurantService.uploadImage(id, file).subscribe({
+      next: (updated) => {
+        this.restaurant.set(updated);
+        this.isUploadingRestaurantImage.set(false);
+        this.imageFeedback.set('Foto do restaurante atualizada com sucesso!');
+        input.value = '';
+      },
+      error: (err: HttpErrorResponse) => {
+        this.isUploadingRestaurantImage.set(false);
+        const problem = err.error as ProblemDetail | undefined;
+        this.imageFeedback.set(problem?.detail || 'Erro ao enviar foto do restaurante.');
+        input.value = '';
+      },
+    });
+  }
+
+  onDeleteRestaurantImage(): void {
+    if (!this.canManageMenu()) return;
+    const id = this.restaurantId();
+    if (!id) return;
+
+    this.isUploadingRestaurantImage.set(true);
+    this.restaurantService.deleteImage(id).subscribe({
+      next: () => {
+        this.restaurant.update((r) => (r ? { ...r, imageUrl: null } : r));
+        this.isUploadingRestaurantImage.set(false);
+        this.imageFeedback.set('Foto do restaurante removida.');
+      },
+      error: () => {
+        this.isUploadingRestaurantImage.set(false);
+      },
+    });
+  }
+
+  onUploadDishImage(item: MenuItemResponse, event: Event): void {
+    if (!this.canManageMenu()) return;
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    this.menuService.uploadImage(item.id, file).subscribe({
+      next: (updated) => {
+        this.menuItems.update((list) => list.map((i) => (i.id === updated.id ? updated : i)));
+        this.imageFeedback.set(`Foto do prato "${item.name}" atualizada com sucesso!`);
+        input.value = '';
+      },
+      error: (err: HttpErrorResponse) => {
+        const problem = err.error as ProblemDetail | undefined;
+        this.imageFeedback.set(problem?.detail || 'Erro ao enviar foto do prato.');
+        input.value = '';
+      },
+    });
+  }
+
+  onDeleteDishImage(item: MenuItemResponse): void {
+    if (!this.canManageMenu()) return;
+    this.menuService.deleteImage(item.id).subscribe({
+      next: () => {
+        this.menuItems.update((list) =>
+          list.map((i) => (i.id === item.id ? { ...i, imageUrl: null } : i))
+        );
+        this.imageFeedback.set(`Foto do prato "${item.name}" removida.`);
+      },
+    });
+  }
+
   onCreateMenuItem(): void {
     if (!this.canManageMenu()) return;
     if (this.newDishForm.invalid) return;
     this.isSavingDish.set(true);
     const val = this.newDishForm.getRawValue();
+    const editId = this.editingItemId();
+    const dishFile = this.selectedDishImageFile();
 
     const payload: MenuItemRequest = {
       name: val.name!,
@@ -305,12 +414,43 @@ export class RestaurantDetailComponent implements OnInit {
         : [],
     };
 
+    const finalizeWithOptionalImage = (savedItem: MenuItemResponse, targetId: string) => {
+      if (dishFile) {
+        this.menuService.uploadImage(savedItem.id, dishFile).subscribe({
+          next: (withImg) => {
+            this.menuItems.update((list) => list.map((i) => (i.id === targetId ? withImg : i)));
+            this.isSavingDish.set(false);
+            this.imageFeedback.set(`Foto do prato "${withImg.name}" enviada com sucesso!`);
+            this.cancelDishForm();
+          },
+          error: () => {
+            this.isSavingDish.set(false);
+            this.cancelDishForm();
+          },
+        });
+      } else {
+        this.isSavingDish.set(false);
+        this.cancelDishForm();
+      }
+    };
+
+    if (editId) {
+      this.menuService.updateMenuItem(this.restaurantId(), editId, payload).subscribe({
+        next: (updated) => {
+          this.menuItems.update((list) => list.map((i) => (i.id === editId ? updated : i)));
+          finalizeWithOptionalImage(updated, updated.id);
+        },
+        error: () => {
+          this.isSavingDish.set(false);
+        },
+      });
+      return;
+    }
+
     this.menuService.createMenuItem(this.restaurantId(), payload).subscribe({
       next: (created) => {
         this.menuItems.update((list) => [...list, created]);
-        this.isSavingDish.set(false);
-        this.showNewItemModal.set(false);
-        this.newDishForm.reset({ basePrice: 29.9, sizeName: 'Tradicional', sizePrice: 29.9, stockQuantity: 30 });
+        finalizeWithOptionalImage(created, created.id);
       },
       error: () => {
         this.isSavingDish.set(false);

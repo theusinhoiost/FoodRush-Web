@@ -7,6 +7,9 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
+    "e2e": "playwright test",
+    "e2e:ui": "SLOW_MO=500 playwright test --ui --workers=1",
+    "e2e:headed": "SLOW_MO=600 playwright test --headed --workers=1",
     "serve:ssr:foodrush-web": "node dist/foodrush-web/server/server.mjs"
   },
   "private": true,
@@ -35,6 +38,7 @@
     "@angular/build": "^22.2.5",
     "@angular/cli": "^22.2.5",
     "@angular/compiler-cli": "^22.2.0",
+    "@playwright/test": "^1.65.1",
     "@spartan-ng/cli": "^1.9.0",
     "@tailwindcss/postcss": "^4.1.12",
     "@types/express": "^5.0.1",

@@ -290,8 +290,16 @@
           <div>
             <!-- Visual Cover Header -->
             <div class="relative h-28 bg-linear-to-br from-orange-500/20 via-red-500/15 to-amber-500/10 flex items-center justify-between px-5">
-              <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-background shadow-md border border-border text-primary group-hover:scale-105 transition-transform">
-                <ng-icon [name]="getRestaurantIcon(restaurant.tradeName)" class="text-2xl" />
+              <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-background shadow-md border border-border text-primary group-hover:scale-105 transition-transform overflow-hidden">
+                @if (restaurant.imageUrl) {
+                  <img
+                    [src]="restaurant.imageUrl"
+                    [alt]="restaurant.tradeName"
+                    class="h-full w-full object-cover"
+                  />
+                } @else {
+                  <ng-icon [name]="getRestaurantIcon(restaurant.tradeName)" class="text-2xl" />
+                }
               </div>
 
               <div class="flex items-center gap-2">

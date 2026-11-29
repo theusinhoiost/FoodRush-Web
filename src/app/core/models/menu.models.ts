@@ -61,5 +61,6 @@ export interface MenuItemResponse {
   available: boolean;
   sizes: MenuItemSizeDetail[];
   complementGroups: ComplementGroupDetail[];
+  imageUrl?: string | null;
 }
 

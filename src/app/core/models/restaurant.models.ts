@@ -22,6 +22,7 @@ export interface RestaurantResponse {
   commissionRate?: number;
   mpConnected?: boolean;
   mpCollectorId?: string;
+  imageUrl?: string | null;
 }
 
 export interface RestaurantPatchRequest {

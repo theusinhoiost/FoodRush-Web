@@ -74,6 +74,7 @@ export class ProfileComponent implements OnInit {
   protected readonly users = signal<UserResponse[]>([]);
   protected readonly addresses = signal<AddressResponse[]>([]);
   protected readonly isSaving = signal(false);
+  protected readonly isUploadingAvatar = signal(false);
   protected readonly saveMessage = signal<string | null>(null);
 
   protected readonly isPreviewingProfileAddress = signal(false);
@@ -357,6 +358,47 @@ export class ProfileComponent implements OnInit {
     this.userService.toggleActive(user.id).subscribe({
       next: (updated) => {
         this.users.update((list) => list.map((u) => (u.id === updated.id ? updated : u)));
+      },
+    });
+  }
+
+  onUploadAvatar(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    this.isUploadingAvatar.set(true);
+    this.saveMessage.set(null);
+
+    this.userService.uploadAvatar(file).subscribe({
+      next: (updated) => {
+        this.isUploadingAvatar.set(false);
+        this.authService.setCurrentUser(updated);
+        this.saveMessage.set('Foto de perfil atualizada com sucesso!');
+        input.value = '';
+      },
+      error: (err: HttpErrorResponse) => {
+        this.isUploadingAvatar.set(false);
+        const problem = err.error as ProblemDetail | undefined;
+        this.saveMessage.set(problem?.detail || 'Erro ao enviar foto de perfil.');
+        input.value = '';
+      },
+    });
+  }
+
+  onDeleteAvatar(): void {
+    const current = this.authService.currentUser();
+    if (!current) return;
+
+    this.isUploadingAvatar.set(true);
+    this.userService.deleteAvatar().subscribe({
+      next: () => {
+        this.isUploadingAvatar.set(false);
+        this.authService.setCurrentUser({ ...current, imageUrl: null });
+        this.saveMessage.set('Foto de perfil removida.');
+      },
+      error: () => {
+        this.isUploadingAvatar.set(false);
       },
     });
   }

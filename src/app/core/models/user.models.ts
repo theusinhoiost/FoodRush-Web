@@ -21,6 +21,7 @@ export interface UserResponse {
   role: UserRole;
   active: boolean;
   address?: AddressResponse;
+  imageUrl?: string | null;
   createdAt?: string;
 }
 

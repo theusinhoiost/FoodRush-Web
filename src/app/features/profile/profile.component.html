@@ -63,8 +63,43 @@
       <div [class]="isAdmin() ? 'lg:col-span-5 space-y-6' : 'w-full space-y-6'">
         <div hlmCard class="rounded-2xl border-border p-6 shadow-sm space-y-5">
           <div class="flex items-center gap-4 pb-4 border-b border-border">
-            <div class="h-14 w-14 rounded-2xl bg-gradient-to-br from-red-500 to-orange-500 text-white flex items-center justify-center text-2xl font-extrabold shadow">
-              {{ (authService.currentUser()?.name || 'U')[0].toUpperCase() }}
+            <div class="flex flex-col items-center gap-1.5 shrink-0">
+              <div class="h-16 w-16 rounded-2xl bg-gradient-to-br from-red-500 to-orange-500 text-white flex items-center justify-center text-2xl font-extrabold shadow overflow-hidden">
+                @if (authService.currentUser()?.imageUrl; as avatarUrl) {
+                  <img
+                    [src]="avatarUrl"
+                    [alt]="authService.currentUser()?.name || 'Avatar'"
+                    class="h-full w-full object-cover"
+                  />
+                } @else {
+                  {{ (authService.currentUser()?.name || 'U')[0].toUpperCase() }}
+                }
+              </div>
+              <div class="flex items-center gap-1">
+                <label
+                  for="avatar-image-input"
+                  class="cursor-pointer inline-flex items-center gap-1 rounded-md bg-primary/10 hover:bg-primary/20 text-primary px-2 py-0.5 text-[10px] font-semibold transition-colors"
+                >
+                  <ng-icon name="lucideCamera" class="text-[10px]" />
+                  <span>{{ isUploadingAvatar() ? '...' : 'Foto' }}</span>
+                </label>
+                <input
+                  id="avatar-image-input"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  class="hidden"
+                  (change)="onUploadAvatar($event)"
+                />
+                @if (authService.currentUser()?.imageUrl) {
+                  <button
+                    type="button"
+                    class="text-[10px] text-destructive hover:underline px-1"
+                    (click)="onDeleteAvatar()"
+                  >
+                    Remover
+                  </button>
+                }
+              </div>
             </div>
             <div>
               <h2 class="text-lg font-bold leading-tight">
