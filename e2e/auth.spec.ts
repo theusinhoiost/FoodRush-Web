@@ -112,7 +112,7 @@ test.describe('Autenticação e Criação de Contas (Spring Boot Localhost)', ()
     await expect(page.locator('header').getByRole('link', { name: /Painel KDS/i })).toBeVisible();
   });
 
-  test('deve permitir ao usuário fazer upload da foto de perfil (avatar) em /profile', async ({
+  test('deve permitir ao usuário fazer upload da foto de perfil (avatar) em /profile e sincronizar na navbar', async ({
     page,
   }) => {
     await page.goto('/login');
@@ -126,5 +126,26 @@ test.describe('Autenticação e Criação de Contas (Spring Boot Localhost)', ()
     await page.locator('#avatar-image-input').setInputFiles('public/favicon-32x32.png');
 
     await expect(page.getByText('Foto de perfil atualizada com sucesso!')).toBeVisible();
+    // Verificar que o avatar na navbar também exibe a tag <img> com a foto atualizada
+    await expect(page.locator('header img[alt="Matheus Cliente"]')).toBeVisible();
+  });
+
+  test('deve permitir ao Admin acessar /admin sem deslogar e visualizar as métricas da plataforma', async ({
+    page,
+  }) => {
+    await page.goto('/login');
+    await page.getByRole('button', { name: /Admin admin@foodrush.com/i }).click();
+    await expect(page).toHaveURL(/\/restaurants/);
+
+    // Clicar no botão Superadmin na navbar
+    await page.locator('header').getByRole('link', { name: /Superadmin/i }).click();
+    await expect(page).toHaveURL(/\/admin/);
+
+    // Verificar que continua logado como Admin e que os 4 cards de métricas aparecem
+    await expect(page.locator('header')).toContainText('Admin FoodRush');
+    await expect(page.getByText('Volume Transacionado (GMV)')).toBeVisible();
+    await expect(page.getByText('Receita da Plataforma (Split)')).toBeVisible();
+    await expect(page.getByText('Restaurantes Cadastrados')).toBeVisible();
+    await expect(page.getByText('Usuários & Pedidos')).toBeVisible();
   });
 });

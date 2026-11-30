@@ -119,6 +119,24 @@ export class ProfileComponent implements OnInit {
       });
     }
 
+    if (this.authService.isAuthenticated()) {
+      this.userService.getProfile().subscribe({
+        next: (freshProfile) => {
+          this.authService.setCurrentUser(freshProfile);
+          this.profileForm.patchValue({
+            name: freshProfile.name,
+            email: freshProfile.email,
+            phone: freshProfile.phone,
+            address: {
+              cep: freshProfile.address?.cep ?? '',
+              number: freshProfile.address?.number ?? '',
+              complement: freshProfile.address?.complement ?? '',
+            },
+          });
+        },
+      });
+    }
+
     if (this.authService.isAuthenticated() && this.isAdmin()) {
       this.loadUsers();
       this.loadAddresses();
