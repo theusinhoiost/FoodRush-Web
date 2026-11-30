@@ -64,6 +64,7 @@ export class ProfileComponent implements OnInit {
 
   protected readonly myRestaurant = signal<RestaurantResponse | null>(null);
   protected readonly isConnectingMp = signal(false);
+  protected readonly isUploadingRestaurantPhoto = signal(false);
   protected readonly mpFeedback = signal<string | null>(null);
 
   protected readonly formatAddress = getFormattedAddress;
@@ -190,6 +191,47 @@ export class ProfileComponent implements OnInit {
       },
       error: () => {
         this.isConnectingMp.set(false);
+      },
+    });
+  }
+
+  onUploadMyRestaurantImage(event: Event): void {
+    const r = this.myRestaurant();
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!r?.id || !file) return;
+
+    this.isUploadingRestaurantPhoto.set(true);
+    this.mpFeedback.set(null);
+    this.restaurantService.uploadImage(r.id, file).subscribe({
+      next: (updated) => {
+        this.myRestaurant.set(updated);
+        this.isUploadingRestaurantPhoto.set(false);
+        this.mpFeedback.set('Foto do restaurante atualizada com sucesso!');
+        input.value = '';
+      },
+      error: (err: HttpErrorResponse) => {
+        this.isUploadingRestaurantPhoto.set(false);
+        const problem = err.error as ProblemDetail | undefined;
+        this.mpFeedback.set(problem?.detail || 'Erro ao atualizar foto do restaurante.');
+        input.value = '';
+      },
+    });
+  }
+
+  onDeleteMyRestaurantImage(): void {
+    const r = this.myRestaurant();
+    if (!r?.id) return;
+
+    this.isUploadingRestaurantPhoto.set(true);
+    this.restaurantService.deleteImage(r.id).subscribe({
+      next: () => {
+        this.myRestaurant.update((curr) => (curr ? { ...curr, imageUrl: null } : curr));
+        this.isUploadingRestaurantPhoto.set(false);
+        this.mpFeedback.set('Foto do restaurante removida.');
+      },
+      error: () => {
+        this.isUploadingRestaurantPhoto.set(false);
       },
     });
   }
