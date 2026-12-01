@@ -15,7 +15,7 @@
         variant="outline"
         size="sm"
         class="gap-1.5"
-        (click)="showNewItemModal.set(!showNewItemModal())"
+        (click)="showNewItemModal() ? cancelDishForm() : showNewItemModal.set(true)"
       >
         <ng-icon [name]="showNewItemModal() ? 'lucideX' : 'lucidePlus'" class="text-xs" />
         <span>{{ showNewItemModal() ? 'Fechar Cadastro de Prato' : 'Adicionar Prato ao Cardápio' }}</span>
@@ -26,12 +26,59 @@
   @if (isLoadingRestaurant()) {
     <div hlmCard class="h-44 animate-pulse bg-muted/40 rounded-2xl mb-8"></div>
   } @else if (restaurant(); as rest) {
+    @if (imageFeedback()) {
+      <div class="mb-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 flex items-center justify-between">
+        <span>{{ imageFeedback() }}</span>
+        <button type="button" (click)="imageFeedback.set(null)">
+          <ng-icon name="lucideX" class="text-xs" />
+        </button>
+      </div>
+    }
+
     <!-- Restaurant Hero Header -->
     <div class="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-r from-red-600/10 via-orange-500/5 to-card p-6 sm:p-8 mb-8 shadow-sm">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div class="flex items-start gap-4">
-          <div class="flex h-16 w-16 sm:h-20 sm:w-20 shrink-0 items-center justify-center rounded-2xl bg-background border border-border shadow-md text-primary">
-            <ng-icon name="lucideUtensils" class="text-3xl sm:text-4xl" />
+          <div class="flex flex-col items-center gap-1.5 shrink-0">
+            <div class="flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-2xl bg-background border border-border shadow-md text-primary overflow-hidden">
+              @if (rest.imageUrl) {
+                <img
+                  [src]="rest.imageUrl"
+                  [alt]="rest.tradeName"
+                  class="h-full w-full object-cover"
+                />
+              } @else {
+                <ng-icon name="lucideUtensils" class="text-3xl sm:text-4xl" />
+              }
+            </div>
+            @if (canManageMenu()) {
+              <div class="flex items-center gap-1">
+                <label
+                  for="restaurant-image-input"
+                  class="cursor-pointer inline-flex items-center gap-1 rounded-md bg-primary/10 hover:bg-primary/20 text-primary px-2 py-0.5 text-[10px] font-semibold transition-colors"
+                >
+                  <ng-icon name="lucideCamera" class="text-[10px]" />
+                  <span>Foto da Loja</span>
+                </label>
+                <input
+                  id="restaurant-image-input"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  class="hidden"
+                  (change)="onUploadRestaurantImage($event)"
+                />
+                @if (rest.imageUrl) {
+                  <button
+                    type="button"
+                    title="Remover foto da loja"
+                    class="text-[10px] text-destructive hover:underline px-1"
+                    (click)="onDeleteRestaurantImage()"
+                  >
+                    Remover
+                  </button>
+                }
+              </div>
+            }
           </div>
           <div class="space-y-1.5">
             <div class="flex flex-wrap items-center gap-2.5">
@@ -130,13 +177,19 @@
       </div>
     </div>
 
-    <!-- New Menu Item Form Panel (Restaurant Owner / Admin) -->
+    <!-- New / Edit Menu Item Form Panel (Restaurant Owner / Admin) -->
     @if (canManageMenu() && showNewItemModal()) {
       <div hlmCard class="mb-8 border-primary/30 bg-card shadow-lg rounded-2xl">
         <div hlmCardHeader>
-          <h3 hlmCardTitle class="text-lg font-bold">Cadastrar Novo Prato no Cardápio</h3>
+          <h3 hlmCardTitle class="text-lg font-bold">
+            {{ editingItemId() ? 'Editar Prato do Cardápio' : 'Cadastrar Novo Prato no Cardápio' }}
+          </h3>
           <p hlmCardDescription class="text-xs text-muted-foreground">
-            Adicione um novo item com variações de tamanho, estoque e grupos de complementos.
+            {{
+              editingItemId()
+                ? 'Atualize as informações, preço base e estoque do prato selecionado.'
+                : 'Adicione um novo item com variações de tamanho, estoque e grupos de complementos.'
+            }}
           </p>
         </div>
         <div hlmCardContent>
@@ -177,12 +230,33 @@
               </div>
             </div>
 
+            <div class="space-y-1 pt-2 border-t border-border">
+              <label hlmLabel for="dish-image-input" class="text-xs flex items-center gap-1.5">
+                <ng-icon name="lucideImage" class="text-xs text-primary" />
+                <span>Foto do Prato (JPEG, PNG ou WebP até 5 MB — Opcional)</span>
+              </label>
+              <input
+                hlmInput
+                id="dish-image-input"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                class="w-full text-xs"
+                (change)="onSelectDishImage($event)"
+              />
+            </div>
+
             <div class="flex justify-end gap-2 pt-2">
-              <button hlmBtn variant="ghost" size="sm" type="button" (click)="showNewItemModal.set(false)">
+              <button hlmBtn variant="ghost" size="sm" type="button" (click)="cancelDishForm()">
                 Cancelar
               </button>
               <button hlmBtn size="sm" type="submit" [disabled]="newDishForm.invalid || isSavingDish()">
-                {{ isSavingDish() ? 'Salvando...' : 'Salvar Prato no Cardápio' }}
+                {{
+                  isSavingDish()
+                    ? 'Salvando...'
+                    : editingItemId()
+                      ? 'Salvar Alterações do Prato'
+                      : 'Salvar Prato no Cardápio'
+                }}
               </button>
             </div>
           </form>
@@ -227,6 +301,13 @@
                 [class.opacity-60]="!item.available"
               >
                 <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                  @if (item.imageUrl) {
+                    <img
+                      [src]="item.imageUrl"
+                      [alt]="item.name"
+                      class="h-20 w-20 rounded-xl object-cover border border-border shrink-0"
+                    />
+                  }
                   <div class="space-y-1.5 flex-1">
                     <div class="flex items-center gap-2">
                       <h3 class="font-bold text-base text-foreground">{{ item.name }}</h3>
@@ -275,7 +356,28 @@
                     }
 
                     @if (canManageMenu()) {
-                      <div class="flex items-center gap-1">
+                      <div class="flex items-center gap-1 flex-wrap justify-end">
+                        <label
+                          [for]="'dish-photo-' + item.id"
+                          class="cursor-pointer text-[11px] text-primary hover:underline px-1.5 py-0.5 rounded font-medium inline-flex items-center gap-1"
+                        >
+                          <ng-icon name="lucideCamera" class="text-[11px]" />
+                          <span>Foto</span>
+                        </label>
+                        <input
+                          [id]="'dish-photo-' + item.id"
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          class="hidden"
+                          (change)="onUploadDishImage(item, $event)"
+                        />
+                        <button
+                          type="button"
+                          class="text-[11px] text-primary hover:underline px-1.5 py-0.5 rounded font-medium"
+                          (click)="onEditMenuItem(item)"
+                        >
+                          Editar
+                        </button>
                         <button
                           type="button"
                           class="text-[11px] text-muted-foreground hover:text-foreground px-1.5 py-0.5 rounded"

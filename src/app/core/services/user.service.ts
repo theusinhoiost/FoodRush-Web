@@ -10,9 +10,10 @@ import { UserPatchRequest, UserRequest, UserResponse } from '../models';
 export class UserService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiUrl}/users`;
+  private readonly adminUsersUrl = `${environment.apiUrl}/admin/users`;
 
   findAll(): Observable<UserResponse[]> {
-    return this.http.get<UserResponse[]>(this.baseUrl);
+    return this.http.get<UserResponse[]>(this.adminUsersUrl);
   }
 
   findById(id: string): Observable<UserResponse> {
@@ -28,7 +29,21 @@ export class UserService {
   }
 
   toggleActive(id: string): Observable<UserResponse> {
-    return this.http.patch<UserResponse>(`${this.baseUrl}/${id}/toggle-active`, {});
+    return this.http.patch<UserResponse>(`${this.adminUsersUrl}/${id}/toggle-status`, {});
+  }
+
+  getProfile(): Observable<UserResponse> {
+    return this.http.get<UserResponse>(`${this.baseUrl}/me`);
+  }
+
+  uploadAvatar(file: File): Observable<UserResponse> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.patch<UserResponse>(`${this.baseUrl}/me/image`, formData);
+  }
+
+  deleteAvatar(): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/me/image`);
   }
 }
 

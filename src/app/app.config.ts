@@ -53,6 +53,9 @@ import {
   lucideEye,
   lucideQrCode,
   lucideCopy,
+  lucideCamera,
+  lucideImage,
+  lucideUpload,
 } from '@ng-icons/lucide';
 
 export const appConfig: ApplicationConfig = {
@@ -109,6 +112,9 @@ export const appConfig: ApplicationConfig = {
       lucideEye,
       lucideQrCode,
       lucideCopy,
+      lucideCamera,
+      lucideImage,
+      lucideUpload,
     }),
   ],
 };

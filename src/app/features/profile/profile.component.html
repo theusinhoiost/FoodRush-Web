@@ -63,8 +63,43 @@
       <div [class]="isAdmin() ? 'lg:col-span-5 space-y-6' : 'w-full space-y-6'">
         <div hlmCard class="rounded-2xl border-border p-6 shadow-sm space-y-5">
           <div class="flex items-center gap-4 pb-4 border-b border-border">
-            <div class="h-14 w-14 rounded-2xl bg-gradient-to-br from-red-500 to-orange-500 text-white flex items-center justify-center text-2xl font-extrabold shadow">
-              {{ (authService.currentUser()?.name || 'U')[0].toUpperCase() }}
+            <div class="flex flex-col items-center gap-1.5 shrink-0">
+              <div class="h-16 w-16 rounded-2xl bg-gradient-to-br from-red-500 to-orange-500 text-white flex items-center justify-center text-2xl font-extrabold shadow overflow-hidden">
+                @if (authService.currentUser()?.imageUrl; as avatarUrl) {
+                  <img
+                    [src]="avatarUrl"
+                    [alt]="authService.currentUser()?.name || 'Avatar'"
+                    class="h-full w-full object-cover"
+                  />
+                } @else {
+                  {{ (authService.currentUser()?.name || 'U')[0].toUpperCase() }}
+                }
+              </div>
+              <div class="flex items-center gap-1">
+                <label
+                  for="avatar-image-input"
+                  class="cursor-pointer inline-flex items-center gap-1 rounded-md bg-primary/10 hover:bg-primary/20 text-primary px-2 py-0.5 text-[10px] font-semibold transition-colors"
+                >
+                  <ng-icon name="lucideCamera" class="text-[10px]" />
+                  <span>{{ isUploadingAvatar() ? '...' : 'Foto' }}</span>
+                </label>
+                <input
+                  id="avatar-image-input"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  class="hidden"
+                  (change)="onUploadAvatar($event)"
+                />
+                @if (authService.currentUser()?.imageUrl) {
+                  <button
+                    type="button"
+                    class="text-[10px] text-destructive hover:underline px-1"
+                    (click)="onDeleteAvatar()"
+                  >
+                    Remover
+                  </button>
+                }
+              </div>
             </div>
             <div>
               <h2 class="text-lg font-bold leading-tight">
@@ -255,68 +290,133 @@
           </form>
         </div>
 
-        <!-- Restaurant Owner Mercado Pago Split Management Card -->
+        <!-- Restaurant Owner Mercado Pago Split & Store Image Management Card -->
         @if (canManageRestaurant()) {
-          <div hlmCard class="rounded-2xl border-2 p-5 shadow-xs transition-all"
-            [class]="
-              myRestaurant()?.mpConnected
-                ? 'border-emerald-500/30 bg-emerald-500/5'
-                : 'border-amber-500/30 bg-amber-500/5'
-            "
+          <div
+            hlmCard
+            class="rounded-2xl p-6 shadow-sm transition-all space-y-5"
+            [class.border-emerald-500/40]="myRestaurant()?.mpConnected"
+            [class.bg-emerald-500/5]="myRestaurant()?.mpConnected"
+            [class.border-amber-500/40]="!myRestaurant()?.mpConnected"
+            [class.bg-amber-500/5]="!myRestaurant()?.mpConnected"
           >
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div class="space-y-1">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold"
-                    [class]="
-                      myRestaurant()?.mpConnected
-                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
-                        : 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30'
-                    "
-                  >
-                    <ng-icon [name]="myRestaurant()?.mpConnected ? 'lucideCheckCircle2' : 'lucideClock'" class="text-xs" />
-                    <span>{{ myRestaurant()?.mpConnected ? 'Split Mercado Pago Ativo' : 'Mercado Pago Não Conectado' }}</span>
-                  </span>
+            <!-- Top Status & Commission Header -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border/60">
+              <span
+                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border"
+                [class]="
+                  myRestaurant()?.mpConnected
+                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+                    : 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30'
+                "
+              >
+                <ng-icon [name]="myRestaurant()?.mpConnected ? 'lucideCheckCircle2' : 'lucideClock'" class="text-xs" />
+                <span>{{ myRestaurant()?.mpConnected ? 'Split Mercado Pago Ativo' : 'Mercado Pago Não Conectado' }}</span>
+              </span>
 
-                  @if (myRestaurant(); as rest) {
-                    <span class="text-xs font-semibold text-foreground">
-                      {{ rest.tradeName }}
-                    </span>
-                    <span class="text-xs text-muted-foreground">
-                      • Comissão FoodRush: <strong class="text-foreground">{{ rest.commissionRate || 10 }}%</strong>
-                    </span>
-                  }
+              @if (myRestaurant(); as rest) {
+                <span class="inline-flex items-center gap-1 rounded-lg bg-background/80 border border-border px-2.5 py-1 text-xs text-muted-foreground">
+                  <span>Comissão FoodRush:</span>
+                  <strong class="text-foreground">{{ rest.commissionRate || 10 }}%</strong>
+                </span>
+              }
+            </div>
+
+            <!-- Linked Restaurant Info & Store Image Upload -->
+            @if (myRestaurant(); as rest) {
+              <div class="flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-background/90 p-3.5">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="h-14 w-14 rounded-xl border border-border bg-muted/40 flex items-center justify-center text-primary shrink-0 overflow-hidden shadow-2xs">
+                    @if (rest.imageUrl) {
+                      <img [src]="rest.imageUrl" [alt]="rest.tradeName" class="h-full w-full object-cover" />
+                    } @else {
+                      <ng-icon name="lucideStore" class="text-2xl" />
+                    }
+                  </div>
+                  <div class="min-w-0 space-y-1">
+                    <div class="font-bold text-sm text-foreground truncate">{{ rest.tradeName }}</div>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <label
+                        for="profile-restaurant-image-input"
+                        class="cursor-pointer inline-flex items-center gap-1 rounded-md bg-primary/10 hover:bg-primary/20 text-primary px-2 py-0.5 text-[11px] font-semibold transition-colors"
+                      >
+                        <ng-icon name="lucideCamera" class="text-[11px]" />
+                        <span>{{ isUploadingRestaurantPhoto() ? 'Enviando...' : 'Foto da Loja' }}</span>
+                      </label>
+                      <input
+                        id="profile-restaurant-image-input"
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        class="hidden"
+                        (change)="onUploadMyRestaurantImage($event)"
+                      />
+                      @if (rest.imageUrl) {
+                        <button
+                          type="button"
+                          class="text-[11px] text-destructive hover:underline"
+                          (click)="onDeleteMyRestaurantImage()"
+                        >
+                          Remover Foto
+                        </button>
+                      }
+                    </div>
+                  </div>
                 </div>
 
-                <h3 class="text-sm md:text-base font-bold text-foreground">
-                  {{ myRestaurant()?.mpConnected ? 'Repasse Automático Habilitado' : 'Conecte sua Conta para Receber os Repasses' }}
-                </h3>
-                <p class="text-xs text-muted-foreground max-w-2xl">
-                  @if (myRestaurant()?.mpConnected) {
-                    Os pagamentos dos pedidos deste restaurante são divididos instantaneamente pelo Mercado Pago (Split Payment).
-                    ID do Vendedor: <code class="font-mono text-emerald-600 font-bold">{{ myRestaurant()?.mpCollectorId }}</code>.
-                  } @else if (myRestaurant()) {
-                    Conecte a conta do Mercado Pago para receber o valor líquido dos pedidos diretamente no seu saldo, com a taxa de {{ myRestaurant()?.commissionRate || 10 }}% retida automaticamente pela plataforma.
-                  } @else {
-                    Você ainda não possui um restaurante cadastrado neste perfil. Cadastre seu restaurante para ativar o recebimento automático via Mercado Pago.
-                  }
-                </p>
-
-                @if (mpFeedback()) {
-                  <div class="text-xs font-semibold text-primary pt-1 animate-fade-in">
-                    {{ mpFeedback() }}
-                  </div>
-                }
+                <a
+                  [routerLink]="['/restaurants', rest.id]"
+                  hlmBtn
+                  variant="outline"
+                  size="xs"
+                  class="gap-1.5 shrink-0"
+                >
+                  <ng-icon name="lucideStore" class="text-xs" />
+                  <span>Ver Cardápio</span>
+                </a>
               </div>
+            }
 
-              <div class="flex flex-wrap items-center gap-2 shrink-0">
-                @if (myRestaurant()) {
-                  @if (!myRestaurant()?.mpConnected) {
+            <!-- Split Description & Collector ID -->
+            <div class="space-y-2">
+              <h3 class="text-base font-bold text-foreground">
+                {{ myRestaurant()?.mpConnected ? 'Repasse Automático Habilitado' : 'Conecte sua Conta para Receber os Repasses' }}
+              </h3>
+              <p class="text-xs text-muted-foreground leading-relaxed">
+                @if (myRestaurant()?.mpConnected) {
+                  Os pagamentos dos pedidos deste restaurante são divididos instantaneamente pelo Mercado Pago (Split Payment).
+                } @else if (myRestaurant()) {
+                  Conecte a conta do Mercado Pago para receber o valor líquido dos pedidos diretamente no seu saldo, com a taxa de {{ myRestaurant()?.commissionRate || 10 }}% retida automaticamente pela plataforma.
+                } @else {
+                  Você ainda não possui um restaurante cadastrado neste perfil. Cadastre seu restaurante para ativar o recebimento automático via Mercado Pago.
+                }
+              </p>
+
+              @if (myRestaurant()?.mpConnected && myRestaurant()?.mpCollectorId) {
+                <div class="inline-flex items-center gap-2 rounded-lg bg-emerald-500/10 border border-emerald-500/25 px-3 py-1.5 text-xs">
+                  <span class="text-muted-foreground">ID do Vendedor (Collector):</span>
+                  <code class="font-mono text-emerald-700 dark:text-emerald-300 font-bold">
+                    {{ myRestaurant()?.mpCollectorId }}
+                  </code>
+                </div>
+              }
+
+              @if (mpFeedback()) {
+                <div class="rounded-xl border border-primary/30 bg-primary/10 px-3 py-2 text-xs font-semibold text-primary">
+                  {{ mpFeedback() }}
+                </div>
+              }
+            </div>
+
+            <!-- Action Buttons Footer -->
+            <div class="pt-3 border-t border-border/60">
+              @if (myRestaurant()) {
+                @if (!myRestaurant()?.mpConnected) {
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <!-- Quick Connect (Test Mode 1-click) -->
                     <button
                       hlmBtn
                       size="sm"
-                      class="gap-1.5 shadow-xs font-bold"
+                      class="w-full gap-1.5 shadow-xs font-bold justify-center"
                       [disabled]="isConnectingMp()"
                       (click)="onQuickConnectMp()"
                     >
@@ -329,49 +429,38 @@
                       hlmBtn
                       variant="outline"
                       size="sm"
-                      class="gap-1.5"
+                      class="w-full gap-1.5 bg-background justify-center"
                       [disabled]="isConnectingMp()"
                       (click)="onOfficialConnectMp()"
                     >
                       <ng-icon name="lucideExternalLink" class="text-xs" />
                       <span>Conectar via Mercado Pago</span>
                     </button>
-                  } @else {
-                    <button
-                      hlmBtn
-                      variant="outline"
-                      size="sm"
-                      class="gap-1.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                      [disabled]="isConnectingMp()"
-                      (click)="onDisconnectMp()"
-                    >
-                      <ng-icon name="lucideX" class="text-xs" />
-                      <span>Desconectar Conta</span>
-                    </button>
-                  }
-
-                  <a
-                    [routerLink]="['/restaurants', myRestaurant()!.id]"
-                    hlmBtn
-                    variant="ghost"
-                    size="sm"
-                    class="gap-1.5"
-                  >
-                    <ng-icon name="lucideStore" class="text-xs" />
-                    <span>Ver Cardápio</span>
-                  </a>
+                  </div>
                 } @else {
-                  <a
-                    routerLink="/register/restaurant"
+                  <button
                     hlmBtn
+                    variant="outline"
                     size="sm"
-                    class="gap-1.5"
+                    class="w-full gap-1.5 text-destructive hover:bg-destructive/10 hover:text-destructive justify-center"
+                    [disabled]="isConnectingMp()"
+                    (click)="onDisconnectMp()"
                   >
-                    <ng-icon name="lucidePlus" class="text-xs" />
-                    <span>Cadastrar Restaurante</span>
-                  </a>
+                    <ng-icon name="lucideX" class="text-xs" />
+                    <span>Desconectar Conta do Mercado Pago</span>
+                  </button>
                 }
-              </div>
+              } @else {
+                <a
+                  routerLink="/register/restaurant"
+                  hlmBtn
+                  size="sm"
+                  class="w-full gap-1.5 justify-center"
+                >
+                  <ng-icon name="lucidePlus" class="text-xs" />
+                  <span>Cadastrar Restaurante Parceiro</span>
+                </a>
+              }
             </div>
           </div>
         }

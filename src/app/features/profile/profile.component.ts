@@ -64,6 +64,7 @@ export class ProfileComponent implements OnInit {
 
   protected readonly myRestaurant = signal<RestaurantResponse | null>(null);
   protected readonly isConnectingMp = signal(false);
+  protected readonly isUploadingRestaurantPhoto = signal(false);
   protected readonly mpFeedback = signal<string | null>(null);
 
   protected readonly formatAddress = getFormattedAddress;
@@ -74,6 +75,7 @@ export class ProfileComponent implements OnInit {
   protected readonly users = signal<UserResponse[]>([]);
   protected readonly addresses = signal<AddressResponse[]>([]);
   protected readonly isSaving = signal(false);
+  protected readonly isUploadingAvatar = signal(false);
   protected readonly saveMessage = signal<string | null>(null);
 
   protected readonly isPreviewingProfileAddress = signal(false);
@@ -113,6 +115,24 @@ export class ProfileComponent implements OnInit {
           cep: current.address?.cep ?? '',
           number: current.address?.number ?? '',
           complement: current.address?.complement ?? '',
+        },
+      });
+    }
+
+    if (this.authService.isAuthenticated()) {
+      this.userService.getProfile().subscribe({
+        next: (freshProfile) => {
+          this.authService.setCurrentUser(freshProfile);
+          this.profileForm.patchValue({
+            name: freshProfile.name,
+            email: freshProfile.email,
+            phone: freshProfile.phone,
+            address: {
+              cep: freshProfile.address?.cep ?? '',
+              number: freshProfile.address?.number ?? '',
+              complement: freshProfile.address?.complement ?? '',
+            },
+          });
         },
       });
     }
@@ -189,6 +209,47 @@ export class ProfileComponent implements OnInit {
       },
       error: () => {
         this.isConnectingMp.set(false);
+      },
+    });
+  }
+
+  onUploadMyRestaurantImage(event: Event): void {
+    const r = this.myRestaurant();
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!r?.id || !file) return;
+
+    this.isUploadingRestaurantPhoto.set(true);
+    this.mpFeedback.set(null);
+    this.restaurantService.uploadImage(r.id, file).subscribe({
+      next: (updated) => {
+        this.myRestaurant.set(updated);
+        this.isUploadingRestaurantPhoto.set(false);
+        this.mpFeedback.set('Foto do restaurante atualizada com sucesso!');
+        input.value = '';
+      },
+      error: (err: HttpErrorResponse) => {
+        this.isUploadingRestaurantPhoto.set(false);
+        const problem = err.error as ProblemDetail | undefined;
+        this.mpFeedback.set(problem?.detail || 'Erro ao atualizar foto do restaurante.');
+        input.value = '';
+      },
+    });
+  }
+
+  onDeleteMyRestaurantImage(): void {
+    const r = this.myRestaurant();
+    if (!r?.id) return;
+
+    this.isUploadingRestaurantPhoto.set(true);
+    this.restaurantService.deleteImage(r.id).subscribe({
+      next: () => {
+        this.myRestaurant.update((curr) => (curr ? { ...curr, imageUrl: null } : curr));
+        this.isUploadingRestaurantPhoto.set(false);
+        this.mpFeedback.set('Foto do restaurante removida.');
+      },
+      error: () => {
+        this.isUploadingRestaurantPhoto.set(false);
       },
     });
   }
@@ -357,6 +418,47 @@ export class ProfileComponent implements OnInit {
     this.userService.toggleActive(user.id).subscribe({
       next: (updated) => {
         this.users.update((list) => list.map((u) => (u.id === updated.id ? updated : u)));
+      },
+    });
+  }
+
+  onUploadAvatar(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    this.isUploadingAvatar.set(true);
+    this.saveMessage.set(null);
+
+    this.userService.uploadAvatar(file).subscribe({
+      next: (updated) => {
+        this.isUploadingAvatar.set(false);
+        this.authService.setCurrentUser(updated);
+        this.saveMessage.set('Foto de perfil atualizada com sucesso!');
+        input.value = '';
+      },
+      error: (err: HttpErrorResponse) => {
+        this.isUploadingAvatar.set(false);
+        const problem = err.error as ProblemDetail | undefined;
+        this.saveMessage.set(problem?.detail || 'Erro ao enviar foto de perfil.');
+        input.value = '';
+      },
+    });
+  }
+
+  onDeleteAvatar(): void {
+    const current = this.authService.currentUser();
+    if (!current) return;
+
+    this.isUploadingAvatar.set(true);
+    this.userService.deleteAvatar().subscribe({
+      next: () => {
+        this.isUploadingAvatar.set(false);
+        this.authService.setCurrentUser({ ...current, imageUrl: null });
+        this.saveMessage.set('Foto de perfil removida.');
+      },
+      error: () => {
+        this.isUploadingAvatar.set(false);
       },
     });
   }

@@ -27,6 +27,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       if (
         error instanceof HttpErrorResponse &&
         error.status === 401 &&
+        isApiUrl &&
         !req.url.includes('/auth/login') &&
         !req.url.includes('/auth/refresh') &&
         authService.refreshToken()

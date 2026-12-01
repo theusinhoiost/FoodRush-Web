@@ -247,6 +247,21 @@
           }
         </div>
 
+        <div class="pt-3 border-t border-border space-y-1.5">
+          <label hlmLabel for="register-restaurant-image-input" class="text-xs flex items-center gap-1.5">
+            <ng-icon name="lucideImage" class="text-xs text-primary" />
+            <span>Logo / Foto de Capa do Restaurante (JPEG, PNG ou WebP até 5 MB — Opcional)</span>
+          </label>
+          <input
+            hlmInput
+            id="register-restaurant-image-input"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            class="w-full text-xs"
+            (change)="onSelectRestaurantImage($event)"
+          />
+        </div>
+
         <button
           hlmBtn
           type="submit"
