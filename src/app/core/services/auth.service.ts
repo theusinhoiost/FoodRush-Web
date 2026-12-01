@@ -93,13 +93,10 @@ export class AuthService {
         this.setTokens(res.accessToken, res.refreshToken);
       }),
       switchMap((res) =>
-        this.http.get<UserResponse[]>(this.usersUrl).pipe(
-          tap((users) => {
-            const matched = users.find(
-              (u) => u.email.toLowerCase() === credentials.email.toLowerCase()
-            );
-            if (matched) {
-              this.setCurrentUser(matched);
+        this.http.get<UserResponse>(`${this.usersUrl}/me`).pipe(
+          tap((profile) => {
+            if (profile) {
+              this.setCurrentUser(profile);
             } else if (SEED_FALLBACK_USERS[credentials.email.toLowerCase()]) {
               this.setCurrentUser(SEED_FALLBACK_USERS[credentials.email.toLowerCase()]);
             }

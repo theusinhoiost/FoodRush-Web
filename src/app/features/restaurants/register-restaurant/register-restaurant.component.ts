@@ -47,6 +47,7 @@ export class RegisterRestaurantComponent implements OnInit {
 
   protected readonly isLoading = signal(false);
   protected readonly isGeocoding = signal(false);
+  protected readonly selectedImageFile = signal<File | null>(null);
   protected readonly addressPreview = signal<AddressResponse | null>(null);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly successMessage = signal<string | null>(null);
@@ -104,6 +105,11 @@ export class RegisterRestaurantComponent implements OnInit {
       });
   }
 
+  onSelectRestaurantImage(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.selectedImageFile.set(input.files?.[0] ?? null);
+  }
+
   onSubmit(): void {
     const user = this.authService.currentUser();
     if (!this.restaurantForm.get('ownerId')?.value && user?.id) {
@@ -143,11 +149,23 @@ export class RegisterRestaurantComponent implements OnInit {
 
     this.restaurantService.create(payload).subscribe({
       next: (created) => {
-        this.isLoading.set(false);
-        this.successMessage.set(`Restaurante "${created.tradeName}" cadastrado com sucesso!`);
-        setTimeout(() => {
-          this.router.navigate(['/restaurants']);
-        }, 1500);
+        const imgFile = this.selectedImageFile();
+        const finishSuccess = () => {
+          this.isLoading.set(false);
+          this.successMessage.set(`Restaurante "${created.tradeName}" cadastrado com sucesso!`);
+          setTimeout(() => {
+            this.router.navigate(['/restaurants']);
+          }, 1500);
+        };
+
+        if (imgFile) {
+          this.restaurantService.uploadImage(created.id, imgFile).subscribe({
+            next: () => finishSuccess(),
+            error: () => finishSuccess(),
+          });
+        } else {
+          finishSuccess();
+        }
       },
       error: (err: HttpErrorResponse) => {
         this.isLoading.set(false);

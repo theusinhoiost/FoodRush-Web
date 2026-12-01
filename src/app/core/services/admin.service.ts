@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
 import {
   AdminRestaurantResponse,
   AdminUserResponse,
@@ -13,7 +14,7 @@ import {
 })
 export class AdminService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = 'https://foodrush-backend-production-b263bc5d.up.railway.app/api/v1/admin';
+  private readonly baseUrl = `${environment.apiUrl}/admin`;
 
   getRestaurants(): Observable<AdminRestaurantResponse[]> {
     return this.http.get<AdminRestaurantResponse[]>(`${this.baseUrl}/restaurants`);

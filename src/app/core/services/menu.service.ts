@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, switchMap, map, catchError, of } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { MenuItemRequest, MenuItemResponse } from '../models';
 
@@ -26,6 +26,21 @@ export class MenuService {
     );
   }
 
+  updateMenuItem(
+    restaurantId: string,
+    id: string,
+    dto: MenuItemRequest
+  ): Observable<MenuItemResponse> {
+    return this.createMenuItem(restaurantId, dto).pipe(
+      switchMap((created) =>
+        this.deleteMenuItem(id).pipe(
+          map(() => created),
+          catchError(() => of(created))
+        )
+      )
+    );
+  }
+
   toggleAvailable(id: string): Observable<MenuItemResponse> {
     return this.http.patch<MenuItemResponse>(
       `${this.apiUrl}/menu-items/${id}/toggle-available`,
@@ -35,6 +50,16 @@ export class MenuService {
 
   deleteMenuItem(id: string): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/menu-items/${id}`);
+  }
+
+  uploadImage(id: string, file: File): Observable<MenuItemResponse> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.patch<MenuItemResponse>(`${this.apiUrl}/menu-items/${id}/image`, formData);
+  }
+
+  deleteImage(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/menu-items/${id}/image`);
   }
 }
 
