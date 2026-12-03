@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit, computed } from '@angular/core';
+import { Component, inject, signal, OnInit, OnDestroy, computed } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
@@ -29,6 +29,25 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { NgIcon } from '@ng-icons/core';
+import {
+  MediaActionModalComponent,
+  MediaModalMode,
+  MediaModalShape,
+} from '../../../shared/media-action-modal/media-action-modal.component';
+
+interface RestaurantMediaModalState {
+  target: 'logo' | 'banner' | 'dish' | 'menu-item';
+  mode: MediaModalMode;
+  shape: MediaModalShape;
+  title: string;
+  subtitle: string;
+  description: string;
+  imageUrl: string | null;
+  confirmLabel?: string;
+  file?: File;
+  fileMeta?: string;
+  dishItem?: MenuItemResponse;
+}
 
 @Component({
   selector: 'app-restaurant-detail',
@@ -44,10 +63,11 @@ import { NgIcon } from '@ng-icons/core';
     HlmInputImports,
     HlmLabelImports,
     NgIcon,
+    MediaActionModalComponent,
   ],
   templateUrl: './restaurant-detail.component.html',
 })
-export class RestaurantDetailComponent implements OnInit {
+export class RestaurantDetailComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);
@@ -59,8 +79,11 @@ export class RestaurantDetailComponent implements OnInit {
   protected readonly authService = inject(AuthService);
 
   protected readonly canManageMenu = computed(() => {
-    const role = this.authService.currentUser()?.role;
-    return role === 'RESTAURANT' || role === 'ADMIN';
+    const user = this.authService.currentUser();
+    if (!user) return false;
+    if (user.role === 'ADMIN') return true;
+    const rest = this.restaurant();
+    return user.role === 'RESTAURANT' && !!rest && rest.ownerId === user.id;
   });
 
   protected readonly canOrder = computed(() => {
@@ -111,15 +134,65 @@ export class RestaurantDetailComponent implements OnInit {
   protected readonly editingItemId = signal<string | null>(null);
   protected readonly isSavingDish = signal(false);
   protected readonly selectedDishImageFile = signal<File | null>(null);
+  protected readonly selectedDishImagePreviewUrl = signal<string | null>(null);
   protected readonly isUploadingRestaurantImage = signal(false);
+  protected readonly isUploadingRestaurantBanner = signal(false);
+  protected readonly isUploadingDishImage = signal(false);
   protected readonly imageFeedback = signal<string | null>(null);
+
+  protected readonly mediaModal = signal<RestaurantMediaModalState | null>(null);
+  protected readonly isMediaModalLoading = computed(
+    () => this.isUploadingRestaurantImage() || this.isUploadingRestaurantBanner() || this.isUploadingDishImage()
+  );
+
+  protected readonly dishSizes = signal<
+    Array<{ name: string; price: number; stockQuantity: number; lowStockAlertPercent: number }>
+  >([{ name: 'Tradicional', price: 29.9, stockQuantity: 30, lowStockAlertPercent: 20 }]);
+
+  protected readonly lowStockAlerts = computed(() => {
+    const alerts: Array<{
+      itemId: string;
+      itemName: string;
+      size: MenuItemSizeDetail;
+    }> = [];
+    for (const item of this.menuItems()) {
+      for (const size of item.sizes ?? []) {
+        const ref = size.initialStock && size.initialStock > 0 ? size.initialStock : Math.max(size.stockQuantity, 1);
+        const pct = size.stockPercent ?? Math.round((size.stockQuantity * 100) / ref);
+        const threshold = size.lowStockAlertPercent ?? 20;
+        const isLow = size.lowStock ?? (size.stockQuantity <= 0 || pct <= threshold);
+        if (isLow) {
+          alerts.push({ itemId: item.id, itemName: item.name, size });
+        }
+      }
+    }
+    return alerts;
+  });
+
+  protected readonly stockModal = signal<{
+    itemId: string;
+    itemName: string;
+    sizeId: string;
+    sizeName: string;
+    stockQuantity: number;
+    initialStock: number;
+    lowStockAlertPercent: number;
+  } | null>(null);
+  protected readonly isSavingStock = signal(false);
+  protected readonly dishComplementGroups = signal<
+    Array<{
+      name: string;
+      required: boolean;
+      minQuantity: number;
+      maxQuantity: number;
+      items: Array<{ name: string; price: number }>;
+    }>
+  >([]);
+
   protected readonly newDishForm = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(100)]],
     description: [''],
     basePrice: [29.9, [Validators.required, Validators.min(0)]],
-    sizeName: ['Tradicional'],
-    sizePrice: [29.9],
-    stockQuantity: [30],
   });
 
   ngOnInit(): void {
@@ -289,37 +362,280 @@ export class RestaurantDetailComponent implements OnInit {
   onEditMenuItem(item: MenuItemResponse): void {
     if (!this.canManageMenu()) return;
     this.editingItemId.set(item.id);
-    const firstSize = item.sizes?.[0];
     this.newDishForm.patchValue({
       name: item.name,
       description: item.description ?? '',
       basePrice: item.basePrice,
-      sizeName: firstSize?.name ?? 'Tradicional',
-      sizePrice: firstSize?.price ?? item.basePrice,
-      stockQuantity: firstSize?.stockQuantity ?? 30,
     });
+    this.dishSizes.set(
+      item.sizes && item.sizes.length > 0
+        ? item.sizes.map((s) => ({
+            name: s.name,
+            price: Number(s.price),
+            stockQuantity: Number(s.stockQuantity ?? 30),
+            lowStockAlertPercent: Number(s.lowStockAlertPercent ?? 20),
+          }))
+        : []
+    );
+    this.dishComplementGroups.set(
+      item.complementGroups && item.complementGroups.length > 0
+        ? item.complementGroups.map((g) => ({
+            name: g.name,
+            required: Boolean(g.required),
+            minQuantity: Number(g.minQuantity ?? 0),
+            maxQuantity: Number(g.maxQuantity ?? 1),
+            items: (g.items ?? []).map((i) => ({ name: i.name, price: Number(i.price ?? 0) })),
+          }))
+        : []
+    );
     this.showNewItemModal.set(true);
+  }
+
+  addDishSize(): void {
+    const base = Number(this.newDishForm.get('basePrice')?.value ?? 29.9);
+    this.dishSizes.update((list) => [
+      ...list,
+      { name: '', price: base, stockQuantity: 30, lowStockAlertPercent: 20 },
+    ]);
+  }
+
+  removeDishSize(index: number): void {
+    this.dishSizes.update((list) => list.filter((_, i) => i !== index));
+  }
+
+  updateDishSize(
+    index: number,
+    field: 'name' | 'price' | 'stockQuantity' | 'lowStockAlertPercent',
+    value: string | number
+  ): void {
+    this.dishSizes.update((list) =>
+      list.map((s, i) => (i === index ? { ...s, [field]: field === 'name' ? String(value) : Number(value) } : s))
+    );
+  }
+
+  openStockModal(item: MenuItemResponse, size: MenuItemSizeDetail): void {
+    this.stockModal.set({
+      itemId: item.id,
+      itemName: item.name,
+      sizeId: size.id,
+      sizeName: size.name,
+      stockQuantity: Number(size.stockQuantity ?? 0),
+      initialStock: Number(size.initialStock ?? Math.max(size.stockQuantity ?? 1, 1)),
+      lowStockAlertPercent: Number(size.lowStockAlertPercent ?? 20),
+    });
+  }
+
+  updateStockModalField(field: 'stockQuantity' | 'initialStock' | 'lowStockAlertPercent', value: number): void {
+    this.stockModal.update((curr) => (curr ? { ...curr, [field]: Number(value) } : curr));
+  }
+
+  onSaveStockModal(): void {
+    const modal = this.stockModal();
+    if (!modal) return;
+    this.isSavingStock.set(true);
+    this.menuService
+      .updateSizeStock(modal.sizeId, {
+        stockQuantity: Math.max(0, Number(modal.stockQuantity)),
+        initialStock: Math.max(1, Number(modal.initialStock)),
+        lowStockAlertPercent: Math.min(100, Math.max(1, Number(modal.lowStockAlertPercent))),
+      })
+      .subscribe({
+        next: (updatedSize) => {
+          this.menuItems.update((items) =>
+            items.map((it) =>
+              it.id === modal.itemId
+                ? {
+                    ...it,
+                    sizes: it.sizes.map((s) => (s.id === updatedSize.id ? updatedSize : s)),
+                  }
+                : it
+            )
+          );
+          this.isSavingStock.set(false);
+          this.stockModal.set(null);
+          this.imageFeedback.set(
+            `Estoque de "${modal.itemName} (${modal.sizeName})" atualizado para ${updatedSize.stockQuantity} un. (alerta em ${updatedSize.lowStockAlertPercent}%).`
+          );
+        },
+        error: (err: HttpErrorResponse) => {
+          this.isSavingStock.set(false);
+          const problem = err.error as ProblemDetail | undefined;
+          this.imageFeedback.set(problem?.detail || 'Erro ao atualizar estoque.');
+        },
+      });
+  }
+
+  addComplementGroup(): void {
+    this.dishComplementGroups.update((list) => [
+      ...list,
+      {
+        name: '',
+        required: false,
+        minQuantity: 0,
+        maxQuantity: 3,
+        items: [{ name: '', price: 0 }],
+      },
+    ]);
+  }
+
+  removeComplementGroup(groupIndex: number): void {
+    this.dishComplementGroups.update((list) => list.filter((_, i) => i !== groupIndex));
+  }
+
+  updateComplementGroup(
+    groupIndex: number,
+    patch: Partial<{ name: string; required: boolean; minQuantity: number; maxQuantity: number }>
+  ): void {
+    this.dishComplementGroups.update((list) =>
+      list.map((g, i) => {
+        if (i !== groupIndex) return g;
+        const next = { ...g, ...patch };
+        if (patch.required === true && next.minQuantity < 1) {
+          next.minQuantity = 1;
+        }
+        if (next.maxQuantity < Math.max(1, next.minQuantity)) {
+          next.maxQuantity = Math.max(1, next.minQuantity);
+        }
+        return next;
+      })
+    );
+  }
+
+  addComplementOption(groupIndex: number): void {
+    this.dishComplementGroups.update((list) =>
+      list.map((g, i) => (i === groupIndex ? { ...g, items: [...g.items, { name: '', price: 0 }] } : g))
+    );
+  }
+
+  removeComplementOption(groupIndex: number, optionIndex: number): void {
+    this.dishComplementGroups.update((list) =>
+      list.map((g, i) =>
+        i === groupIndex ? { ...g, items: g.items.filter((_, oi) => oi !== optionIndex) } : g
+      )
+    );
+  }
+
+  updateComplementOption(
+    groupIndex: number,
+    optionIndex: number,
+    field: 'name' | 'price',
+    value: string | number
+  ): void {
+    this.dishComplementGroups.update((list) =>
+      list.map((g, i) =>
+        i === groupIndex
+          ? {
+              ...g,
+              items: g.items.map((opt, oi) =>
+                oi === optionIndex ? { ...opt, [field]: field === 'name' ? String(value) : Number(value) } : opt
+              ),
+            }
+          : g
+      )
+    );
+  }
+
+  ngOnDestroy(): void {
+    this.revokeObjectUrl(this.selectedDishImagePreviewUrl());
+    this.closeMediaModal();
+  }
+
+  private revokeObjectUrl(url: string | null | undefined): void {
+    if (url && url.startsWith('blob:') && typeof URL !== 'undefined') {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  private formatFileMeta(file: File): string {
+    const sizeKb = file.size / 1024;
+    const sizeLabel = sizeKb >= 1024 ? `${(sizeKb / 1024).toFixed(2)} MB` : `${Math.round(sizeKb)} KB`;
+    return `${file.name} • ${sizeLabel}`;
+  }
+
+  closeMediaModal(): void {
+    const current = this.mediaModal();
+    if (current?.mode === 'preview') {
+      this.revokeObjectUrl(current.imageUrl);
+    }
+    this.mediaModal.set(null);
+  }
+
+  onConfirmMediaModal(): void {
+    const modal = this.mediaModal();
+    if (!modal) return;
+
+    if (modal.target === 'logo') {
+      if (modal.mode === 'preview' && modal.file) {
+        this.executeUploadRestaurantImage(modal.file);
+      } else if (modal.mode === 'delete') {
+        this.executeDeleteRestaurantImage();
+      }
+    } else if (modal.target === 'banner') {
+      if (modal.mode === 'preview' && modal.file) {
+        this.executeUploadRestaurantBanner(modal.file);
+      } else if (modal.mode === 'delete') {
+        this.executeDeleteRestaurantBanner();
+      }
+    } else if (modal.target === 'dish' && modal.dishItem) {
+      if (modal.mode === 'preview' && modal.file) {
+        this.executeUploadDishImage(modal.dishItem, modal.file);
+      } else if (modal.mode === 'delete') {
+        this.executeDeleteDishImage(modal.dishItem);
+      }
+    } else if (modal.target === 'menu-item' && modal.dishItem && modal.mode === 'delete') {
+      this.executeDeleteMenuItem(modal.dishItem);
+    }
   }
 
   cancelDishForm(): void {
     this.showNewItemModal.set(false);
     this.editingItemId.set(null);
-    this.selectedDishImageFile.set(null);
-    this.newDishForm.reset({ basePrice: 29.9, sizeName: 'Tradicional', sizePrice: 29.9, stockQuantity: 30 });
+    this.clearDishImageSelection();
+    this.newDishForm.reset({ basePrice: 29.9 });
+    this.dishSizes.set([{ name: 'Tradicional', price: 29.9, stockQuantity: 30, lowStockAlertPercent: 20 }]);
+    this.dishComplementGroups.set([]);
   }
 
   onSelectDishImage(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0] ?? null;
+    this.revokeObjectUrl(this.selectedDishImagePreviewUrl());
     this.selectedDishImageFile.set(file);
+    this.selectedDishImagePreviewUrl.set(file && typeof URL !== 'undefined' ? URL.createObjectURL(file) : null);
+  }
+
+  clearDishImageSelection(input?: HTMLInputElement): void {
+    this.revokeObjectUrl(this.selectedDishImagePreviewUrl());
+    this.selectedDishImageFile.set(null);
+    this.selectedDishImagePreviewUrl.set(null);
+    if (input) input.value = '';
   }
 
   onUploadRestaurantImage(event: Event): void {
     if (!this.canManageMenu()) return;
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
+    if (!file) return;
+
+    this.closeMediaModal();
+    const previewUrl = typeof URL !== 'undefined' ? URL.createObjectURL(file) : null;
+    this.mediaModal.set({
+      target: 'logo',
+      mode: 'preview',
+      shape: 'square',
+      title: 'Pré-visualizar Logo da Loja',
+      subtitle: this.restaurant()?.tradeName || 'Identidade Visual',
+      description: 'Confira como ficará a logo antes de salvar.',
+      imageUrl: previewUrl,
+      file,
+      fileMeta: this.formatFileMeta(file),
+    });
+    input.value = '';
+  }
+
+  private executeUploadRestaurantImage(file: File): void {
     const id = this.restaurantId();
-    if (!file || !id) return;
+    if (!id) return;
 
     this.isUploadingRestaurantImage.set(true);
     this.imageFeedback.set(null);
@@ -327,20 +643,34 @@ export class RestaurantDetailComponent implements OnInit {
       next: (updated) => {
         this.restaurant.set(updated);
         this.isUploadingRestaurantImage.set(false);
+        this.closeMediaModal();
         this.imageFeedback.set('Foto do restaurante atualizada com sucesso!');
-        input.value = '';
       },
       error: (err: HttpErrorResponse) => {
         this.isUploadingRestaurantImage.set(false);
         const problem = err.error as ProblemDetail | undefined;
         this.imageFeedback.set(problem?.detail || 'Erro ao enviar foto do restaurante.');
-        input.value = '';
       },
     });
   }
 
   onDeleteRestaurantImage(): void {
     if (!this.canManageMenu()) return;
+    const rest = this.restaurant();
+    if (!rest) return;
+
+    this.mediaModal.set({
+      target: 'logo',
+      mode: 'delete',
+      shape: 'square',
+      title: 'Remover Logo da Loja?',
+      subtitle: rest.tradeName,
+      description: 'Esta ação removerá a logo permanentemente do armazenamento.',
+      imageUrl: rest.imageUrl ?? null,
+    });
+  }
+
+  private executeDeleteRestaurantImage(): void {
     const id = this.restaurantId();
     if (!id) return;
 
@@ -349,10 +679,91 @@ export class RestaurantDetailComponent implements OnInit {
       next: () => {
         this.restaurant.update((r) => (r ? { ...r, imageUrl: null } : r));
         this.isUploadingRestaurantImage.set(false);
+        this.closeMediaModal();
         this.imageFeedback.set('Foto do restaurante removida.');
       },
       error: () => {
         this.isUploadingRestaurantImage.set(false);
+      },
+    });
+  }
+
+  onUploadRestaurantBanner(event: Event): void {
+    if (!this.canManageMenu()) return;
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    this.closeMediaModal();
+    const previewUrl = typeof URL !== 'undefined' ? URL.createObjectURL(file) : null;
+    this.mediaModal.set({
+      target: 'banner',
+      mode: 'preview',
+      shape: 'banner',
+      title: 'Pré-visualizar Banner da Loja',
+      subtitle: this.restaurant()?.tradeName || 'Capa do Cardápio',
+      description: 'Confira o enquadramento do banner antes de salvar.',
+      imageUrl: previewUrl,
+      file,
+      fileMeta: this.formatFileMeta(file),
+    });
+    input.value = '';
+  }
+
+  private executeUploadRestaurantBanner(file: File): void {
+    const id = this.restaurantId();
+    if (!id) return;
+
+    this.isUploadingRestaurantBanner.set(true);
+    this.imageFeedback.set(null);
+    this.restaurantService.uploadBanner(id, file).subscribe({
+      next: (updated) => {
+        this.restaurant.set(updated);
+        this.isUploadingRestaurantBanner.set(false);
+        this.closeMediaModal();
+        this.imageFeedback.set('Banner do restaurante atualizado com sucesso!');
+      },
+      error: (err: HttpErrorResponse) => {
+        this.isUploadingRestaurantBanner.set(false);
+        const problem = err.error as ProblemDetail | undefined;
+        this.imageFeedback.set(problem?.detail || 'Erro ao enviar banner do restaurante.');
+      },
+    });
+  }
+
+  onDeleteRestaurantBanner(): void {
+    if (!this.canManageMenu()) return;
+    const rest = this.restaurant();
+    if (!rest) return;
+
+    this.mediaModal.set({
+      target: 'banner',
+      mode: 'delete',
+      shape: 'banner',
+      title: 'Remover Banner da Loja?',
+      subtitle: rest.tradeName,
+      description: 'Esta ação removerá o banner permanentemente e voltará ao fundo padrão.',
+      imageUrl: rest.bannerUrl ?? null,
+    });
+  }
+
+  private executeDeleteRestaurantBanner(): void {
+    const id = this.restaurantId();
+    if (!id) return;
+
+    this.isUploadingRestaurantBanner.set(true);
+    this.imageFeedback.set(null);
+    this.restaurantService.deleteBanner(id).subscribe({
+      next: () => {
+        this.restaurant.update((r) => (r ? { ...r, bannerUrl: null } : r));
+        this.isUploadingRestaurantBanner.set(false);
+        this.closeMediaModal();
+        this.imageFeedback.set('Banner do restaurante removido.');
+      },
+      error: (err: HttpErrorResponse) => {
+        this.isUploadingRestaurantBanner.set(false);
+        const problem = err.error as ProblemDetail | undefined;
+        this.imageFeedback.set(problem?.detail || 'Erro ao remover banner do restaurante.');
       },
     });
   }
@@ -363,28 +774,68 @@ export class RestaurantDetailComponent implements OnInit {
     const file = input.files?.[0];
     if (!file) return;
 
+    this.closeMediaModal();
+    const previewUrl = typeof URL !== 'undefined' ? URL.createObjectURL(file) : null;
+    this.mediaModal.set({
+      target: 'dish',
+      mode: 'preview',
+      shape: 'square',
+      title: 'Pré-visualizar Foto do Prato',
+      subtitle: item.name,
+      description: 'Confira a imagem do prato antes de salvar no cardápio.',
+      imageUrl: previewUrl,
+      file,
+      fileMeta: this.formatFileMeta(file),
+      dishItem: item,
+    });
+    input.value = '';
+  }
+
+  private executeUploadDishImage(item: MenuItemResponse, file: File): void {
+    this.isUploadingDishImage.set(true);
     this.menuService.uploadImage(item.id, file).subscribe({
       next: (updated) => {
         this.menuItems.update((list) => list.map((i) => (i.id === updated.id ? updated : i)));
+        this.isUploadingDishImage.set(false);
+        this.closeMediaModal();
         this.imageFeedback.set(`Foto do prato "${item.name}" atualizada com sucesso!`);
-        input.value = '';
       },
       error: (err: HttpErrorResponse) => {
+        this.isUploadingDishImage.set(false);
         const problem = err.error as ProblemDetail | undefined;
         this.imageFeedback.set(problem?.detail || 'Erro ao enviar foto do prato.');
-        input.value = '';
       },
     });
   }
 
   onDeleteDishImage(item: MenuItemResponse): void {
     if (!this.canManageMenu()) return;
+
+    this.mediaModal.set({
+      target: 'dish',
+      mode: 'delete',
+      shape: 'square',
+      title: 'Remover Foto do Prato?',
+      subtitle: item.name,
+      description: 'Esta ação removerá a foto deste prato permanentemente.',
+      imageUrl: item.imageUrl ?? null,
+      dishItem: item,
+    });
+  }
+
+  private executeDeleteDishImage(item: MenuItemResponse): void {
+    this.isUploadingDishImage.set(true);
     this.menuService.deleteImage(item.id).subscribe({
       next: () => {
         this.menuItems.update((list) =>
           list.map((i) => (i.id === item.id ? { ...i, imageUrl: null } : i))
         );
+        this.isUploadingDishImage.set(false);
+        this.closeMediaModal();
         this.imageFeedback.set(`Foto do prato "${item.name}" removida.`);
+      },
+      error: () => {
+        this.isUploadingDishImage.set(false);
       },
     });
   }
@@ -397,21 +848,41 @@ export class RestaurantDetailComponent implements OnInit {
     const editId = this.editingItemId();
     const dishFile = this.selectedDishImageFile();
 
+    const sizes = this.dishSizes()
+      .filter((s) => s.name.trim().length > 0)
+      .map((s) => ({
+        name: s.name.trim(),
+        price: Number(s.price || val.basePrice),
+        stockQuantity: Number(s.stockQuantity ?? 20),
+        initialStock: Math.max(Number(s.stockQuantity ?? 20), 1),
+        lowStockAlertPercent: Math.min(100, Math.max(1, Number(s.lowStockAlertPercent ?? 20))),
+        available: true,
+      }));
+
+    const complementGroups = this.dishComplementGroups()
+      .filter((g) => g.name.trim().length > 0)
+      .map((g) => ({
+        name: g.name.trim(),
+        required: Boolean(g.required),
+        minQuantity: Number(g.minQuantity ?? 0),
+        maxQuantity: Math.max(1, Number(g.maxQuantity ?? 1)),
+        items: g.items
+          .filter((opt) => opt.name.trim().length > 0)
+          .map((opt) => ({
+            name: opt.name.trim(),
+            price: Number(opt.price ?? 0),
+            available: true,
+          })),
+      }))
+      .filter((g) => g.items.length > 0);
+
     const payload: MenuItemRequest = {
       name: val.name!,
       description: val.description || undefined,
       basePrice: Number(val.basePrice),
       available: true,
-      sizes: val.sizeName
-        ? [
-            {
-              name: val.sizeName,
-              price: Number(val.sizePrice || val.basePrice),
-              stockQuantity: Number(val.stockQuantity ?? 20),
-              available: true,
-            },
-          ]
-        : [],
+      sizes,
+      complementGroups,
     };
 
     const finalizeWithOptionalImage = (savedItem: MenuItemResponse, targetId: string) => {
@@ -469,9 +940,35 @@ export class RestaurantDetailComponent implements OnInit {
 
   onDeleteMenuItem(id: string): void {
     if (!this.canManageMenu()) return;
-    this.menuService.deleteMenuItem(id).subscribe({
+    const item = this.menuItems().find((i) => i.id === id);
+    if (!item) return;
+
+    this.mediaModal.set({
+      target: 'menu-item',
+      mode: 'delete',
+      shape: 'square',
+      title: 'Excluir Prato do Cardápio?',
+      subtitle: item.name,
+      description: 'Esta ação removerá o prato, seus tamanhos, adicionais e foto permanentemente do cardápio.',
+      imageUrl: item.imageUrl ?? null,
+      confirmLabel: 'Excluir Prato',
+      dishItem: item,
+    });
+  }
+
+  private executeDeleteMenuItem(item: MenuItemResponse): void {
+    this.isUploadingDishImage.set(true);
+    this.menuService.deleteMenuItem(item.id).subscribe({
       next: () => {
-        this.menuItems.update((list) => list.filter((i) => i.id !== id));
+        this.menuItems.update((list) => list.filter((i) => i.id !== item.id));
+        this.isUploadingDishImage.set(false);
+        this.closeMediaModal();
+        this.imageFeedback.set(`Prato "${item.name}" excluído do cardápio.`);
+      },
+      error: (err: HttpErrorResponse) => {
+        this.isUploadingDishImage.set(false);
+        const problem = err.error as ProblemDetail | undefined;
+        this.imageFeedback.set(problem?.detail || 'Erro ao excluir prato do cardápio.');
       },
     });
   }

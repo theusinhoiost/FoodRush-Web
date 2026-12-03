@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit, computed } from '@angular/core';
+import { Component, inject, signal, OnInit, OnDestroy, computed } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DecimalPipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
@@ -10,6 +10,7 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { HttpErrorResponse } from '@angular/common/http';
+import { catchError, forkJoin, Observable, of } from 'rxjs';
 import {
   AddressResponse,
   ProblemDetail,
@@ -34,7 +35,7 @@ import { NgIcon } from '@ng-icons/core';
   ],
   templateUrl: './register-restaurant.component.html',
 })
-export class RegisterRestaurantComponent implements OnInit {
+export class RegisterRestaurantComponent implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
   protected readonly authService = inject(AuthService);
   private readonly restaurantService = inject(RestaurantService);
@@ -48,6 +49,9 @@ export class RegisterRestaurantComponent implements OnInit {
   protected readonly isLoading = signal(false);
   protected readonly isGeocoding = signal(false);
   protected readonly selectedImageFile = signal<File | null>(null);
+  protected readonly selectedImagePreviewUrl = signal<string | null>(null);
+  protected readonly selectedBannerFile = signal<File | null>(null);
+  protected readonly selectedBannerPreviewUrl = signal<string | null>(null);
   protected readonly addressPreview = signal<AddressResponse | null>(null);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly successMessage = signal<string | null>(null);
@@ -105,9 +109,45 @@ export class RegisterRestaurantComponent implements OnInit {
       });
   }
 
+  ngOnDestroy(): void {
+    this.revokeObjectUrl(this.selectedImagePreviewUrl());
+    this.revokeObjectUrl(this.selectedBannerPreviewUrl());
+  }
+
+  private revokeObjectUrl(url: string | null): void {
+    if (url && typeof URL !== 'undefined') {
+      URL.revokeObjectURL(url);
+    }
+  }
+
   onSelectRestaurantImage(event: Event): void {
     const input = event.target as HTMLInputElement;
-    this.selectedImageFile.set(input.files?.[0] ?? null);
+    const file = input.files?.[0] ?? null;
+    this.revokeObjectUrl(this.selectedImagePreviewUrl());
+    this.selectedImageFile.set(file);
+    this.selectedImagePreviewUrl.set(file && typeof URL !== 'undefined' ? URL.createObjectURL(file) : null);
+  }
+
+  onClearRestaurantImage(input?: HTMLInputElement): void {
+    this.revokeObjectUrl(this.selectedImagePreviewUrl());
+    this.selectedImageFile.set(null);
+    this.selectedImagePreviewUrl.set(null);
+    if (input) input.value = '';
+  }
+
+  onSelectRestaurantBanner(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+    this.revokeObjectUrl(this.selectedBannerPreviewUrl());
+    this.selectedBannerFile.set(file);
+    this.selectedBannerPreviewUrl.set(file && typeof URL !== 'undefined' ? URL.createObjectURL(file) : null);
+  }
+
+  onClearRestaurantBanner(input?: HTMLInputElement): void {
+    this.revokeObjectUrl(this.selectedBannerPreviewUrl());
+    this.selectedBannerFile.set(null);
+    this.selectedBannerPreviewUrl.set(null);
+    if (input) input.value = '';
   }
 
   onSubmit(): void {
@@ -150,6 +190,7 @@ export class RegisterRestaurantComponent implements OnInit {
     this.restaurantService.create(payload).subscribe({
       next: (created) => {
         const imgFile = this.selectedImageFile();
+        const bannerFile = this.selectedBannerFile();
         const finishSuccess = () => {
           this.isLoading.set(false);
           this.successMessage.set(`Restaurante "${created.tradeName}" cadastrado com sucesso!`);
@@ -158,8 +199,16 @@ export class RegisterRestaurantComponent implements OnInit {
           }, 1500);
         };
 
+        const uploads: Observable<unknown>[] = [];
         if (imgFile) {
-          this.restaurantService.uploadImage(created.id, imgFile).subscribe({
+          uploads.push(this.restaurantService.uploadImage(created.id, imgFile).pipe(catchError(() => of(null))));
+        }
+        if (bannerFile) {
+          uploads.push(this.restaurantService.uploadBanner(created.id, bannerFile).pipe(catchError(() => of(null))));
+        }
+
+        if (uploads.length > 0) {
+          forkJoin(uploads).subscribe({
             next: () => finishSuccess(),
             error: () => finishSuccess(),
           });

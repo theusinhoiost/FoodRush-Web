@@ -247,19 +247,72 @@
           }
         </div>
 
-        <div class="pt-3 border-t border-border space-y-1.5">
-          <label hlmLabel for="register-restaurant-image-input" class="text-xs flex items-center gap-1.5">
-            <ng-icon name="lucideImage" class="text-xs text-primary" />
-            <span>Logo / Foto de Capa do Restaurante (JPEG, PNG ou WebP até 5 MB — Opcional)</span>
-          </label>
-          <input
-            hlmInput
-            id="register-restaurant-image-input"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            class="w-full text-xs"
-            (change)="onSelectRestaurantImage($event)"
-          />
+        <div class="pt-3 border-t border-border space-y-3">
+          <div class="space-y-1.5">
+            <label hlmLabel for="register-restaurant-image-input" class="text-xs flex items-center gap-1.5">
+              <ng-icon name="lucideCamera" class="text-xs text-primary" />
+              <span>Logo do Restaurante (JPEG, PNG ou WebP até 5 MB — Opcional)</span>
+            </label>
+            <input
+              #registerLogoInput
+              hlmInput
+              id="register-restaurant-image-input"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              class="w-full text-xs"
+              (change)="onSelectRestaurantImage($event)"
+            />
+            @if (selectedImagePreviewUrl(); as logoPreview) {
+              <div class="flex items-center gap-3 pt-1">
+                <div class="h-16 w-16 rounded-xl border border-primary/40 overflow-hidden bg-muted shrink-0 shadow-xs">
+                  <img [src]="logoPreview" alt="Preview da logo" class="h-full w-full object-cover" />
+                </div>
+                <div class="space-y-1">
+                  <span class="block text-[11px] font-semibold text-primary">Pré-visualização da Logo</span>
+                  <button
+                    type="button"
+                    class="text-[11px] text-destructive hover:underline"
+                    (click)="onClearRestaurantImage(registerLogoInput)"
+                  >
+                    Remover seleção
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+
+          <div class="space-y-1.5">
+            <label hlmLabel for="register-restaurant-banner-input" class="text-xs flex items-center gap-1.5">
+              <ng-icon name="lucideImage" class="text-xs text-primary" />
+              <span>Banner / Capa do Card (JPEG, PNG ou WebP até 5 MB — Opcional)</span>
+            </label>
+            <input
+              #registerBannerInput
+              hlmInput
+              id="register-restaurant-banner-input"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              class="w-full text-xs"
+              (change)="onSelectRestaurantBanner($event)"
+            />
+            @if (selectedBannerPreviewUrl(); as bannerPreview) {
+              <div class="space-y-1.5 pt-1">
+                <div class="relative h-28 w-full rounded-xl border border-primary/40 overflow-hidden bg-muted shadow-xs">
+                  <img [src]="bannerPreview" alt="Preview do banner" class="h-full w-full object-cover" />
+                  <span class="absolute top-2 left-2 rounded-full bg-primary px-2.5 py-0.5 text-[10px] font-bold text-primary-foreground shadow">
+                    Pré-visualização do Banner
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  class="text-[11px] text-destructive hover:underline"
+                  (click)="onClearRestaurantBanner(registerBannerInput)"
+                >
+                  Remover seleção
+                </button>
+              </div>
+            }
+          </div>
         </div>
 
         <button

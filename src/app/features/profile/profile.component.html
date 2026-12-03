@@ -290,7 +290,145 @@
           </form>
         </div>
 
-        <!-- Restaurant Owner Mercado Pago Split & Store Image Management Card -->
+        <!-- Restaurant Visual Identity Card (Logo & Banner Upload) -->
+        @if (canManageRestaurant() && myRestaurant(); as rest) {
+          <div hlmCard class="rounded-2xl border-border bg-card shadow-sm overflow-hidden">
+            <div class="p-6 pb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border/60">
+              <div>
+                <h2 class="text-base font-bold text-foreground flex items-center gap-2">
+                  <ng-icon name="lucideStore" class="text-primary" />
+                  <span>Identidade Visual da Loja</span>
+                </h2>
+                <p class="text-xs text-muted-foreground mt-0.5">
+                  Gerencie a logo e o banner de capa exibidos nos cards e no cardápio de <strong>{{ rest.tradeName }}</strong>.
+                </p>
+              </div>
+              <a
+                [routerLink]="['/restaurants', rest.id]"
+                hlmBtn
+                variant="outline"
+                size="xs"
+                class="gap-1.5 shrink-0"
+              >
+                <ng-icon name="lucideStore" class="text-xs" />
+                <span>Ver Cardápio</span>
+              </a>
+            </div>
+
+            <div class="p-6 space-y-5">
+              <!-- Banner Preview & Upload -->
+              <div class="space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-xs font-semibold text-foreground">Banner / Capa do Card</span>
+                  <div class="flex items-center gap-2">
+                    <label
+                      for="profile-restaurant-banner-input"
+                      class="cursor-pointer inline-flex items-center gap-1 rounded-md bg-primary/10 hover:bg-primary/20 text-primary px-2.5 py-1 text-[11px] font-semibold transition-colors"
+                    >
+                      <ng-icon name="lucideImage" class="text-xs" />
+                      <span>
+                        {{
+                          isUploadingRestaurantBanner()
+                            ? 'Enviando...'
+                            : rest.bannerUrl
+                              ? 'Alterar Banner'
+                              : 'Enviar Banner'
+                        }}
+                      </span>
+                    </label>
+                    <input
+                      id="profile-restaurant-banner-input"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      class="hidden"
+                      (change)="onUploadMyRestaurantBanner($event)"
+                    />
+                    @if (rest.bannerUrl) {
+                      <button
+                        type="button"
+                        class="text-[11px] text-destructive hover:underline"
+                        [disabled]="isUploadingRestaurantBanner()"
+                        (click)="onDeleteMyRestaurantBanner()"
+                      >
+                        Remover Banner
+                      </button>
+                    }
+                  </div>
+                </div>
+
+                <div class="relative h-28 w-full overflow-hidden rounded-xl border border-border bg-linear-to-br from-orange-500/20 via-red-500/15 to-amber-500/10 flex items-center justify-center">
+                  @if (rest.bannerUrl) {
+                    <img
+                      [src]="rest.bannerUrl"
+                      [alt]="'Banner de ' + rest.tradeName"
+                      class="h-full w-full object-cover"
+                    />
+                    <div class="absolute inset-0 bg-linear-to-t from-black/45 via-transparent to-transparent"></div>
+                  } @else {
+                    <span class="text-xs text-muted-foreground flex items-center gap-1.5">
+                      <ng-icon name="lucideImage" class="text-sm text-primary/70" />
+                      <span>Sem banner configurado (usando fundo padrão)</span>
+                    </span>
+                  }
+                </div>
+              </div>
+
+              <!-- Logo Preview & Upload -->
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-border/60">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="h-16 w-16 rounded-2xl border border-border bg-muted/40 flex items-center justify-center text-primary shrink-0 overflow-hidden shadow-2xs">
+                    @if (rest.imageUrl) {
+                      <img [src]="rest.imageUrl" [alt]="rest.tradeName" class="h-full w-full object-cover" />
+                    } @else {
+                      <ng-icon name="lucideStore" class="text-2xl" />
+                    }
+                  </div>
+                  <div class="min-w-0 space-y-1">
+                    <div class="text-xs font-semibold text-foreground">Logo da Loja</div>
+                    <p class="text-[11px] text-muted-foreground">
+                      JPEG, PNG ou WebP até 5 MB.
+                    </p>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                  <label
+                    for="profile-restaurant-image-input"
+                    class="cursor-pointer inline-flex items-center gap-1 rounded-md bg-primary/10 hover:bg-primary/20 text-primary px-2.5 py-1 text-[11px] font-semibold transition-colors"
+                  >
+                    <ng-icon name="lucideCamera" class="text-xs" />
+                    <span>{{ isUploadingRestaurantPhoto() ? 'Enviando...' : 'Alterar Logo' }}</span>
+                  </label>
+                  <input
+                    id="profile-restaurant-image-input"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    class="hidden"
+                    (change)="onUploadMyRestaurantImage($event)"
+                  />
+                  @if (rest.imageUrl) {
+                    <button
+                      type="button"
+                      class="text-[11px] text-destructive hover:underline"
+                      [disabled]="isUploadingRestaurantPhoto()"
+                      (click)="onDeleteMyRestaurantImage()"
+                    >
+                      Remover Logo
+                    </button>
+                  }
+                </div>
+              </div>
+
+              @if (storeMediaFeedback()) {
+                <div class="rounded-xl border border-primary/30 bg-primary/10 px-3 py-2 text-xs font-semibold text-primary">
+                  {{ storeMediaFeedback() }}
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- Restaurant Owner Mercado Pago Split Card -->
         @if (canManageRestaurant()) {
           <div
             hlmCard
@@ -321,60 +459,6 @@
                 </span>
               }
             </div>
-
-            <!-- Linked Restaurant Info & Store Image Upload -->
-            @if (myRestaurant(); as rest) {
-              <div class="flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-background/90 p-3.5">
-                <div class="flex items-center gap-3 min-w-0">
-                  <div class="h-14 w-14 rounded-xl border border-border bg-muted/40 flex items-center justify-center text-primary shrink-0 overflow-hidden shadow-2xs">
-                    @if (rest.imageUrl) {
-                      <img [src]="rest.imageUrl" [alt]="rest.tradeName" class="h-full w-full object-cover" />
-                    } @else {
-                      <ng-icon name="lucideStore" class="text-2xl" />
-                    }
-                  </div>
-                  <div class="min-w-0 space-y-1">
-                    <div class="font-bold text-sm text-foreground truncate">{{ rest.tradeName }}</div>
-                    <div class="flex flex-wrap items-center gap-2">
-                      <label
-                        for="profile-restaurant-image-input"
-                        class="cursor-pointer inline-flex items-center gap-1 rounded-md bg-primary/10 hover:bg-primary/20 text-primary px-2 py-0.5 text-[11px] font-semibold transition-colors"
-                      >
-                        <ng-icon name="lucideCamera" class="text-[11px]" />
-                        <span>{{ isUploadingRestaurantPhoto() ? 'Enviando...' : 'Foto da Loja' }}</span>
-                      </label>
-                      <input
-                        id="profile-restaurant-image-input"
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        class="hidden"
-                        (change)="onUploadMyRestaurantImage($event)"
-                      />
-                      @if (rest.imageUrl) {
-                        <button
-                          type="button"
-                          class="text-[11px] text-destructive hover:underline"
-                          (click)="onDeleteMyRestaurantImage()"
-                        >
-                          Remover Foto
-                        </button>
-                      }
-                    </div>
-                  </div>
-                </div>
-
-                <a
-                  [routerLink]="['/restaurants', rest.id]"
-                  hlmBtn
-                  variant="outline"
-                  size="xs"
-                  class="gap-1.5 shrink-0"
-                >
-                  <ng-icon name="lucideStore" class="text-xs" />
-                  <span>Ver Cardápio</span>
-                </a>
-              </div>
-            }
 
             <!-- Split Description & Collector ID -->
             <div class="space-y-2">
@@ -411,25 +495,31 @@
             <div class="pt-3 border-t border-border/60">
               @if (myRestaurant()) {
                 @if (!myRestaurant()?.mpConnected) {
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <!-- Quick Connect (Test Mode 1-click) -->
-                    <button
-                      hlmBtn
-                      size="sm"
-                      class="w-full gap-1.5 shadow-xs font-bold justify-center"
-                      [disabled]="isConnectingMp()"
-                      (click)="onQuickConnectMp()"
-                    >
-                      <ng-icon name="lucideSparkles" class="text-xs" />
-                      <span>{{ isConnectingMp() ? 'Conectando...' : 'Ativar Modo Teste (1 Clique)' }}</span>
-                    </button>
+                  <div
+                    class="grid grid-cols-1 gap-2.5"
+                    [class.sm:grid-cols-2]="allowQuickConnect()"
+                  >
+                    @if (allowQuickConnect()) {
+                      <!-- Quick Connect (Test Mode 1-click — enabled only in sandbox/dev) -->
+                      <button
+                        hlmBtn
+                        size="sm"
+                        class="w-full gap-1.5 shadow-xs font-bold justify-center"
+                        [disabled]="isConnectingMp()"
+                        (click)="onQuickConnectMp()"
+                      >
+                        <ng-icon name="lucideSparkles" class="text-xs" />
+                        <span>{{ isConnectingMp() ? 'Conectando...' : 'Ativar Modo Teste (1 Clique)' }}</span>
+                      </button>
+                    }
 
                     <!-- Official OAuth Connect -->
                     <button
                       hlmBtn
-                      variant="outline"
+                      [variant]="allowQuickConnect() ? 'outline' : 'default'"
                       size="sm"
-                      class="w-full gap-1.5 bg-background justify-center"
+                      class="w-full gap-1.5 justify-center font-bold"
+                      [class.bg-background]="allowQuickConnect()"
                       [disabled]="isConnectingMp()"
                       (click)="onOfficialConnectMp()"
                     >
@@ -772,4 +862,18 @@
       }
     </div>
   }
+
+  <app-media-action-modal
+    [open]="mediaModal() !== null"
+    [mode]="mediaModal()?.mode ?? 'preview'"
+    [shape]="mediaModal()?.shape ?? 'square'"
+    [title]="mediaModal()?.title ?? ''"
+    [subtitle]="mediaModal()?.subtitle ?? null"
+    [description]="mediaModal()?.description ?? null"
+    [imageUrl]="mediaModal()?.imageUrl ?? null"
+    [fileMeta]="mediaModal()?.fileMeta ?? null"
+    [loading]="isMediaModalLoading()"
+    (confirmed)="onConfirmMediaModal()"
+    (cancelled)="closeMediaModal()"
+  />
 </div>

@@ -66,6 +66,28 @@ test.describe('Gestão de Restaurante e Cardápio (Spring Boot Localhost)', () =
     ).toBeVisible();
   });
 
+  test('deve permitir ao Restaurante fazer upload do banner de capa da loja', async ({
+    page,
+  }) => {
+    await page.goto('/login');
+    await page.getByRole('button', { name: /Restaurante restaurante@foodrush.com/i }).click();
+    await page.getByRole('link', { name: 'FoodRush Burger Artesanal' }).click();
+
+    await expect(
+      page.getByRole('heading', { name: 'FoodRush Burger Artesanal' })
+    ).toBeVisible();
+
+    // Enviar banner da loja via #restaurant-banner-input
+    await page.locator('#restaurant-banner-input').setInputFiles('public/favicon-32x32.png');
+
+    await expect(
+      page.getByText('Banner do restaurante atualizado com sucesso!')
+    ).toBeVisible();
+    await expect(
+      page.locator('img[alt="Banner de FoodRush Burger Artesanal"]')
+    ).toBeVisible();
+  });
+
   test('deve permitir ao Restaurante editar o prato recém-criado no cardápio', async ({
     page,
   }) => {
@@ -143,6 +165,33 @@ test.describe('Gestão de Restaurante e Cardápio (Spring Boot Localhost)', () =
     await expect(page.getByRole('button', { name: 'Editar' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Pausar' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Excluir' })).toHaveCount(0);
+  });
+
+  test('deve restringir fechamento de loja e edição de cardápio apenas ao proprietário do restaurante', async ({
+    page,
+  }) => {
+    await page.goto('/login');
+    await page.getByRole('button', { name: /Restaurante restaurante@foodrush.com/i }).click();
+    await expect(page).toHaveURL(/\/restaurants/);
+
+    // Carlos é dono da FoodRush Burger Artesanal -> vê o botão Fechar/Abrir Loja
+    const burgerCard = page
+      .locator('[hlmCard]')
+      .filter({ hasText: 'FoodRush Burger Artesanal' })
+      .first();
+    await expect(burgerCard.getByRole('button', { name: /Fechar Loja|Abrir Loja/i })).toBeVisible();
+
+    // Pizzaria Bella Napoli pertence a outro proprietário -> NÃO vê o botão Fechar/Abrir Loja
+    const pizzaCard = page
+      .locator('[hlmCard]')
+      .filter({ hasText: 'Pizzaria Bella Napoli' })
+      .first();
+    await expect(pizzaCard.getByRole('button', { name: /Fechar Loja|Abrir Loja/i })).toHaveCount(0);
+
+    // Ao entrar na Pizzaria Bella Napoli, também não vê ações de gestão do cardápio
+    await page.getByRole('link', { name: 'Pizzaria Bella Napoli' }).click();
+    await expect(page.getByRole('heading', { name: 'Pizzaria Bella Napoli' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Adicionar Prato ao Cardápio/i })).toHaveCount(0);
   });
 
   test('deve permitir ao Admin abrir/fechar loja e cadastrar um novo restaurante parceiro', async ({

@@ -39,5 +39,11 @@ export class OrderService {
     const payload: OrderStatusUpdateRequest = { status };
     return this.http.patch<OrderResponse>(`${this.baseUrl}/${id}/status`, payload);
   }
+
+  cancelOrder(id: string, reason?: string): Observable<OrderResponse> {
+    return this.http.post<OrderResponse>(`${this.baseUrl}/${id}/cancel`, {
+      reason: reason?.trim() || undefined,
+    });
+  }
 }
 

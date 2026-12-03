@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, switchMap, map, catchError, of } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { MenuItemRequest, MenuItemResponse } from '../models';
+import { MenuItemRequest, MenuItemResponse, MenuItemSizeDetail, MenuItemSizeStockUpdateRequest } from '../models';
 
 @Injectable({
   providedIn: 'root',
@@ -60,6 +60,16 @@ export class MenuService {
 
   deleteImage(id: string): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/menu-items/${id}/image`);
+  }
+
+  updateSizeStock(
+    sizeId: string,
+    payload: MenuItemSizeStockUpdateRequest
+  ): Observable<MenuItemSizeDetail> {
+    return this.http.patch<MenuItemSizeDetail>(
+      `${this.apiUrl}/menu-items/sizes/${sizeId}/stock`,
+      payload
+    );
   }
 }
 

@@ -212,6 +212,40 @@
           }
         </div>
 
+        <!-- Aceite de Termos de Uso e Política de Privacidade -->
+        <div class="rounded-xl border border-border/80 bg-muted/30 p-3.5 space-y-1.5">
+          <label for="accept-terms-checkbox" class="flex items-start gap-2.5 cursor-pointer select-none">
+            <input
+              id="accept-terms-checkbox"
+              type="checkbox"
+              formControlName="acceptTerms"
+              class="mt-0.5 h-4 w-4 rounded border-border accent-primary shrink-0 cursor-pointer"
+            />
+            <span class="text-xs text-muted-foreground leading-relaxed">
+              Li e concordo com os
+              <a
+                routerLink="/terms"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-primary font-semibold hover:underline"
+              >Termos de Uso</a>
+              e a
+              <a
+                routerLink="/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-primary font-semibold hover:underline"
+              >Política de Privacidade</a>
+              da plataforma FoodRush. *
+            </span>
+          </label>
+          @if (registerForm.get('acceptTerms')?.touched && registerForm.get('acceptTerms')?.invalid) {
+            <p class="text-[11px] text-destructive pl-6">
+              É necessário aceitar os Termos de Uso e a Política de Privacidade para criar sua conta.
+            </p>
+          }
+        </div>
+
         <button
           hlmBtn
           type="submit"
