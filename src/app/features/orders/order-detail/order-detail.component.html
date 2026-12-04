@@ -77,29 +77,33 @@
           </div>
         }
 
-        <!-- RabbitMQ Lifecycle Simulator Controls -->
+        <!-- Order Actions (Operational status controls for Restaurant/Courier/Admin + Cancel for eligible users) -->
         <div class="pt-4 border-t border-border flex flex-wrap items-center justify-between gap-3">
           <div class="text-xs text-muted-foreground flex items-center gap-1.5">
-            <ng-icon name="lucideZap" class="text-amber-500 text-sm shrink-0" />
-            <span>
-              <strong class="text-foreground">Simulador RabbitMQ:</strong>
-              Avance o status para emitir eventos na exchange <code>foodrush.orders.exchange</code>
-            </span>
+            @if (notificationService.isConnected()) {
+              <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+              <span>Acompanhamento em tempo real ativo</span>
+            } @else {
+              <ng-icon name="lucideClock" class="text-primary text-sm shrink-0" />
+              <span>Acompanhe cada etapa do seu pedido aqui</span>
+            }
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            @for (step of steps; track step.status) {
-              <button
-                hlmBtn
-                size="xs"
-                class="gap-1"
-                [variant]="ord.status === step.status ? 'default' : 'outline'"
-                [disabled]="isUpdating() || ord.status === step.status"
-                (click)="changeStatus(step.status)"
-              >
-                <ng-icon [name]="step.icon" class="text-xs" />
-                <span>{{ step.label }}</span>
-              </button>
+            @if (canAdvanceOrderStatus()) {
+              @for (step of steps; track step.status) {
+                <button
+                  hlmBtn
+                  size="xs"
+                  class="gap-1"
+                  [variant]="ord.status === step.status ? 'default' : 'outline'"
+                  [disabled]="isUpdating() || ord.status === step.status"
+                  (click)="changeStatus(step.status)"
+                >
+                  <ng-icon [name]="step.icon" class="text-xs" />
+                  <span>{{ step.label }}</span>
+                </button>
+              }
             }
             @if (ord.status !== 'CANCELED' && ord.status !== 'DELIVERED') {
               @if (canCancelOrder()) {

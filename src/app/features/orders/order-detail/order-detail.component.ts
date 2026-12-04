@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit, OnDestroy, PLATFORM_ID, computed } from '@angular/core';
+import { Component, inject, signal, OnInit, OnDestroy, PLATFORM_ID, computed, effect } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CurrencyPipe, DatePipe, UpperCasePipe } from '@angular/common';
@@ -7,6 +7,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { OrderService } from '../../../core/services/order.service';
 import { PaymentService } from '../../../core/services/payment.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { NotificationService } from '../../../core/services/notification.service';
 import { OrderResponse, OrderStatus, PaymentResponse, ProblemDetail } from '../../../core/models';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
@@ -41,6 +42,7 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
   private readonly orderService = inject(OrderService);
   private readonly paymentService = inject(PaymentService);
   protected readonly authService = inject(AuthService);
+  protected readonly notificationService = inject(NotificationService);
 
   protected readonly order = signal<OrderResponse | null>(null);
   protected readonly isLoading = signal(false);
@@ -64,6 +66,19 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
   protected readonly isRestaurantOrAdmin = computed(() => {
     const role = this.authService.currentUser()?.role;
     return role === 'RESTAURANT' || role === 'ADMIN';
+  });
+
+  protected readonly canAdvanceOrderStatus = computed(() => {
+    const role = this.authService.currentUser()?.role;
+    return role === 'RESTAURANT' || role === 'COURIER' || role === 'ADMIN';
+  });
+
+  private readonly liveOrderSyncEffect = effect(() => {
+    const ev = this.notificationService.lastEvent();
+    const currentId = this.order()?.id;
+    if (ev && currentId && ev.orderId === currentId) {
+      this.loadOrder(true);
+    }
   });
 
   protected readonly clientCancelSecondsRemaining = computed(() => {

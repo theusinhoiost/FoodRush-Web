@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { provideIcons } from '@ng-icons/core';
@@ -67,5 +67,49 @@ describe('LoginComponent', () => {
       email: 'pizzaria@foodrush.com',
       password: '123456',
     });
+  });
+
+  it('should redirect to returnUrl after successful login when provided', () => {
+    TestBed.overrideProvider(ActivatedRoute, {
+      useValue: {
+        snapshot: {
+          queryParamMap: convertToParamMap({ returnUrl: '/restaurants/rest-001#checkout' }),
+        },
+      },
+    });
+
+    const router = TestBed.inject(Router);
+    const navByUrlSpy = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+
+    const fixture = TestBed.createComponent(LoginComponent);
+    fixture.detectChanges();
+
+    const buttons = Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[];
+    const clientBtn = buttons.find((b) => b.textContent?.includes('cliente@foodrush.com'));
+    clientBtn!.click();
+
+    expect(navByUrlSpy).toHaveBeenCalledWith('/restaurants/rest-001#checkout');
+  });
+
+  it('should ignore unsafe external returnUrl and redirect to /restaurants', () => {
+    TestBed.overrideProvider(ActivatedRoute, {
+      useValue: {
+        snapshot: {
+          queryParamMap: convertToParamMap({ returnUrl: 'https://evil.example.com' }),
+        },
+      },
+    });
+
+    const router = TestBed.inject(Router);
+    const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    const fixture = TestBed.createComponent(LoginComponent);
+    fixture.detectChanges();
+
+    const buttons = Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[];
+    const clientBtn = buttons.find((b) => b.textContent?.includes('cliente@foodrush.com'));
+    clientBtn!.click();
+
+    expect(navSpy).toHaveBeenCalledWith(['/restaurants']);
   });
 });

@@ -92,9 +92,18 @@ O tipo `UserRole` possui 4 valores: `'CLIENT' | 'RESTAURANT' | 'COURIER' | 'ADMI
 
 ## 7. Política Obrigatória de Testes (Unitários e E2E)
 
-- **Sempre gere ou atualize testes** para toda nova funcionalidade, alteração de regra de negócio, ajuste de serviço/componente ou correção de bug:
-  - **Testes unitários (`*.spec.ts` com Vitest)**: cubra serviços (`HttpTestingController`), signals/computed, validações de formulário, fluxos de erro (`ProblemDetail`) e renderização condicional de componentes.
-  - **Testes E2E (`e2e/*.spec.ts` com Playwright)**: crie ou atualize cenários de ponta a ponta sempre que a mudança envolver novos fluxos de interface, navegação, permissões por perfil (RBAC), uploads ou integração com a API.
-- **Execução obrigatória**: rode `npm test -- --watch=false` antes de encerrar qualquer tarefa; quando houver alterações em `e2e/` e o ambiente local (front + back) estiver disponível, valide também com `npm run e2e`.
+**Regra inegociável**: nenhuma tarefa (nova funcionalidade, alteração de regra de negócio, nova rota/modal/formulário, ajuste de serviço/componente ou correção de bug) pode ser concluída sem criar ou atualizar os testes correspondentes:
+
+1. **Testes Unitários (`src/**/*.spec.ts` com Vitest)**:
+   - Obrigatórios para serviços (`HttpTestingController`), signals/computed, validações de formulário, fluxos de erro (`ProblemDetail`) e renderização condicional de componentes.
+2. **Testes E2E (`e2e/*.spec.ts` com Playwright)**:
+   - **Sempre crie novos cenários E2E** para toda funcionalidade visível na interface (novas telas, modais de confirmação/pré-visualização, formulários, builders dinâmicos, callbacks OAuth, alertas, cancelamentos, uploads e regras de RBAC).
+   - **Sempre atualize testes E2E existentes** quando alterar textos de botões, seletores, campos obrigatórios (ex.: checkboxes de aceite) ou fluxos de confirmação (ex.: modais) para não quebrar a suíte.
+   - **Autossuficiência com `e2e/helpers/api-mock.ts`**: para novos fluxos, utilize e mantenha atualizado o helper `setupApiMocks(page)` em `e2e/helpers/api-mock.ts`, garantindo que os testes Playwright possam ser executados e validados localmente mesmo quando o backend Spring Boot não estiver em execução.
+3. **Validação Obrigatória Antes de Encerrar**:
+   - Execute `npm run build` para validar templates, tipos e SSR.
+   - Execute `npm test -- --watch=false` para validar todos os testes unitários.
+   - Execute os testes E2E afetados com Playwright (`npx playwright test <arquivo>.spec.ts` para testes mockados ou `npm run e2e` quando o backend local estiver disponível) e só conclua a tarefa quando todos estiverem passando.
+
 
 

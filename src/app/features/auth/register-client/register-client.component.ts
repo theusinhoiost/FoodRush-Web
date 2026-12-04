@@ -1,7 +1,7 @@
 import { Component, inject, signal, computed } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DecimalPipe } from '@angular/common';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { AddressService } from '../../../core/services/address.service';
 import { HlmCardImports } from '@spartan-ng/helm/card';
@@ -38,7 +38,10 @@ export class RegisterClientComponent {
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
   private readonly addressService = inject(AddressService);
+  private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+
+  protected readonly returnUrl = signal<string | null>(this.resolveSafeReturnUrl());
 
   protected readonly formatAddress = getFormattedAddress;
   protected readonly googleMapsUrl = getGoogleMapsUrl;
@@ -75,6 +78,14 @@ export class RegisterClientComponent {
     }),
     acceptTerms: [false, [Validators.requiredTrue]],
   });
+
+  private resolveSafeReturnUrl(): string | null {
+    const raw = this.route.snapshot.queryParamMap.get('returnUrl')?.trim();
+    if (!raw || !raw.startsWith('/') || raw.startsWith('//')) {
+      return null;
+    }
+    return raw;
+  }
 
   onPreviewGeocode(): void {
     const addr = this.registerForm.get('address')?.getRawValue();
@@ -140,13 +151,19 @@ export class RegisterClientComponent {
         this.successMessage.set('Cadastro realizado com sucesso! Conectando...');
         this.authService.login({ email: payload.email, password: payload.password }).subscribe({
           next: () => {
+            const target = this.returnUrl();
             if (this.selectedRole() === 'RESTAURANT') {
               this.router.navigate(['/register/restaurant']);
+            } else if (target) {
+              this.router.navigateByUrl(target);
             } else {
               this.router.navigate(['/restaurants']);
             }
           },
-          error: () => this.router.navigate(['/login']),
+          error: () =>
+            this.router.navigate(['/login'], {
+              queryParams: this.returnUrl() ? { returnUrl: this.returnUrl() } : undefined,
+            }),
         });
       },
       error: (err: HttpErrorResponse) => {

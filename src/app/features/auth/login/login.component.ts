@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -27,11 +27,13 @@ import { environment } from '../../../../environments/environment';
 export class LoginComponent {
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
+  private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
   protected readonly isLoading = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly showQuickLogin = environment.enableQuickLogin;
+  protected readonly returnUrl = signal<string | null>(this.resolveSafeReturnUrl());
 
   protected readonly demoAccounts = [
     { label: 'Cliente', email: 'cliente@foodrush.com', icon: 'lucideShoppingBag' },
@@ -51,6 +53,14 @@ export class LoginComponent {
     this.onSubmit();
   }
 
+  private resolveSafeReturnUrl(): string | null {
+    const raw = this.route.snapshot.queryParamMap.get('returnUrl')?.trim();
+    if (!raw || !raw.startsWith('/') || raw.startsWith('//')) {
+      return null;
+    }
+    return raw;
+  }
+
   onSubmit(): void {
     if (this.loginForm.invalid) {
       this.loginForm.markAllAsTouched();
@@ -65,7 +75,12 @@ export class LoginComponent {
     this.authService.login({ email: email!, password: password! }).subscribe({
       next: () => {
         this.isLoading.set(false);
-        this.router.navigate(['/restaurants']);
+        const target = this.returnUrl();
+        if (target) {
+          this.router.navigateByUrl(target);
+        } else {
+          this.router.navigate(['/restaurants']);
+        }
       },
       error: (err: HttpErrorResponse) => {
         this.isLoading.set(false);
