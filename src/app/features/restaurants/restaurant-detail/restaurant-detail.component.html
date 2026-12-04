@@ -36,7 +36,62 @@
     }
 
     <!-- Restaurant Hero Header -->
-    <div class="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-r from-red-600/10 via-orange-500/5 to-card p-6 sm:p-8 mb-8 shadow-sm">
+    <div class="relative overflow-hidden rounded-2xl border border-border bg-card mb-8 shadow-sm">
+      <!-- Restaurant Cover Banner -->
+      <div
+        class="relative w-full overflow-hidden bg-linear-to-r from-red-600/15 via-orange-500/10 to-amber-500/10"
+        [class]="rest.bannerUrl ? 'h-40 sm:h-52' : 'h-24 sm:h-28'"
+      >
+        @if (rest.bannerUrl) {
+          <img
+            [src]="rest.bannerUrl"
+            [alt]="'Banner de ' + rest.tradeName"
+            class="h-full w-full object-cover"
+          />
+          <div class="absolute inset-0 bg-linear-to-t from-black/55 via-black/15 to-transparent"></div>
+        }
+
+        @if (canManageMenu()) {
+          <div class="absolute top-3 right-3 z-10 flex items-center gap-1.5">
+            <label
+              for="restaurant-banner-input"
+              class="cursor-pointer inline-flex items-center gap-1.5 rounded-lg bg-background/90 hover:bg-background text-foreground border border-border px-2.5 py-1 text-xs font-semibold shadow-sm backdrop-blur transition-colors"
+            >
+              <ng-icon name="lucideImage" class="text-xs text-primary" />
+              <span>
+                {{
+                  isUploadingRestaurantBanner()
+                    ? 'Enviando...'
+                    : rest.bannerUrl
+                      ? 'Alterar Banner'
+                      : 'Adicionar Banner'
+                }}
+              </span>
+            </label>
+            <input
+              id="restaurant-banner-input"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              class="hidden"
+              (change)="onUploadRestaurantBanner($event)"
+            />
+            @if (rest.bannerUrl) {
+              <button
+                type="button"
+                title="Remover banner da loja"
+                class="inline-flex items-center gap-1 rounded-lg bg-background/90 hover:bg-destructive hover:text-destructive-foreground text-destructive border border-border px-2.5 py-1 text-xs font-semibold shadow-sm backdrop-blur transition-colors"
+                [disabled]="isUploadingRestaurantBanner()"
+                (click)="onDeleteRestaurantBanner()"
+              >
+                <ng-icon name="lucideTrash2" class="text-xs" />
+                <span>Remover</span>
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="bg-linear-to-r from-red-600/5 via-orange-500/5 to-card p-6 sm:p-8">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div class="flex items-start gap-4">
           <div class="flex flex-col items-center gap-1.5 shrink-0">
@@ -175,6 +230,7 @@
           </div>
         </div>
       </div>
+      </div>
     </div>
 
     <!-- New / Edit Menu Item Form Panel (Restaurant Owner / Admin) -->
@@ -215,27 +271,249 @@
               />
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-border">
-              <div class="space-y-1">
-                <label hlmLabel class="text-xs">Tamanho Padrão (Opcional)</label>
-                <input hlmInput formControlName="sizeName" placeholder="Ex: Tradicional 180g" class="w-full" />
+            <!-- Tamanhos / Variações (Dinâmico) -->
+            <div class="space-y-2.5 pt-3 border-t border-border">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <span class="text-xs font-bold text-foreground">Tamanhos / Variações</span>
+                  <p class="text-[11px] text-muted-foreground">Ex: Pequeno, Médio, Grande ou 180g / 360g.</p>
+                </div>
+                <button
+                  hlmBtn
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  class="gap-1"
+                  (click)="addDishSize()"
+                >
+                  <ng-icon name="lucidePlus" class="text-xs" />
+                  <span>Adicionar Tamanho</span>
+                </button>
               </div>
-              <div class="space-y-1">
-                <label hlmLabel class="text-xs">Preço do Tamanho (R$)</label>
-                <input hlmInput type="number" step="0.50" formControlName="sizePrice" class="w-full" />
-              </div>
-              <div class="space-y-1">
-                <label hlmLabel class="text-xs">Estoque Inicial</label>
-                <input hlmInput type="number" formControlName="stockQuantity" class="w-full" />
-              </div>
+
+              @if (dishSizes().length === 0) {
+                <p class="text-[11px] text-muted-foreground italic">
+                  Nenhum tamanho configurado (o prato usará apenas o preço base).
+                </p>
+              } @else {
+                <div class="space-y-2">
+                  @for (size of dishSizes(); track $index) {
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end rounded-xl border border-border/70 bg-muted/20 p-2.5">
+                      <div class="sm:col-span-4 space-y-1">
+                        <label class="text-[11px] font-medium text-muted-foreground">Nome do Tamanho</label>
+                        <input
+                          hlmInput
+                          type="text"
+                          placeholder="Ex: Tradicional 180g"
+                          [ngModel]="size.name"
+                          [ngModelOptions]="{ standalone: true }"
+                          (ngModelChange)="updateDishSize($index, 'name', $event)"
+                          class="w-full h-8 text-xs"
+                        />
+                      </div>
+                      <div class="sm:col-span-3 space-y-1">
+                        <label class="text-[11px] font-medium text-muted-foreground">Preço (R$)</label>
+                        <input
+                          hlmInput
+                          type="number"
+                          step="0.50"
+                          [ngModel]="size.price"
+                          [ngModelOptions]="{ standalone: true }"
+                          (ngModelChange)="updateDishSize($index, 'price', $event)"
+                          class="w-full h-8 text-xs"
+                        />
+                      </div>
+                      <div class="sm:col-span-2 space-y-1">
+                        <label class="text-[11px] font-medium text-muted-foreground">Estoque</label>
+                        <input
+                          hlmInput
+                          type="number"
+                          min="0"
+                          [ngModel]="size.stockQuantity"
+                          [ngModelOptions]="{ standalone: true }"
+                          (ngModelChange)="updateDishSize($index, 'stockQuantity', $event)"
+                          class="w-full h-8 text-xs"
+                        />
+                      </div>
+                      <div class="sm:col-span-2 space-y-1">
+                        <label class="text-[11px] font-medium text-muted-foreground">Avisar (%)</label>
+                        <input
+                          hlmInput
+                          type="number"
+                          min="1"
+                          max="100"
+                          [ngModel]="size.lowStockAlertPercent"
+                          [ngModelOptions]="{ standalone: true }"
+                          (ngModelChange)="updateDishSize($index, 'lowStockAlertPercent', $event)"
+                          class="w-full h-8 text-xs"
+                        />
+                      </div>
+                      <div class="sm:col-span-1 flex justify-end">
+                        <button
+                          type="button"
+                          title="Remover tamanho"
+                          class="h-8 w-8 inline-flex items-center justify-center rounded-md text-destructive hover:bg-destructive/10 transition-colors"
+                          (click)="removeDishSize($index)"
+                        >
+                          <ng-icon name="lucideTrash2" class="text-xs" />
+                        </button>
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
             </div>
 
-            <div class="space-y-1 pt-2 border-t border-border">
+            <!-- Grupos de Adicionais / Complementos (Dinâmico) -->
+            <div class="space-y-3 pt-3 border-t border-border">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <span class="text-xs font-bold text-foreground">Adicionais / Complementos</span>
+                  <p class="text-[11px] text-muted-foreground">Ex: Molhos (obrigatório), Extras pagos (bacon, cheddar), Bebidas.</p>
+                </div>
+                <button
+                  hlmBtn
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  class="gap-1"
+                  (click)="addComplementGroup()"
+                >
+                  <ng-icon name="lucidePlus" class="text-xs" />
+                  <span>Adicionar Grupo</span>
+                </button>
+              </div>
+
+              @if (dishComplementGroups().length === 0) {
+                <p class="text-[11px] text-muted-foreground italic">
+                  Nenhum grupo de adicionais configurado.
+                </p>
+              } @else {
+                <div class="space-y-3">
+                  @for (group of dishComplementGroups(); track $index; let gi = $index) {
+                    <div class="rounded-xl border border-border bg-muted/20 p-3 space-y-3">
+                      <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
+                        <div class="sm:col-span-5 space-y-1">
+                          <label class="text-[11px] font-medium text-muted-foreground">Nome do Grupo</label>
+                          <input
+                            hlmInput
+                            type="text"
+                            placeholder="Ex: Escolha seu Molho"
+                            [ngModel]="group.name"
+                            [ngModelOptions]="{ standalone: true }"
+                            (ngModelChange)="updateComplementGroup(gi, { name: $event })"
+                            class="w-full h-8 text-xs"
+                          />
+                        </div>
+                        <div class="sm:col-span-2 space-y-1">
+                          <label class="text-[11px] font-medium text-muted-foreground">Mín.</label>
+                          <input
+                            hlmInput
+                            type="number"
+                            min="0"
+                            [ngModel]="group.minQuantity"
+                            [ngModelOptions]="{ standalone: true }"
+                            (ngModelChange)="updateComplementGroup(gi, { minQuantity: +$event })"
+                            class="w-full h-8 text-xs"
+                          />
+                        </div>
+                        <div class="sm:col-span-2 space-y-1">
+                          <label class="text-[11px] font-medium text-muted-foreground">Máx.</label>
+                          <input
+                            hlmInput
+                            type="number"
+                            min="1"
+                            [ngModel]="group.maxQuantity"
+                            [ngModelOptions]="{ standalone: true }"
+                            (ngModelChange)="updateComplementGroup(gi, { maxQuantity: +$event })"
+                            class="w-full h-8 text-xs"
+                          />
+                        </div>
+                        <div class="sm:col-span-2 flex items-center gap-1.5 h-8">
+                          <input
+                            type="checkbox"
+                            [id]="'group-required-' + gi"
+                            [ngModel]="group.required"
+                            [ngModelOptions]="{ standalone: true }"
+                            (ngModelChange)="updateComplementGroup(gi, { required: $event })"
+                            class="h-4 w-4 rounded border-border accent-primary"
+                          />
+                          <label [for]="'group-required-' + gi" class="text-[11px] font-medium cursor-pointer">
+                            Obrigatório
+                          </label>
+                        </div>
+                        <div class="sm:col-span-1 flex justify-end">
+                          <button
+                            type="button"
+                            title="Remover grupo"
+                            class="h-8 w-8 inline-flex items-center justify-center rounded-md text-destructive hover:bg-destructive/10 transition-colors"
+                            (click)="removeComplementGroup(gi)"
+                          >
+                            <ng-icon name="lucideTrash2" class="text-xs" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div class="space-y-1.5 pl-2 border-l-2 border-primary/30">
+                        <div class="flex items-center justify-between">
+                          <span class="text-[11px] font-semibold text-muted-foreground">Opções do Grupo</span>
+                          <button
+                            type="button"
+                            class="text-[11px] text-primary hover:underline font-semibold inline-flex items-center gap-0.5"
+                            (click)="addComplementOption(gi)"
+                          >
+                            <ng-icon name="lucidePlus" class="text-[11px]" />
+                            <span>Adicionar Opção</span>
+                          </button>
+                        </div>
+                        @for (opt of group.items; track $index; let oi = $index) {
+                          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                            <input
+                              hlmInput
+                              type="text"
+                              placeholder="Ex: Bacon Crocante"
+                              [ngModel]="opt.name"
+                              [ngModelOptions]="{ standalone: true }"
+                              (ngModelChange)="updateComplementOption(gi, oi, 'name', $event)"
+                              class="sm:col-span-7 h-8 text-xs"
+                            />
+                            <input
+                              hlmInput
+                              type="number"
+                              step="0.50"
+                              min="0"
+                              placeholder="Preço (0 = grátis)"
+                              [ngModel]="opt.price"
+                              [ngModelOptions]="{ standalone: true }"
+                              (ngModelChange)="updateComplementOption(gi, oi, 'price', $event)"
+                              class="sm:col-span-4 h-8 text-xs"
+                            />
+                            <div class="sm:col-span-1 flex justify-end">
+                              <button
+                                type="button"
+                                title="Remover opção"
+                                class="h-7 w-7 inline-flex items-center justify-center rounded text-destructive hover:bg-destructive/10"
+                                (click)="removeComplementOption(gi, oi)"
+                              >
+                                <ng-icon name="lucideX" class="text-xs" />
+                              </button>
+                            </div>
+                          </div>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+
+            <div class="space-y-1.5 pt-2 border-t border-border">
               <label hlmLabel for="dish-image-input" class="text-xs flex items-center gap-1.5">
                 <ng-icon name="lucideImage" class="text-xs text-primary" />
                 <span>Foto do Prato (JPEG, PNG ou WebP até 5 MB — Opcional)</span>
               </label>
               <input
+                #dishImageInput
                 hlmInput
                 id="dish-image-input"
                 type="file"
@@ -243,6 +521,23 @@
                 class="w-full text-xs"
                 (change)="onSelectDishImage($event)"
               />
+              @if (selectedDishImagePreviewUrl(); as dishPreview) {
+                <div class="flex items-center gap-3 pt-1">
+                  <div class="h-16 w-16 rounded-xl border border-primary/40 overflow-hidden bg-muted shrink-0 shadow-xs">
+                    <img [src]="dishPreview" alt="Preview do prato" class="h-full w-full object-cover" />
+                  </div>
+                  <div class="space-y-1">
+                    <span class="block text-[11px] font-semibold text-primary">Pré-visualização do Prato</span>
+                    <button
+                      type="button"
+                      class="text-[11px] text-destructive hover:underline"
+                      (click)="clearDishImageSelection(dishImageInput)"
+                    >
+                      Remover seleção
+                    </button>
+                  </div>
+                </div>
+              }
             </div>
 
             <div class="flex justify-end gap-2 pt-2">
@@ -275,6 +570,39 @@
             <span>Atualizar Cardápio</span>
           </button>
         </div>
+
+        @if (canManageMenu() && lowStockAlerts().length > 0) {
+          <div class="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 text-amber-800 dark:text-amber-300 font-bold text-xs">
+                <ng-icon name="lucideClock" class="text-sm shrink-0" />
+                <span>Alerta de Estoque Baixo ({{ lowStockAlerts().length }} {{ lowStockAlerts().length === 1 ? 'variação' : 'variações' }})</span>
+              </div>
+              <span class="text-[11px] text-amber-700/80 dark:text-amber-300/80">
+                Abaixo do limite configurado
+              </span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              @for (alert of lowStockAlerts(); track alert.size.id) {
+                @let parentItem = menuItems().find(m => m.id === alert.itemId);
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors"
+                  [class]="
+                    alert.size.stockQuantity <= 0
+                      ? 'border-destructive/40 bg-destructive/15 text-destructive hover:bg-destructive/20'
+                      : 'border-amber-500/40 bg-background/80 text-amber-800 dark:text-amber-300 hover:bg-background'
+                  "
+                  (click)="parentItem && openStockModal(parentItem, alert.size)"
+                >
+                  <span>{{ alert.itemName }} ({{ alert.size.name }}):</span>
+                  <strong>{{ alert.size.stockQuantity }}/{{ alert.size.initialStock || alert.size.stockQuantity }} ({{ alert.size.stockPercent ?? 0 }}%)</strong>
+                  <span class="underline ml-0.5">Ajustar</span>
+                </button>
+              }
+            </div>
+          </div>
+        }
 
         @if (menuItems().length === 0) {
           <div class="rounded-2xl border border-dashed border-border p-12 text-center bg-card/50">
@@ -371,6 +699,25 @@
                           class="hidden"
                           (change)="onUploadDishImage(item, $event)"
                         />
+                        @if (item.imageUrl) {
+                          <button
+                            type="button"
+                            class="text-[11px] text-destructive hover:underline px-1.5 py-0.5 rounded font-medium"
+                            (click)="onDeleteDishImage(item)"
+                          >
+                            Remover foto
+                          </button>
+                        }
+                        @if (item.sizes && item.sizes.length > 0) {
+                          <button
+                            type="button"
+                            class="text-[11px] font-medium px-1.5 py-0.5 rounded hover:underline"
+                            [class]="item.sizes.some(s => s.lowStock) ? 'text-amber-600 dark:text-amber-400 font-bold' : 'text-muted-foreground hover:text-foreground'"
+                            (click)="openStockModal(item, item.sizes[0])"
+                          >
+                            Estoque ({{ item.sizes[0].stockQuantity }})
+                          </button>
+                        }
                         <button
                           type="button"
                           class="text-[11px] text-primary hover:underline px-1.5 py-0.5 rounded font-medium"
@@ -778,6 +1125,103 @@
         </div>
       </div>
       }
+    </div>
+  }
+
+  <app-media-action-modal
+    [open]="mediaModal() !== null"
+    [mode]="mediaModal()?.mode ?? 'preview'"
+    [shape]="mediaModal()?.shape ?? 'square'"
+    [title]="mediaModal()?.title ?? ''"
+    [subtitle]="mediaModal()?.subtitle ?? null"
+    [description]="mediaModal()?.description ?? null"
+    [imageUrl]="mediaModal()?.imageUrl ?? null"
+    [fileMeta]="mediaModal()?.fileMeta ?? null"
+    [confirmLabel]="mediaModal()?.confirmLabel ?? null"
+    [loading]="isMediaModalLoading()"
+    (confirmed)="onConfirmMediaModal()"
+    (cancelled)="closeMediaModal()"
+  />
+
+  <!-- Stock & Alert Threshold Modal -->
+  @if (stockModal(); as sm) {
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+      (click)="$event.target === $event.currentTarget && !isSavingStock() && stockModal.set(null)"
+    >
+      <div class="w-full max-w-md rounded-2xl border border-border bg-card text-card-foreground shadow-2xl overflow-hidden">
+        <div class="flex items-start justify-between gap-3 px-5 pt-5 pb-3 border-b border-border/60">
+          <div>
+            <h3 class="text-sm font-bold">Configurar Estoque e Alerta</h3>
+            <p class="text-xs text-muted-foreground mt-0.5">{{ sm.itemName }} • {{ sm.sizeName }}</p>
+          </div>
+          <button
+            type="button"
+            class="rounded-lg p-1 text-muted-foreground hover:text-foreground hover:bg-muted"
+            [disabled]="isSavingStock()"
+            (click)="stockModal.set(null)"
+          >
+            <ng-icon name="lucideX" class="text-sm" />
+          </button>
+        </div>
+
+        <div class="p-5 space-y-4">
+          <div class="grid grid-cols-2 gap-3">
+            <div class="space-y-1">
+              <label class="text-xs font-medium text-foreground">Estoque Atual (un.)</label>
+              <input
+                hlmInput
+                type="number"
+                min="0"
+                [ngModel]="sm.stockQuantity"
+                (ngModelChange)="updateStockModalField('stockQuantity', $event)"
+                class="w-full"
+              />
+            </div>
+            <div class="space-y-1">
+              <label class="text-xs font-medium text-foreground">Estoque Inicial (base %)</label>
+              <input
+                hlmInput
+                type="number"
+                min="1"
+                [ngModel]="sm.initialStock"
+                (ngModelChange)="updateStockModalField('initialStock', $event)"
+                class="w-full"
+              />
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <label class="font-medium text-foreground">Avisar quando atingir (%)</label>
+              <strong class="text-primary">{{ sm.lowStockAlertPercent }}%</strong>
+            </div>
+            <input
+              type="range"
+              min="5"
+              max="80"
+              step="5"
+              [ngModel]="sm.lowStockAlertPercent"
+              (ngModelChange)="updateStockModalField('lowStockAlertPercent', $event)"
+              class="w-full accent-primary cursor-pointer"
+            />
+            <p class="text-[11px] text-muted-foreground">
+              Você receberá alerta visual no cardápio quando o estoque cair para
+              <strong>{{ sm.lowStockAlertPercent }}%</strong> ou menos (≈ {{ (sm.initialStock * sm.lowStockAlertPercent / 100) | number:'1.0-0' }} un.).
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 px-5 py-3.5 bg-muted/30 border-t border-border/60">
+          <button hlmBtn type="button" variant="ghost" size="sm" [disabled]="isSavingStock()" (click)="stockModal.set(null)">
+            Cancelar
+          </button>
+          <button hlmBtn type="button" size="sm" class="gap-1.5" [disabled]="isSavingStock()" (click)="onSaveStockModal()">
+            <ng-icon name="lucideCheck" class="text-xs" />
+            <span>{{ isSavingStock() ? 'Salvando...' : 'Salvar Estoque' }}</span>
+          </button>
+        </div>
+      </div>
     </div>
   }
 </div>

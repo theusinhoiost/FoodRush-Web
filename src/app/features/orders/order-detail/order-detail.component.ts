@@ -6,6 +6,7 @@ import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { OrderService } from '../../../core/services/order.service';
 import { PaymentService } from '../../../core/services/payment.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { OrderResponse, OrderStatus, PaymentResponse, ProblemDetail } from '../../../core/models';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
@@ -39,10 +40,53 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly orderService = inject(OrderService);
   private readonly paymentService = inject(PaymentService);
+  protected readonly authService = inject(AuthService);
 
   protected readonly order = signal<OrderResponse | null>(null);
   protected readonly isLoading = signal(false);
   protected readonly isUpdating = signal(false);
+
+  // Cancellation Modal & 5-min Client Countdown State
+  protected readonly showCancelModal = signal(false);
+  protected readonly isCancelling = signal(false);
+  protected readonly cancelReason = signal('');
+  protected readonly cancelError = signal<string | null>(null);
+  protected readonly nowTick = signal(Date.now());
+  private countdownInterval: ReturnType<typeof setInterval> | null = null;
+
+  protected readonly restaurantQuickReasons = [
+    'Ingrediente principal esgotado',
+    'Loja sobrecarregada no momento',
+    'Fora da área de entrega',
+    'Horário de funcionamento encerrado',
+  ];
+
+  protected readonly isRestaurantOrAdmin = computed(() => {
+    const role = this.authService.currentUser()?.role;
+    return role === 'RESTAURANT' || role === 'ADMIN';
+  });
+
+  protected readonly clientCancelSecondsRemaining = computed(() => {
+    const ord = this.order();
+    if (!ord?.createdAt) return 0;
+    const elapsedSec = Math.floor((this.nowTick() - new Date(ord.createdAt).getTime()) / 1000);
+    return Math.max(0, 300 - Math.max(0, elapsedSec));
+  });
+
+  protected readonly clientCancelTimeFormatted = computed(() => {
+    const secs = this.clientCancelSecondsRemaining();
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  });
+
+  protected readonly canCancelOrder = computed(() => {
+    const ord = this.order();
+    if (!ord || ord.status === 'DELIVERED' || ord.status === 'CANCELED') return false;
+    if (this.isRestaurantOrAdmin()) return true;
+    const allowedStatus = ord.status === 'CREATED' || ord.status === 'PAID' || ord.status === 'PREPARING';
+    return allowedStatus && this.clientCancelSecondsRemaining() > 0;
+  });
 
   // Payment State
   protected readonly selectedPaymentMethod = signal<'PIX' | 'CREDIT_CARD'>('PIX');
@@ -91,10 +135,57 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
       this.cardInstallments = Number(instParam) || 1;
     }
     this.loadOrder();
+    if (this.isBrowser) {
+      this.countdownInterval = setInterval(() => this.nowTick.set(Date.now()), 1000);
+    }
   }
 
   ngOnDestroy(): void {
     this.stopPolling();
+    if (this.countdownInterval) {
+      clearInterval(this.countdownInterval);
+      this.countdownInterval = null;
+    }
+  }
+
+  openCancelModal(): void {
+    this.cancelReason.set('');
+    this.cancelError.set(null);
+    this.showCancelModal.set(true);
+  }
+
+  closeCancelModal(): void {
+    if (this.isCancelling()) return;
+    this.showCancelModal.set(false);
+    this.cancelError.set(null);
+  }
+
+  confirmCancelOrder(): void {
+    const ord = this.order();
+    if (!ord) return;
+
+    const reason = this.cancelReason().trim();
+    if (this.isRestaurantOrAdmin() && !reason) {
+      this.cancelError.set('Informe o motivo do cancelamento para notificar o cliente.');
+      return;
+    }
+
+    this.isCancelling.set(true);
+    this.cancelError.set(null);
+    this.orderService.cancelOrder(ord.id, reason || undefined).subscribe({
+      next: (updated) => {
+        this.order.set(updated);
+        this.isCancelling.set(false);
+        this.showCancelModal.set(false);
+        this.stopPolling();
+        this.loadPayment(updated.id);
+      },
+      error: (err: HttpErrorResponse) => {
+        this.isCancelling.set(false);
+        const problem = err.error as ProblemDetail | undefined;
+        this.cancelError.set(problem?.detail || 'Não foi possível cancelar o pedido.');
+      },
+    });
   }
 
   selectPaymentTab(method: 'PIX' | 'CREDIT_CARD'): void {

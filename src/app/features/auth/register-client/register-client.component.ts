@@ -73,6 +73,7 @@ export class RegisterClientComponent {
       number: [''],
       complement: [''],
     }),
+    acceptTerms: [false, [Validators.requiredTrue]],
   });
 
   onPreviewGeocode(): void {

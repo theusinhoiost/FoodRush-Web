@@ -75,6 +75,20 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'terms',
+    loadComponent: () =>
+      import('./features/legal/terms-of-use/terms-of-use.component').then(
+        (m) => m.TermsOfUseComponent
+      ),
+  },
+  {
+    path: 'privacy',
+    loadComponent: () =>
+      import('./features/legal/privacy-policy/privacy-policy.component').then(
+        (m) => m.PrivacyPolicyComponent
+      ),
+  },
+  {
     path: '**',
     redirectTo: 'restaurants',
   },

@@ -32,4 +32,5 @@ export interface CardPaymentRequest {
 
 export interface PaymentConfigResponse {
   publicKey: string;
+  allowQuickConnect?: boolean;
 }

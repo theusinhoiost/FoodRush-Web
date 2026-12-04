@@ -13,7 +13,7 @@ Diretrizes arquiteturais, convenções de código e regras de negócio para agen
   - **SSR**: `@angular/ssr` com Express.
   - **Estilização**: **Tailwind CSS v4** (`@tailwindcss/postcss`) + **Spartan UI / Helm** (`src/app/ui/*`).
   - **Ícones**: `@ng-icons/core` e `@ng-icons/lucide` (registrados globalmente em `src/app/app.config.ts`).
-  - **Testes**: **Vitest** (`ng test --watch=false`).
+  - **Testes**: **Vitest** (`ng test --watch=false`) para testes unitários e **Playwright** (`npm run e2e`) para testes E2E em `e2e/`.
 - **API Backend**: Configurada em `src/environments/environment.ts` (`http://localhost:8080/api/v1`).
 
 ---
@@ -28,6 +28,9 @@ npm run build
 
 # Executar suíte de testes unitários em modo não-interativo
 npm test -- --watch=false
+
+# Executar suíte de testes E2E (Playwright)
+npm run e2e
 
 # Servidor de desenvolvimento local
 npm start
@@ -84,4 +87,14 @@ O tipo `UserRole` possui 4 valores: `'CLIENT' | 'RESTAURANT' | 'COURIER' | 'ADMI
 
 - O backend retorna erros no padrão **RFC 7807 (`ProblemDetail`)** definido em `src/app/core/models/api-error.models.ts` (`title`, `detail`, `status`, `invalidParameters`).
 - Sempre extraia `err.error?.detail` (ou `invalidParameters`) ao exibir mensagens de erro amigáveis na interface.
+
+---
+
+## 7. Política Obrigatória de Testes (Unitários e E2E)
+
+- **Sempre gere ou atualize testes** para toda nova funcionalidade, alteração de regra de negócio, ajuste de serviço/componente ou correção de bug:
+  - **Testes unitários (`*.spec.ts` com Vitest)**: cubra serviços (`HttpTestingController`), signals/computed, validações de formulário, fluxos de erro (`ProblemDetail`) e renderização condicional de componentes.
+  - **Testes E2E (`e2e/*.spec.ts` com Playwright)**: crie ou atualize cenários de ponta a ponta sempre que a mudança envolver novos fluxos de interface, navegação, permissões por perfil (RBAC), uploads ou integração com a API.
+- **Execução obrigatória**: rode `npm test -- --watch=false` antes de encerrar qualquer tarefa; quando houver alterações em `e2e/` e o ambiente local (front + back) estiver disponível, valide também com `npm run e2e`.
+
 

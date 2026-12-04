@@ -66,4 +66,14 @@ export class RestaurantService {
   deleteImage(id: string): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/${id}/image`);
   }
+
+  uploadBanner(id: string, file: File): Observable<RestaurantResponse> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.patch<RestaurantResponse>(`${this.baseUrl}/${id}/banner`, formData);
+  }
+
+  deleteBanner(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${id}/banner`);
+  }
 }
