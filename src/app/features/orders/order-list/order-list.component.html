@@ -24,7 +24,7 @@
       <p class="text-xs text-muted-foreground mt-1 mb-5">
         Faça login para consultar seu histórico de pedidos ou operar o painel KDS de restaurantes.
       </p>
-      <a routerLink="/login" hlmBtn size="sm" class="gap-1.5">
+      <a routerLink="/login" [queryParams]="{ returnUrl: '/orders' }" hlmBtn size="sm" class="gap-1.5">
         <ng-icon name="lucideLogIn" class="text-sm" />
         <span>Fazer Login Agora</span>
       </a>

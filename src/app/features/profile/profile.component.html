@@ -52,7 +52,7 @@
       <p class="text-xs text-muted-foreground mt-1 mb-5">
         Entre com sua conta para visualizar e editar seu perfil.
       </p>
-      <a routerLink="/login" hlmBtn size="sm" class="gap-1.5">
+      <a routerLink="/login" [queryParams]="{ returnUrl: '/profile' }" hlmBtn size="sm" class="gap-1.5">
         <ng-icon name="lucideLogIn" class="text-sm" />
         <span>Entrar Agora</span>
       </a>

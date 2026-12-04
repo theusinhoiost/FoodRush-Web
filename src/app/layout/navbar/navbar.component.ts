@@ -1,23 +1,27 @@
 import { Component, inject, PLATFORM_ID, signal, computed } from '@angular/core';
-import { isPlatformBrowser, CurrencyPipe } from '@angular/common';
+import { isPlatformBrowser, CurrencyPipe, DatePipe } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { CartService } from '../../core/services/cart.service';
+import { NotificationService } from '../../core/services/notification.service';
+import { NotificationEvent } from '../../core/models';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { NgIcon } from '@ng-icons/core';
 
 @Component({
   selector: 'app-navbar',
-  imports: [RouterLink, RouterLinkActive, CurrencyPipe, HlmButtonImports, HlmBadgeImports, NgIcon],
+  imports: [RouterLink, RouterLinkActive, CurrencyPipe, DatePipe, HlmButtonImports, HlmBadgeImports, NgIcon],
   templateUrl: './navbar.component.html',
 })
 export class NavbarComponent {
   protected readonly authService = inject(AuthService);
   protected readonly cartService = inject(CartService);
+  protected readonly notificationService = inject(NotificationService);
   private readonly router = inject(Router);
   private readonly platformId = inject(PLATFORM_ID);
   protected readonly isDark = signal(false);
+  protected readonly showNotifications = signal(false);
 
   protected readonly canSeePartnerLink = computed(() => {
     const role = this.authService.currentUser()?.role;
@@ -62,7 +66,22 @@ export class NavbarComponent {
     }
   }
 
+  toggleNotifications(): void {
+    this.showNotifications.update((open) => !open);
+  }
+
+  openNotification(item: NotificationEvent): void {
+    this.notificationService.markAsRead(item.id);
+    this.showNotifications.set(false);
+    if (item.audience === 'RESTAURANT' && item.type === 'NEW_PAID_ORDER') {
+      this.router.navigate(['/kds']);
+    } else {
+      this.router.navigate(['/orders', item.orderId]);
+    }
+  }
+
   onLogout(): void {
+    this.showNotifications.set(false);
     this.authService.logout();
     this.router.navigate(['/login']);
   }
