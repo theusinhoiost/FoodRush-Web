@@ -6,6 +6,7 @@ export interface MockState {
   menuByRestaurant: Record<string, any[]>;
   orders: any[];
   sseNotifications?: any[];
+  scheduleByRestaurant?: Record<string, any>;
 }
 
 export function createInitialMockState(): MockState {
@@ -341,13 +342,13 @@ export async function setupApiMocks(page: Page, customState?: MockState): Promis
         contentType: 'application/json',
         body: JSON.stringify({
           id: `addr-${Date.now()}`,
-          cep: body?.cep || '01310100',
-          street: 'Avenida Paulista',
+          cep: body?.cep || null,
+          street: body?.street || 'Avenida Paulista',
           number: body?.number || '1000',
           complement: body?.complement || '',
-          neighborhood: 'Bela Vista',
-          city: 'São Paulo',
-          state: 'SP',
+          neighborhood: body?.neighborhood || 'Bela Vista',
+          city: body?.city || 'São Paulo',
+          state: body?.state || 'SP',
           latitude: -23.564886,
           longitude: -46.651918,
         }),
@@ -447,6 +448,85 @@ export async function setupApiMocks(page: Page, customState?: MockState): Promis
     if (restBannerMatch && method === 'DELETE') {
       const rest = state.restaurants.find((r) => r.id === restBannerMatch[1]);
       if (rest) rest.bannerUrl = null;
+      await route.fulfill({ status: 204, body: '' });
+      return;
+    }
+
+    // 8b. RESTAURANTS: Schedule & Closures
+    const getOrInitSchedule = (restId: string) => {
+      if (!state.scheduleByRestaurant) state.scheduleByRestaurant = {};
+      if (!state.scheduleByRestaurant[restId]) {
+        state.scheduleByRestaurant[restId] = {
+          restaurantId: restId,
+          autoScheduleEnabled: false,
+          effectivelyOpen: true,
+          closedReason: null,
+          hours: [
+            { dayOfWeek: 'MONDAY', enabled: true, openTime: '11:00', closeTime: '23:00' },
+            { dayOfWeek: 'TUESDAY', enabled: true, openTime: '11:00', closeTime: '23:00' },
+            { dayOfWeek: 'WEDNESDAY', enabled: true, openTime: '11:00', closeTime: '23:00' },
+            { dayOfWeek: 'THURSDAY', enabled: true, openTime: '11:00', closeTime: '23:00' },
+            { dayOfWeek: 'FRIDAY', enabled: true, openTime: '11:00', closeTime: '23:00' },
+            { dayOfWeek: 'SATURDAY', enabled: true, openTime: '11:00', closeTime: '23:00' },
+            { dayOfWeek: 'SUNDAY', enabled: true, openTime: '11:00', closeTime: '23:00' },
+          ],
+          closures: [],
+        };
+      }
+      return state.scheduleByRestaurant[restId];
+    };
+
+    const scheduleMatch = path.match(/^\/restaurants\/([^/]+)\/schedule$/);
+    if (scheduleMatch && method === 'GET') {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(getOrInitSchedule(scheduleMatch[1])),
+      });
+      return;
+    }
+    if (scheduleMatch && method === 'PUT') {
+      const restId = scheduleMatch[1];
+      const body = request.postDataJSON();
+      const sched = getOrInitSchedule(restId);
+      sched.autoScheduleEnabled = Boolean(body.autoScheduleEnabled);
+      if (Array.isArray(body.hours)) {
+        sched.hours = body.hours;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(sched),
+      });
+      return;
+    }
+
+    const addClosureMatch = path.match(/^\/restaurants\/([^/]+)\/closures$/);
+    if (addClosureMatch && method === 'POST') {
+      const restId = addClosureMatch[1];
+      const body = request.postDataJSON();
+      const sched = getOrInitSchedule(restId);
+      const created = {
+        id: `clos-${Date.now()}`,
+        startDate: body.startDate,
+        endDate: body.endDate,
+        reason: body.reason || null,
+      };
+      sched.closures.push(created);
+      await route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        body: JSON.stringify(created),
+      });
+      return;
+    }
+
+    const delClosureMatch = path.match(/^\/restaurants\/([^/]+)\/closures\/([^/]+)$/);
+    if (delClosureMatch && method === 'DELETE') {
+      const restId = delClosureMatch[1];
+      const closureId = delClosureMatch[2];
+      const sched = getOrInitSchedule(restId);
+      sched.closures = sched.closures.filter((c: any) => c.id !== closureId);
       await route.fulfill({ status: 204, body: '' });
       return;
     }

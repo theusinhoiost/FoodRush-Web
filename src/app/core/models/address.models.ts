@@ -1,12 +1,16 @@
 export interface AddressRequest {
-  cep: string;
+  cep?: string;
   number: string;
   complement?: string;
+  street?: string;
+  neighborhood?: string;
+  city?: string;
+  state?: string;
 }
 
 export interface AddressResponse {
   id: string;
-  cep: string;
+  cep?: string | null;
   street: string;
   number: string;
   complement?: string;

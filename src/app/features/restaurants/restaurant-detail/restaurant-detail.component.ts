@@ -258,7 +258,48 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
     });
   }
 
+  isItemOutOfStock(item: MenuItemResponse): boolean {
+    if (!item.sizes || item.sizes.length === 0) return false;
+    return item.sizes.every((s) => !s.available || s.stockQuantity <= 0);
+  }
+
+  isSizeOutOfStock(size: MenuItemSizeDetail): boolean {
+    return !size.available || size.stockQuantity <= 0;
+  }
+
+  getRemainingStockForSize(size: MenuItemSizeDetail | undefined): number | null {
+    if (!size) return null;
+    const inCartQty = this.cartService
+      .items()
+      .filter((ci) => ci.sizeId === size.id)
+      .reduce((sum, ci) => sum + ci.quantity, 0);
+    return Math.max(0, size.stockQuantity - inCartQty);
+  }
+
+  canIncrementQuantity(): boolean {
+    const remaining = this.getRemainingStockForSize(this.selectedSize());
+    if (remaining === null) return true;
+    return this.itemQuantity() < remaining;
+  }
+
+  incrementItemQuantity(): void {
+    if (!this.canIncrementQuantity()) return;
+    this.itemQuantity.update((q) => q + 1);
+  }
+
+  selectSize(size: MenuItemSizeDetail): void {
+    if (this.isSizeOutOfStock(size)) return;
+    this.selectedSize.set(size);
+    const remaining = this.getRemainingStockForSize(size);
+    if (remaining !== null && this.itemQuantity() > Math.max(1, remaining)) {
+      this.itemQuantity.set(Math.max(1, remaining));
+    }
+  }
+
   selectItemForCustomization(item: MenuItemResponse): void {
+    if (!item.available || this.isItemOutOfStock(item)) {
+      return;
+    }
     if (this.activeCustomizingItem()?.id === item.id) {
       this.activeCustomizingItem.set(null);
       this.customizationError.set(null);
@@ -291,6 +332,12 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
   }
 
   isCustomizationValid(item: MenuItemResponse): boolean {
+    if (item.sizes && item.sizes.length > 0) {
+      const size = this.selectedSize();
+      if (!size || this.isSizeOutOfStock(size)) return false;
+      const remaining = this.getRemainingStockForSize(size);
+      if (remaining !== null && this.itemQuantity() > remaining) return false;
+    }
     if (!item.complementGroups || item.complementGroups.length === 0) return true;
     return item.complementGroups.every((g) => this.isGroupFulfilled(g));
   }

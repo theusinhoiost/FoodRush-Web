@@ -50,6 +50,7 @@ export class RegisterClientComponent {
   protected readonly isLoading = signal(false);
   protected readonly isGeocoding = signal(false);
   protected readonly addressPreview = signal<AddressResponse | null>(null);
+  protected readonly useFullAddress = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly successMessage = signal<string | null>(null);
   protected readonly selectedRole = signal<UserRole>('CLIENT');
@@ -75,6 +76,10 @@ export class RegisterClientComponent {
       cep: [''],
       number: [''],
       complement: [''],
+      street: [''],
+      neighborhood: [''],
+      city: [''],
+      state: [''],
     }),
     acceptTerms: [false, [Validators.requiredTrue]],
   });
@@ -87,10 +92,21 @@ export class RegisterClientComponent {
     return raw;
   }
 
+  toggleAddressMode(): void {
+    this.useFullAddress.update((v) => !v);
+    this.errorMessage.set(null);
+  }
+
   onPreviewGeocode(): void {
     const addr = this.registerForm.get('address')?.getRawValue();
-    if (!addr?.cep?.trim() || !addr?.number?.trim()) {
-      this.errorMessage.set('Informe o CEP e o número para simular a resolução de endereço.');
+    const hasCep = Boolean(addr?.cep?.trim());
+    const hasFull = Boolean(addr?.street?.trim() && addr?.city?.trim() && addr?.state?.trim());
+    if (!addr?.number?.trim() || (!hasCep && !hasFull)) {
+      this.errorMessage.set(
+        this.useFullAddress()
+          ? 'Informe rua, número, cidade e UF para simular o endereço.'
+          : 'Informe o CEP e o número (ou use o endereço por extenso) para simular no mapa.'
+      );
       return;
     }
 
@@ -99,9 +115,13 @@ export class RegisterClientComponent {
 
     this.addressService
       .geocodePreview({
-        cep: addr.cep.trim(),
+        cep: addr.cep?.trim() || undefined,
         number: addr.number.trim(),
         complement: addr.complement?.trim() || undefined,
+        street: addr.street?.trim() || undefined,
+        neighborhood: addr.neighborhood?.trim() || undefined,
+        city: addr.city?.trim() || undefined,
+        state: addr.state?.trim().toUpperCase() || undefined,
       })
       .subscribe({
         next: (res) => {
@@ -111,7 +131,7 @@ export class RegisterClientComponent {
         error: (err: HttpErrorResponse) => {
           this.isGeocoding.set(false);
           const problem = err.error as ProblemDetail | undefined;
-          this.errorMessage.set(problem?.detail || 'Não foi possível resolver o CEP informado.');
+          this.errorMessage.set(problem?.detail || 'Não foi possível resolver o endereço informado.');
         },
       });
   }
@@ -137,11 +157,17 @@ export class RegisterClientComponent {
       role: this.selectedRole(),
     };
 
-    if (val.address?.cep && val.address?.number) {
+    const hasCep = Boolean(val.address?.cep?.trim());
+    const hasFull = Boolean(val.address?.street?.trim() && val.address?.city?.trim() && val.address?.state?.trim());
+    if (val.address?.number?.trim() && (hasCep || hasFull)) {
       payload.address = {
-        cep: val.address.cep,
-        number: val.address.number,
-        complement: val.address.complement || undefined,
+        cep: val.address.cep?.trim() || undefined,
+        number: val.address.number.trim(),
+        complement: val.address.complement?.trim() || undefined,
+        street: val.address.street?.trim() || undefined,
+        neighborhood: val.address.neighborhood?.trim() || undefined,
+        city: val.address.city?.trim() || undefined,
+        state: val.address.state?.trim().toUpperCase() || undefined,
       };
     }
 
