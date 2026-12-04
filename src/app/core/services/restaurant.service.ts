@@ -4,9 +4,13 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   DeliveryFeeEstimateResponse,
+  RestaurantClosure,
+  RestaurantClosureRequest,
   RestaurantPatchRequest,
   RestaurantRequest,
   RestaurantResponse,
+  RestaurantScheduleRequest,
+  RestaurantScheduleResponse,
 } from '../models';
 
 @Injectable({
@@ -75,5 +79,24 @@ export class RestaurantService {
 
   deleteBanner(id: string): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/${id}/banner`);
+  }
+
+  getSchedule(id: string): Observable<RestaurantScheduleResponse> {
+    return this.http.get<RestaurantScheduleResponse>(`${this.baseUrl}/${id}/schedule`);
+  }
+
+  updateSchedule(
+    id: string,
+    dto: RestaurantScheduleRequest
+  ): Observable<RestaurantScheduleResponse> {
+    return this.http.put<RestaurantScheduleResponse>(`${this.baseUrl}/${id}/schedule`, dto);
+  }
+
+  addClosure(id: string, dto: RestaurantClosureRequest): Observable<RestaurantClosure> {
+    return this.http.post<RestaurantClosure>(`${this.baseUrl}/${id}/closures`, dto);
+  }
+
+  deleteClosure(id: string, closureId: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${id}/closures/${closureId}`);
   }
 }
