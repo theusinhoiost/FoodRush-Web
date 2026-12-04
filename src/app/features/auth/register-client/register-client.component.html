@@ -105,60 +105,121 @@
         </div>
 
         <div class="pt-3 border-t border-border space-y-3">
-          <div class="flex items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
               <ng-icon name="lucideMapPin" class="size-3.5 text-primary" />
-              <span>Endereço (OpenCage Geocoder via CEP)</span>
+              <span>Endereço (CEP ou por extenso)</span>
             </h3>
-            <button
-              hlmBtn
-              type="button"
-              variant="outline"
-              size="xs"
-              class="gap-1.5"
-              [disabled]="isGeocoding()"
-              (click)="onPreviewGeocode()"
-            >
-              <ng-icon name="lucideEye" class="text-xs" />
-              <span>{{ isGeocoding() ? 'Resolvendo...' : 'Simular / Ver no Mapa' }}</span>
-            </button>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                class="text-[11px] font-semibold text-primary hover:underline"
+                (click)="toggleAddressMode()"
+              >
+                {{ useFullAddress() ? 'Buscar só pelo CEP' : 'Não sei meu CEP / Endereço completo' }}
+              </button>
+              <button
+                hlmBtn
+                type="button"
+                variant="outline"
+                size="xs"
+                class="gap-1.5"
+                [disabled]="isGeocoding()"
+                (click)="onPreviewGeocode()"
+              >
+                <ng-icon name="lucideEye" class="text-xs" />
+                <span>{{ isGeocoding() ? 'Resolvendo...' : 'Simular / Ver no Mapa' }}</span>
+              </button>
+            </div>
           </div>
-          <div formGroupName="address" class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div class="space-y-1.5">
-              <label hlmLabel for="cep">CEP</label>
-              <input
-                hlmInput
-                id="cep"
-                type="text"
-                formControlName="cep"
-                placeholder="01310-100"
-                class="w-full"
-              />
+          <div formGroupName="address" class="space-y-3">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div class="space-y-1.5">
+                <label hlmLabel for="cep">{{ useFullAddress() ? 'CEP (opcional)' : 'CEP' }}</label>
+                <input
+                  hlmInput
+                  id="cep"
+                  type="text"
+                  formControlName="cep"
+                  placeholder="01310-100"
+                  class="w-full"
+                />
+              </div>
+
+              <div class="space-y-1.5">
+                <label hlmLabel for="number">Número</label>
+                <input
+                  hlmInput
+                  id="number"
+                  type="text"
+                  formControlName="number"
+                  placeholder="1000"
+                  class="w-full"
+                />
+              </div>
+
+              <div class="space-y-1.5">
+                <label hlmLabel for="complement">Complemento</label>
+                <input
+                  hlmInput
+                  id="complement"
+                  type="text"
+                  formControlName="complement"
+                  placeholder="Apto 42"
+                  class="w-full"
+                />
+              </div>
             </div>
 
-            <div class="space-y-1.5">
-              <label hlmLabel for="number">Número</label>
-              <input
-                hlmInput
-                id="number"
-                type="text"
-                formControlName="number"
-                placeholder="1000"
-                class="w-full"
-              />
-            </div>
-
-            <div class="space-y-1.5">
-              <label hlmLabel for="complement">Complemento</label>
-              <input
-                hlmInput
-                id="complement"
-                type="text"
-                formControlName="complement"
-                placeholder="Apto 42"
-                class="w-full"
-              />
-            </div>
+            @if (useFullAddress()) {
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-3 pt-1">
+                <div class="md:col-span-5 space-y-1.5">
+                  <label hlmLabel for="street">Rua / Avenida *</label>
+                  <input
+                    hlmInput
+                    id="street"
+                    type="text"
+                    formControlName="street"
+                    placeholder="Ex: Avenida Paulista"
+                    class="w-full"
+                  />
+                </div>
+                <div class="md:col-span-3 space-y-1.5">
+                  <label hlmLabel for="neighborhood">Bairro</label>
+                  <input
+                    hlmInput
+                    id="neighborhood"
+                    type="text"
+                    formControlName="neighborhood"
+                    placeholder="Ex: Bela Vista"
+                    class="w-full"
+                  />
+                </div>
+                <div class="md:col-span-3 space-y-1.5">
+                  <label hlmLabel for="city">Cidade *</label>
+                  <input
+                    hlmInput
+                    id="city"
+                    type="text"
+                    formControlName="city"
+                    placeholder="Ex: São Paulo"
+                    class="w-full"
+                  />
+                </div>
+                <div class="md:col-span-1 space-y-1.5">
+                  <label hlmLabel for="state">UF *</label>
+                  <input
+                    hlmInput
+                    id="state"
+                    type="text"
+                    maxlength="2"
+                    formControlName="state"
+                    placeholder="SP"
+                    class="w-full uppercase"
+                  />
+                </div>
+              </div>
+            }
           </div>
 
           @if (addressPreview(); as preview) {

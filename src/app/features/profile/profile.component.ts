@@ -142,6 +142,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
 
   protected readonly isPreviewingProfileAddress = signal(false);
   protected readonly profileAddressPreview = signal<AddressResponse | null>(null);
+  protected readonly useFullProfileAddress = signal(false);
 
   protected readonly isAddressActionLoading = signal(false);
   protected readonly addressError = signal<string | null>(null);
@@ -157,6 +158,10 @@ export class ProfileComponent implements OnInit, OnDestroy {
       cep: [''],
       number: [''],
       complement: [''],
+      street: [''],
+      neighborhood: [''],
+      city: [''],
+      state: [''],
     }),
   });
 
@@ -177,6 +182,10 @@ export class ProfileComponent implements OnInit, OnDestroy {
           cep: current.address?.cep ?? '',
           number: current.address?.number ?? '',
           complement: current.address?.complement ?? '',
+          street: current.address?.street ?? '',
+          neighborhood: current.address?.neighborhood ?? '',
+          city: current.address?.city ?? '',
+          state: current.address?.state ?? '',
         },
       });
     }
@@ -193,6 +202,10 @@ export class ProfileComponent implements OnInit, OnDestroy {
               cep: freshProfile.address?.cep ?? '',
               number: freshProfile.address?.number ?? '',
               complement: freshProfile.address?.complement ?? '',
+              street: freshProfile.address?.street ?? '',
+              neighborhood: freshProfile.address?.neighborhood ?? '',
+              city: freshProfile.address?.city ?? '',
+              state: freshProfile.address?.state ?? '',
             },
           });
         },
@@ -690,14 +703,20 @@ export class ProfileComponent implements OnInit, OnDestroy {
 
   onPreviewProfileAddress(): void {
     const addr = this.profileForm.get('address')?.getRawValue();
-    if (!addr?.cep?.trim() || !addr?.number?.trim()) return;
+    const hasCep = Boolean(addr?.cep?.trim());
+    const hasFull = Boolean(addr?.street?.trim() && addr?.city?.trim() && addr?.state?.trim());
+    if (!addr?.number?.trim() || (!hasCep && !hasFull)) return;
 
     this.isPreviewingProfileAddress.set(true);
     this.addressService
       .geocodePreview({
-        cep: addr.cep.trim(),
+        cep: addr.cep?.trim() || undefined,
         number: addr.number.trim(),
         complement: addr.complement?.trim() || undefined,
+        street: addr.street?.trim() || undefined,
+        neighborhood: addr.neighborhood?.trim() || undefined,
+        city: addr.city?.trim() || undefined,
+        state: addr.state?.trim().toUpperCase() || undefined,
       })
       .subscribe({
         next: (res) => {
@@ -794,11 +813,17 @@ export class ProfileComponent implements OnInit, OnDestroy {
       phone: val.phone || undefined,
     };
 
-    if (val.address?.cep && val.address?.number) {
+    const hasCep = Boolean(val.address?.cep?.trim());
+    const hasFull = Boolean(val.address?.street?.trim() && val.address?.city?.trim() && val.address?.state?.trim());
+    if (val.address?.number?.trim() && (hasCep || hasFull)) {
       payload.address = {
-        cep: val.address.cep,
-        number: val.address.number,
-        complement: val.address.complement || undefined,
+        cep: val.address.cep?.trim() || undefined,
+        number: val.address.number.trim(),
+        complement: val.address.complement?.trim() || undefined,
+        street: val.address.street?.trim() || undefined,
+        neighborhood: val.address.neighborhood?.trim() || undefined,
+        city: val.address.city?.trim() || undefined,
+        state: val.address.state?.trim().toUpperCase() || undefined,
       };
     }
 
