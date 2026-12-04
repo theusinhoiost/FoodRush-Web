@@ -16,7 +16,15 @@ export interface MenuItemSizeRequest {
   name: string;
   price: number;
   stockQuantity: number;
+  initialStock?: number;
+  lowStockAlertPercent?: number;
   available?: boolean;
+}
+
+export interface MenuItemSizeStockUpdateRequest {
+  stockQuantity: number;
+  initialStock?: number;
+  lowStockAlertPercent?: number;
 }
 
 export interface MenuItemRequest {
@@ -49,6 +57,10 @@ export interface MenuItemSizeDetail {
   name: string;
   price: number;
   stockQuantity: number;
+  initialStock?: number;
+  lowStockAlertPercent?: number;
+  stockPercent?: number;
+  lowStock?: boolean;
   available: boolean;
 }
 

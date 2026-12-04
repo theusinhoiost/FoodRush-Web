@@ -37,10 +37,22 @@ export class RestaurantListComponent implements OnInit {
   private readonly addressService = inject(AddressService);
   protected readonly authService = inject(AuthService);
 
-  protected readonly canManageRestaurant = computed(() => {
-    const role = this.authService.currentUser()?.role;
-    return role === 'RESTAURANT' || role === 'ADMIN';
-  });
+  protected isOwnRestaurant(restaurant: RestaurantResponse): boolean {
+    const user = this.authService.currentUser();
+    return user?.role === 'RESTAURANT' && restaurant.ownerId === user.id;
+  }
+
+  protected isOtherRestaurantForOwner(restaurant: RestaurantResponse): boolean {
+    const user = this.authService.currentUser();
+    return user?.role === 'RESTAURANT' && restaurant.ownerId !== user.id;
+  }
+
+  protected canManageStore(restaurant: RestaurantResponse): boolean {
+    const user = this.authService.currentUser();
+    if (!user) return false;
+    if (user.role === 'ADMIN') return true;
+    return user.role === 'RESTAURANT' && restaurant.ownerId === user.id;
+  }
 
   protected readonly restaurants = signal<RestaurantResponse[]>([]);
   protected readonly isLoading = signal(false);
@@ -83,15 +95,26 @@ export class RestaurantListComponent implements OnInit {
       list = list.filter((r) => r.tradeName.toLowerCase().includes('pizza'));
     }
 
-    if (!query) return list;
+    if (query) {
+      list = list.filter((r) => {
+        const matchName = r.tradeName.toLowerCase().includes(query);
+        const matchCity = r.address?.city.toLowerCase().includes(query) ?? false;
+        const matchNeighborhood = r.address?.neighborhood.toLowerCase().includes(query) ?? false;
+        const matchFormatted = r.address?.formattedAddress?.toLowerCase().includes(query) ?? false;
+        return matchName || matchCity || matchNeighborhood || matchFormatted;
+      });
+    }
 
-    return list.filter((r) => {
-      const matchName = r.tradeName.toLowerCase().includes(query);
-      const matchCity = r.address?.city.toLowerCase().includes(query) ?? false;
-      const matchNeighborhood = r.address?.neighborhood.toLowerCase().includes(query) ?? false;
-      const matchFormatted = r.address?.formattedAddress?.toLowerCase().includes(query) ?? false;
-      return matchName || matchCity || matchNeighborhood || matchFormatted;
-    });
+    const user = this.authService.currentUser();
+    if (user?.role === 'RESTAURANT') {
+      return [...list].sort((a, b) => {
+        const aOwn = a.ownerId === user.id ? 1 : 0;
+        const bOwn = b.ownerId === user.id ? 1 : 0;
+        return bOwn - aOwn;
+      });
+    }
+
+    return list;
   });
 
   ngOnInit(): void {
@@ -187,7 +210,7 @@ export class RestaurantListComponent implements OnInit {
   }
 
   onToggleStatus(restaurant: RestaurantResponse): void {
-    if (!this.canManageRestaurant()) return;
+    if (!this.canManageStore(restaurant)) return;
     this.restaurantService.toggleOpenStatus(restaurant.id).subscribe({
       next: (updated) => {
         this.restaurants.update((list) =>

@@ -23,6 +23,7 @@ export interface RestaurantResponse {
   mpConnected?: boolean;
   mpCollectorId?: string;
   imageUrl?: string | null;
+  bannerUrl?: string | null;
 }
 
 export interface RestaurantPatchRequest {

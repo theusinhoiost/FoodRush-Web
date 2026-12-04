@@ -66,5 +66,8 @@ export interface OrderResponse {
   createdAt: string;
   updatedAt: string;
   items: OrderItemResponse[];
+  cancellationReason?: string | null;
+  cancelledBy?: 'CLIENT' | 'RESTAURANT' | 'ADMIN' | string | null;
+  cancelledAt?: string | null;
 }
 

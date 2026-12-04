@@ -285,12 +285,28 @@
       @for (restaurant of filteredRestaurants(); track restaurant.id) {
         <div
           hlmCard
-          class="group overflow-hidden rounded-2xl border-border/80 bg-card hover:shadow-xl hover:border-primary/30 transition-all duration-200 flex flex-col justify-between"
+          class="group overflow-hidden rounded-2xl bg-card hover:shadow-xl transition-all duration-200 flex flex-col justify-between"
+          [class]="
+            isOwnRestaurant(restaurant)
+              ? 'border-primary/60 ring-4 ring-primary/20 shadow-md hover:border-primary'
+              : isOtherRestaurantForOwner(restaurant)
+                ? 'border-border/60 opacity-65 saturate-50 hover:opacity-100 hover:saturate-100 hover:border-primary/30'
+                : 'border-border/80 hover:border-primary/30'
+          "
         >
           <div>
             <!-- Visual Cover Header -->
-            <div class="relative h-28 bg-linear-to-br from-orange-500/20 via-red-500/15 to-amber-500/10 flex items-center justify-between px-5">
-              <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-background shadow-md border border-border text-primary group-hover:scale-105 transition-transform overflow-hidden">
+            <div class="relative h-28 overflow-hidden bg-linear-to-br from-orange-500/20 via-red-500/15 to-amber-500/10 flex items-center justify-between px-5">
+              @if (restaurant.bannerUrl) {
+                <img
+                  [src]="restaurant.bannerUrl"
+                  [alt]="'Banner de ' + restaurant.tradeName"
+                  class="absolute inset-0 h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+                />
+                <div class="absolute inset-0 bg-linear-to-t from-black/60 via-black/25 to-black/15"></div>
+              }
+
+              <div class="relative z-10 flex h-14 w-14 items-center justify-center rounded-2xl bg-background shadow-md border border-border text-primary group-hover:scale-105 transition-transform overflow-hidden">
                 @if (restaurant.imageUrl) {
                   <img
                     [src]="restaurant.imageUrl"
@@ -302,14 +318,20 @@
                 }
               </div>
 
-              <div class="flex items-center gap-2">
+              <div class="relative z-10 flex items-center gap-2">
+                @if (isOwnRestaurant(restaurant)) {
+                  <span class="inline-flex items-center gap-1 rounded-full bg-primary text-primary-foreground px-2.5 py-1 text-[11px] font-bold shadow-sm">
+                    <ng-icon name="lucideStore" class="text-xs" />
+                    <span>Minha Loja</span>
+                  </span>
+                }
                 @if (restaurant.isOpen) {
-                  <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300 backdrop-blur">
+                  <span class="inline-flex items-center gap-1.5 rounded-full bg-background/90 border border-emerald-500/40 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300 backdrop-blur shadow-xs">
                     <span class="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                     Aberto
                   </span>
                 } @else {
-                  <span class="inline-flex items-center gap-1.5 rounded-full bg-muted/90 border border-border px-3 py-1 text-xs font-medium text-muted-foreground">
+                  <span class="inline-flex items-center gap-1.5 rounded-full bg-background/90 border border-border px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur shadow-xs">
                     Fechado
                   </span>
                 }
@@ -392,7 +414,7 @@
 
           <!-- Card Footer -->
           <div hlmCardFooter class="pt-3 border-t border-border/60 flex items-center justify-between gap-2">
-            @if (canManageRestaurant()) {
+            @if (canManageStore(restaurant)) {
               <button
                 hlmBtn
                 variant="ghost"
@@ -410,7 +432,7 @@
               size="sm"
               class="ml-auto inline-flex items-center gap-1.5 shadow-sm"
             >
-              <span>Ver Cardápio</span>
+              <span>{{ isOwnRestaurant(restaurant) ? 'Gerenciar Loja' : 'Ver Cardápio' }}</span>
               <ng-icon name="lucideChevronRight" class="text-sm" />
             </a>
           </div>

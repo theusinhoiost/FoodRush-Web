@@ -1,7 +1,7 @@
-import { Component, inject, signal, OnInit, computed } from '@angular/core';
+import { Component, inject, signal, OnInit, OnDestroy, computed } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DecimalPipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '../../core/services/auth.service';
 import { UserService } from '../../core/services/user.service';
@@ -24,6 +24,23 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { NgIcon } from '@ng-icons/core';
+import {
+  MediaActionModalComponent,
+  MediaModalMode,
+  MediaModalShape,
+} from '../../shared/media-action-modal/media-action-modal.component';
+
+interface ProfileMediaModalState {
+  target: 'avatar' | 'logo' | 'banner';
+  mode: MediaModalMode;
+  shape: MediaModalShape;
+  title: string;
+  subtitle: string;
+  description: string;
+  imageUrl: string | null;
+  file?: File;
+  fileMeta?: string;
+}
 
 @Component({
   selector: 'app-profile',
@@ -38,11 +55,14 @@ import { NgIcon } from '@ng-icons/core';
     HlmInputImports,
     HlmLabelImports,
     NgIcon,
+    MediaActionModalComponent,
   ],
   templateUrl: './profile.component.html',
 })
-export class ProfileComponent implements OnInit {
+export class ProfileComponent implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   protected readonly authService = inject(AuthService);
   private readonly userService = inject(UserService);
   private readonly addressService = inject(AddressService);
@@ -63,9 +83,17 @@ export class ProfileComponent implements OnInit {
   });
 
   protected readonly myRestaurant = signal<RestaurantResponse | null>(null);
+  protected readonly allowQuickConnect = signal(false);
   protected readonly isConnectingMp = signal(false);
   protected readonly isUploadingRestaurantPhoto = signal(false);
+  protected readonly isUploadingRestaurantBanner = signal(false);
+  protected readonly storeMediaFeedback = signal<string | null>(null);
   protected readonly mpFeedback = signal<string | null>(null);
+
+  protected readonly mediaModal = signal<ProfileMediaModalState | null>(null);
+  protected readonly isMediaModalLoading = computed(
+    () => this.isUploadingAvatar() || this.isUploadingRestaurantPhoto() || this.isUploadingRestaurantBanner()
+  );
 
   protected readonly formatAddress = getFormattedAddress;
   protected readonly googleMapsUrl = getGoogleMapsUrl;
@@ -144,7 +172,95 @@ export class ProfileComponent implements OnInit {
 
     if (this.authService.isAuthenticated() && this.canManageRestaurant()) {
       this.loadMyRestaurant();
+      this.handleMpOAuthCallbackIfPresent();
+      this.paymentService.getPaymentConfig().subscribe({
+        next: (cfg) => this.allowQuickConnect.set(Boolean(cfg?.allowQuickConnect)),
+        error: () => this.allowQuickConnect.set(false),
+      });
     }
+  }
+
+  ngOnDestroy(): void {
+    this.closeMediaModal();
+  }
+
+  private revokeObjectUrl(url: string | null | undefined): void {
+    if (url && url.startsWith('blob:') && typeof URL !== 'undefined') {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  private formatFileMeta(file: File): string {
+    const sizeKb = file.size / 1024;
+    const sizeLabel = sizeKb >= 1024 ? `${(sizeKb / 1024).toFixed(2)} MB` : `${Math.round(sizeKb)} KB`;
+    return `${file.name} • ${sizeLabel}`;
+  }
+
+  closeMediaModal(): void {
+    const current = this.mediaModal();
+    if (current?.mode === 'preview') {
+      this.revokeObjectUrl(current.imageUrl);
+    }
+    this.mediaModal.set(null);
+  }
+
+  onConfirmMediaModal(): void {
+    const modal = this.mediaModal();
+    if (!modal) return;
+
+    if (modal.target === 'avatar') {
+      if (modal.mode === 'preview' && modal.file) {
+        this.executeUploadAvatar(modal.file);
+      } else if (modal.mode === 'delete') {
+        this.executeDeleteAvatar();
+      }
+    } else if (modal.target === 'logo') {
+      if (modal.mode === 'preview' && modal.file) {
+        this.executeUploadMyRestaurantImage(modal.file);
+      } else if (modal.mode === 'delete') {
+        this.executeDeleteMyRestaurantImage();
+      }
+    } else if (modal.target === 'banner') {
+      if (modal.mode === 'preview' && modal.file) {
+        this.executeUploadMyRestaurantBanner(modal.file);
+      } else if (modal.mode === 'delete') {
+        this.executeDeleteMyRestaurantBanner();
+      }
+    }
+  }
+
+  private mergeRestaurantPreservingMedia(updated: RestaurantResponse): void {
+    this.myRestaurant.update((curr) => ({
+      ...updated,
+      imageUrl: updated.imageUrl ?? curr?.imageUrl ?? null,
+      bannerUrl: updated.bannerUrl ?? curr?.bannerUrl ?? null,
+    }));
+  }
+
+  private handleMpOAuthCallbackIfPresent(): void {
+    const code = this.route.snapshot.queryParamMap.get('code');
+    const state = this.route.snapshot.queryParamMap.get('state');
+    if (!code || !state) return;
+
+    this.isConnectingMp.set(true);
+    this.mpFeedback.set('Finalizando conexão com o Mercado Pago...');
+    this.paymentService.connectMpAccount(state, code).subscribe({
+      next: (updated) => {
+        this.mergeRestaurantPreservingMedia(updated);
+        this.isConnectingMp.set(false);
+        this.mpFeedback.set(
+          `Conta Mercado Pago (${updated.mpCollectorId || 'OAuth'}) conectada com sucesso para split automático!`
+        );
+        this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+        setTimeout(() => this.mpFeedback.set(null), 6000);
+      },
+      error: (err: HttpErrorResponse) => {
+        this.isConnectingMp.set(false);
+        const problem = err.error as ProblemDetail | undefined;
+        this.mpFeedback.set(problem?.detail || 'Não foi possível concluir a conexão OAuth com o Mercado Pago.');
+        this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+      },
+    });
   }
 
   loadMyRestaurant(): void {
@@ -168,7 +284,7 @@ export class ProfileComponent implements OnInit {
     this.isConnectingMp.set(true);
     this.paymentService.quickConnectMp(r.id).subscribe({
       next: (updated) => {
-        this.myRestaurant.set(updated);
+        this.mergeRestaurantPreservingMedia(updated);
         this.isConnectingMp.set(false);
         this.mpFeedback.set(`Conta Mercado Pago (${updated.mpCollectorId}) associada com sucesso para repasse automático!`);
         setTimeout(() => this.mpFeedback.set(null), 5000);
@@ -202,7 +318,7 @@ export class ProfileComponent implements OnInit {
     this.isConnectingMp.set(true);
     this.paymentService.disconnectMpAccount(r.id).subscribe({
       next: (updated) => {
-        this.myRestaurant.set(updated);
+        this.mergeRestaurantPreservingMedia(updated);
         this.isConnectingMp.set(false);
         this.mpFeedback.set('Conta Mercado Pago desconectada.');
         setTimeout(() => this.mpFeedback.set(null), 5000);
@@ -214,25 +330,43 @@ export class ProfileComponent implements OnInit {
   }
 
   onUploadMyRestaurantImage(event: Event): void {
-    const r = this.myRestaurant();
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
-    if (!r?.id || !file) return;
+    if (!file) return;
+
+    this.closeMediaModal();
+    const previewUrl = typeof URL !== 'undefined' ? URL.createObjectURL(file) : null;
+    this.mediaModal.set({
+      target: 'logo',
+      mode: 'preview',
+      shape: 'square',
+      title: 'Pré-visualizar Logo da Loja',
+      subtitle: this.myRestaurant()?.tradeName || 'Identidade Visual',
+      description: 'Confira como ficará a logo antes de salvar.',
+      imageUrl: previewUrl,
+      file,
+      fileMeta: this.formatFileMeta(file),
+    });
+    input.value = '';
+  }
+
+  private executeUploadMyRestaurantImage(file: File): void {
+    const r = this.myRestaurant();
+    if (!r?.id) return;
 
     this.isUploadingRestaurantPhoto.set(true);
-    this.mpFeedback.set(null);
+    this.storeMediaFeedback.set(null);
     this.restaurantService.uploadImage(r.id, file).subscribe({
       next: (updated) => {
         this.myRestaurant.set(updated);
         this.isUploadingRestaurantPhoto.set(false);
-        this.mpFeedback.set('Foto do restaurante atualizada com sucesso!');
-        input.value = '';
+        this.closeMediaModal();
+        this.storeMediaFeedback.set('Foto do restaurante atualizada com sucesso!');
       },
       error: (err: HttpErrorResponse) => {
         this.isUploadingRestaurantPhoto.set(false);
         const problem = err.error as ProblemDetail | undefined;
-        this.mpFeedback.set(problem?.detail || 'Erro ao atualizar foto do restaurante.');
-        input.value = '';
+        this.storeMediaFeedback.set(problem?.detail || 'Erro ao atualizar foto do restaurante.');
       },
     });
   }
@@ -241,15 +375,112 @@ export class ProfileComponent implements OnInit {
     const r = this.myRestaurant();
     if (!r?.id) return;
 
+    this.mediaModal.set({
+      target: 'logo',
+      mode: 'delete',
+      shape: 'square',
+      title: 'Remover Logo da Loja?',
+      subtitle: r.tradeName,
+      description: 'Esta ação removerá a logo permanentemente do armazenamento.',
+      imageUrl: r.imageUrl ?? null,
+    });
+  }
+
+  private executeDeleteMyRestaurantImage(): void {
+    const r = this.myRestaurant();
+    if (!r?.id) return;
+
     this.isUploadingRestaurantPhoto.set(true);
+    this.storeMediaFeedback.set(null);
     this.restaurantService.deleteImage(r.id).subscribe({
       next: () => {
         this.myRestaurant.update((curr) => (curr ? { ...curr, imageUrl: null } : curr));
         this.isUploadingRestaurantPhoto.set(false);
-        this.mpFeedback.set('Foto do restaurante removida.');
+        this.closeMediaModal();
+        this.storeMediaFeedback.set('Foto do restaurante removida.');
       },
-      error: () => {
+      error: (err: HttpErrorResponse) => {
         this.isUploadingRestaurantPhoto.set(false);
+        const problem = err.error as ProblemDetail | undefined;
+        this.storeMediaFeedback.set(problem?.detail || 'Erro ao remover foto do restaurante.');
+      },
+    });
+  }
+
+  onUploadMyRestaurantBanner(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    this.closeMediaModal();
+    const previewUrl = typeof URL !== 'undefined' ? URL.createObjectURL(file) : null;
+    this.mediaModal.set({
+      target: 'banner',
+      mode: 'preview',
+      shape: 'banner',
+      title: 'Pré-visualizar Banner da Loja',
+      subtitle: this.myRestaurant()?.tradeName || 'Capa do Cardápio',
+      description: 'Confira o enquadramento do banner antes de salvar.',
+      imageUrl: previewUrl,
+      file,
+      fileMeta: this.formatFileMeta(file),
+    });
+    input.value = '';
+  }
+
+  private executeUploadMyRestaurantBanner(file: File): void {
+    const r = this.myRestaurant();
+    if (!r?.id) return;
+
+    this.isUploadingRestaurantBanner.set(true);
+    this.storeMediaFeedback.set(null);
+    this.restaurantService.uploadBanner(r.id, file).subscribe({
+      next: (updated) => {
+        this.myRestaurant.set(updated);
+        this.isUploadingRestaurantBanner.set(false);
+        this.closeMediaModal();
+        this.storeMediaFeedback.set('Banner do restaurante atualizado com sucesso!');
+      },
+      error: (err: HttpErrorResponse) => {
+        this.isUploadingRestaurantBanner.set(false);
+        const problem = err.error as ProblemDetail | undefined;
+        this.storeMediaFeedback.set(problem?.detail || 'Erro ao atualizar banner do restaurante.');
+      },
+    });
+  }
+
+  onDeleteMyRestaurantBanner(): void {
+    const r = this.myRestaurant();
+    if (!r?.id) return;
+
+    this.mediaModal.set({
+      target: 'banner',
+      mode: 'delete',
+      shape: 'banner',
+      title: 'Remover Banner da Loja?',
+      subtitle: r.tradeName,
+      description: 'Esta ação removerá o banner permanentemente e voltará ao fundo padrão.',
+      imageUrl: r.bannerUrl ?? null,
+    });
+  }
+
+  private executeDeleteMyRestaurantBanner(): void {
+    const r = this.myRestaurant();
+    if (!r?.id) return;
+
+    this.isUploadingRestaurantBanner.set(true);
+    this.storeMediaFeedback.set(null);
+    this.restaurantService.deleteBanner(r.id).subscribe({
+      next: () => {
+        this.myRestaurant.update((curr) => (curr ? { ...curr, bannerUrl: null } : curr));
+        this.isUploadingRestaurantBanner.set(false);
+        this.closeMediaModal();
+        this.storeMediaFeedback.set('Banner do restaurante removido.');
+      },
+      error: (err: HttpErrorResponse) => {
+        this.isUploadingRestaurantBanner.set(false);
+        const problem = err.error as ProblemDetail | undefined;
+        this.storeMediaFeedback.set(problem?.detail || 'Erro ao remover banner do restaurante.');
       },
     });
   }
@@ -427,6 +658,23 @@ export class ProfileComponent implements OnInit {
     const file = input.files?.[0];
     if (!file) return;
 
+    this.closeMediaModal();
+    const previewUrl = typeof URL !== 'undefined' ? URL.createObjectURL(file) : null;
+    this.mediaModal.set({
+      target: 'avatar',
+      mode: 'preview',
+      shape: 'square',
+      title: 'Pré-visualizar Foto de Perfil',
+      subtitle: this.authService.currentUser()?.name || 'Seu Avatar',
+      description: 'Confira como ficará sua foto de perfil antes de salvar.',
+      imageUrl: previewUrl,
+      file,
+      fileMeta: this.formatFileMeta(file),
+    });
+    input.value = '';
+  }
+
+  private executeUploadAvatar(file: File): void {
     this.isUploadingAvatar.set(true);
     this.saveMessage.set(null);
 
@@ -434,14 +682,13 @@ export class ProfileComponent implements OnInit {
       next: (updated) => {
         this.isUploadingAvatar.set(false);
         this.authService.setCurrentUser(updated);
+        this.closeMediaModal();
         this.saveMessage.set('Foto de perfil atualizada com sucesso!');
-        input.value = '';
       },
       error: (err: HttpErrorResponse) => {
         this.isUploadingAvatar.set(false);
         const problem = err.error as ProblemDetail | undefined;
         this.saveMessage.set(problem?.detail || 'Erro ao enviar foto de perfil.');
-        input.value = '';
       },
     });
   }
@@ -450,11 +697,27 @@ export class ProfileComponent implements OnInit {
     const current = this.authService.currentUser();
     if (!current) return;
 
+    this.mediaModal.set({
+      target: 'avatar',
+      mode: 'delete',
+      shape: 'square',
+      title: 'Remover Foto de Perfil?',
+      subtitle: current.name,
+      description: 'Esta ação removerá sua foto de perfil permanentemente.',
+      imageUrl: current.imageUrl ?? null,
+    });
+  }
+
+  private executeDeleteAvatar(): void {
+    const current = this.authService.currentUser();
+    if (!current) return;
+
     this.isUploadingAvatar.set(true);
     this.userService.deleteAvatar().subscribe({
       next: () => {
         this.isUploadingAvatar.set(false);
         this.authService.setCurrentUser({ ...current, imageUrl: null });
+        this.closeMediaModal();
         this.saveMessage.set('Foto de perfil removida.');
       },
       error: () => {
