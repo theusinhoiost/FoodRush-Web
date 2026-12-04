@@ -945,7 +945,66 @@ export async function setupApiMocks(page: Page, customState?: MockState): Promis
       return;
     }
 
-    // 21. NOTIFICATIONS: GET /notifications/stream (SSE)
+    // 21. NOTIFICATIONS: GET /notifications/stream (SSE) & Web Push + WhatsApp OTP Reset
+    if (path === '/auth/forgot-password' && method === 'POST') {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          message:
+            'Se existir uma conta vinculada a este e-mail ou celular, enviaremos um código de 6 dígitos no WhatsApp cadastrado.',
+        }),
+      });
+      return;
+    }
+
+    if (path === '/auth/reset-password' && method === 'POST') {
+      const body = request.postDataJSON();
+      if (body?.code !== '123456') {
+        await route.fulfill({
+          status: 422,
+          contentType: 'application/problem+json',
+          body: JSON.stringify({
+            title: 'Regra de negócio',
+            status: 422,
+            detail: 'Código inválido. Verifique os 6 dígitos recebidos no WhatsApp.',
+          }),
+        });
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          message: 'Senha redefinida com sucesso! Você já pode fazer login.',
+        }),
+      });
+      return;
+    }
+
+    if (path === '/notifications/push/vapid-public-key' && method === 'GET') {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          enabled: true,
+          publicKey:
+            'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U',
+        }),
+      });
+      return;
+    }
+
+    if (path === '/notifications/push/subscribe' && method === 'POST') {
+      await route.fulfill({ status: 204, body: '' });
+      return;
+    }
+
+    if (path === '/notifications/push/unsubscribe' && method === 'DELETE') {
+      await route.fulfill({ status: 204, body: '' });
+      return;
+    }
+
     if (path === '/notifications/stream' && method === 'GET') {
       const queued = state.sseNotifications ?? [];
       let sseBody = `event: connected\ndata: ${JSON.stringify({ status: 'connected' })}\n\n`;
