@@ -28,7 +28,7 @@
             Para cadastrar um restaurante você precisa estar autenticado no sistema.
           </p>
           <div class="mt-3 flex gap-2">
-            <a routerLink="/login" hlmBtn size="sm">Fazer Login</a>
+            <a routerLink="/login" [queryParams]="{ returnUrl: '/register/restaurant' }" hlmBtn size="sm">Fazer Login</a>
             <a routerLink="/register/client" hlmBtn variant="outline" size="sm">Criar Conta</a>
           </div>
         </div>

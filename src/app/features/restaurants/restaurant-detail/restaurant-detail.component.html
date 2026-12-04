@@ -921,7 +921,7 @@
 
       <!-- Right Column: Sticky Shopping Cart & Checkout -->
       @if (canOrder()) {
-        <div class="lg:col-span-4 lg:sticky lg:top-20">
+        <div id="checkout" class="lg:col-span-4 lg:sticky lg:top-20">
         <div hlmCard class="rounded-2xl border-border shadow-md overflow-hidden">
           <div class=" px-5 py-4  flex items-center justify-between">
             <div class="flex items-center gap-2">
@@ -1100,7 +1100,12 @@
               </div>
 
               @if (!authService.isAuthenticated()) {
-                <a routerLink="/login" hlmBtn class="w-full gap-1.5">
+                <a
+                  routerLink="/login"
+                  [queryParams]="{ returnUrl: '/restaurants/' + rest.id + '#checkout' }"
+                  hlmBtn
+                  class="w-full gap-1.5"
+                >
                   <ng-icon name="lucideLogIn" class="text-sm" />
                   <span>Entre para Finalizar o Pedido</span>
                 </a>

@@ -95,6 +95,90 @@
         </a>
       }
 
+      <!-- Notifications Bell (Authenticated Users) -->
+      @if (authService.isAuthenticated()) {
+        <div class="relative">
+          <button
+            hlmBtn
+            variant="ghost"
+            size="icon-sm"
+            (click)="toggleNotifications()"
+            title="Notificações em tempo real"
+            aria-label="Notificações"
+            class="rounded-full relative"
+          >
+            <ng-icon
+              [name]="notificationService.unreadCount() > 0 ? 'lucideBellRing' : 'lucideBell'"
+              class="text-base"
+              [class.text-primary]="notificationService.unreadCount() > 0"
+            />
+            @if (notificationService.unreadCount() > 0) {
+              <span
+                class="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-extrabold flex items-center justify-center shadow"
+              >
+                {{ notificationService.unreadCount() }}
+              </span>
+            }
+          </button>
+
+          @if (showNotifications()) {
+            <div
+              class="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-border bg-card text-card-foreground shadow-xl overflow-hidden z-50"
+            >
+              <div class="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/30">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold">Notificações</span>
+                  @if (notificationService.isConnected()) {
+                    <span
+                      class="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 text-[10px] font-semibold"
+                    >
+                      <span class="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                      Ao vivo
+                    </span>
+                  }
+                </div>
+                @if (notificationService.unreadCount() > 0) {
+                  <button
+                    type="button"
+                    class="text-[11px] font-semibold text-primary hover:underline"
+                    (click)="notificationService.markAllAsRead()"
+                  >
+                    Marcar lidas
+                  </button>
+                }
+              </div>
+
+              <div class="max-h-80 overflow-y-auto divide-y divide-border/60">
+                @if (notificationService.notifications().length === 0) {
+                  <div class="p-6 text-center text-xs text-muted-foreground">
+                    Nenhuma notificação ainda. Atualizações de pedidos aparecerão aqui em tempo real.
+                  </div>
+                } @else {
+                  @for (item of notificationService.notifications(); track item.id) {
+                    <button
+                      type="button"
+                      (click)="openNotification(item)"
+                      class="w-full text-left px-4 py-3 hover:bg-muted/50 transition-colors space-y-1"
+                      [class.bg-primary/5]="!item.read"
+                    >
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-foreground truncate">{{ item.title }}</span>
+                        <span class="text-[10px] text-muted-foreground shrink-0">
+                          {{ item.occurredAt | date:'HH:mm' }}
+                        </span>
+                      </div>
+                      <p class="text-[11px] text-muted-foreground leading-snug">
+                        {{ item.message }}
+                      </p>
+                    </button>
+                  }
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+
       <!-- Theme Toggle -->
       <button
         hlmBtn

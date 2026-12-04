@@ -31,8 +31,7 @@ test.describe('Gestão de Restaurante e Cardápio (Spring Boot Localhost)', () =
       .fill('Pão australiano, duplo smash 100g, muito cheddar cremoso e cebola caramelizada');
 
     await page.locator('input[formControlName="basePrice"]').fill('38.90');
-    await page.locator('input[formControlName="sizeName"]').fill('Duplo 200g');
-    await page.locator('input[formControlName="sizePrice"]').fill('38.90');
+    await page.getByPlaceholder('Ex: Tradicional 180g').first().fill('Duplo 200g');
 
     // Fazer upload da imagem do prato (PNG válido)
     await page.locator('#dish-image-input').setInputFiles('public/favicon-32x32.png');
@@ -58,8 +57,9 @@ test.describe('Gestão de Restaurante e Cardápio (Spring Boot Localhost)', () =
       page.getByRole('heading', { name: 'FoodRush Burger Artesanal' })
     ).toBeVisible();
 
-    // Enviar imagem da loja via #restaurant-image-input
+    // Enviar imagem da loja via #restaurant-image-input e confirmar no modal de pré-visualização
     await page.locator('#restaurant-image-input').setInputFiles('public/favicon-32x32.png');
+    await page.getByRole('dialog').getByRole('button', { name: /Confirmar e Enviar/i }).click();
 
     await expect(
       page.getByText('Foto do restaurante atualizada com sucesso!')
@@ -77,8 +77,9 @@ test.describe('Gestão de Restaurante e Cardápio (Spring Boot Localhost)', () =
       page.getByRole('heading', { name: 'FoodRush Burger Artesanal' })
     ).toBeVisible();
 
-    // Enviar banner da loja via #restaurant-banner-input
+    // Enviar banner da loja via #restaurant-banner-input e confirmar no modal de pré-visualização
     await page.locator('#restaurant-banner-input').setInputFiles('public/favicon-32x32.png');
+    await page.getByRole('dialog').getByRole('button', { name: /Confirmar e Enviar/i }).click();
 
     await expect(
       page.getByText('Banner do restaurante atualizado com sucesso!')
@@ -145,8 +146,11 @@ test.describe('Gestão de Restaurante e Cardápio (Spring Boot Localhost)', () =
     const dishCard = page.locator('[hlmCard]').filter({ hasText: editedDishName }).first();
     await expect(dishCard).toBeVisible();
 
-    // Excluir o prato
+    // Excluir o prato e confirmar no modal de exclusão
     await dishCard.getByRole('button', { name: 'Excluir' }).click();
+    const deleteDialog = page.getByRole('dialog');
+    await expect(deleteDialog).toBeVisible();
+    await deleteDialog.getByRole('button', { name: 'Excluir Prato' }).click();
 
     await expect(page.getByRole('heading', { name: editedDishName })).toHaveCount(0);
   });

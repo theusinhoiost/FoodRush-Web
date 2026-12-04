@@ -28,6 +28,9 @@ test.describe('Autenticação e Criação de Contas (Spring Boot Localhost)', ()
     await expect(page.getByText(/Preview do Endereço Resolvido/i)).toBeVisible({ timeout: 10000 });
     await expect(page.getByText(/Avenida Paulista/i)).toBeVisible();
 
+    // Aceitar Termos de Uso e Política de Privacidade
+    await page.locator('#accept-terms-checkbox').check();
+
     // Submeter cadastro como Cliente
     await page.getByRole('button', { name: /Cadastrar como Cliente/i }).click();
 
@@ -63,6 +66,7 @@ test.describe('Autenticação e Criação de Contas (Spring Boot Localhost)', ()
     await page.locator('#cpf').fill(validCpf);
     await page.locator('#password').fill('123456');
 
+    await page.locator('#accept-terms-checkbox').check();
     await page.getByRole('button', { name: /Cadastrar como Entregador/i }).click();
     await expect(page).toHaveURL(/\/restaurants/, { timeout: 10000 });
     await expect(page.locator('header')).toContainText('Pedro Courier E2E');
@@ -122,8 +126,9 @@ test.describe('Autenticação e Criação de Contas (Spring Boot Localhost)', ()
     await page.locator('header').getByRole('link', { name: /Meu Perfil/i }).click();
     await expect(page).toHaveURL(/\/profile/);
 
-    // Fazer upload do avatar do usuário
+    // Fazer upload do avatar do usuário e confirmar no modal de pré-visualização
     await page.locator('#avatar-image-input').setInputFiles('public/favicon-32x32.png');
+    await page.getByRole('dialog').getByRole('button', { name: /Confirmar e Enviar/i }).click();
 
     await expect(page.getByText('Foto de perfil atualizada com sucesso!')).toBeVisible();
     // Verificar que o avatar na navbar também exibe a tag <img> com a foto atualizada

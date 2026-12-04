@@ -1,10 +1,11 @@
-import { Component, inject, signal, OnInit, computed } from '@angular/core';
+import { Component, inject, signal, OnInit, computed, effect } from '@angular/core';
 import { RouterLink, ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { OrderService } from '../../../core/services/order.service';
 import { RestaurantService } from '../../../core/services/restaurant.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { NotificationService } from '../../../core/services/notification.service';
 import { OrderResponse, OrderStatus, RestaurantResponse } from '../../../core/models';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
@@ -32,6 +33,20 @@ export class OrderListComponent implements OnInit {
   private readonly restaurantService = inject(RestaurantService);
   private readonly route = inject(ActivatedRoute);
   protected readonly authService = inject(AuthService);
+  protected readonly notificationService = inject(NotificationService);
+
+  private readonly liveKdsSyncEffect = effect(() => {
+    const ev = this.notificationService.lastEvent();
+    if (!ev || !this.authService.isAuthenticated()) return;
+
+    if (this.activeTab() === 'RESTAURANT') {
+      if (!ev.restaurantId || ev.restaurantId === this.selectedRestaurantId()) {
+        this.loadRestaurantOrders();
+      }
+    } else {
+      this.loadCustomerOrders();
+    }
+  });
 
   protected readonly canAccessKds = computed(() => {
     const role = this.authService.currentUser()?.role;

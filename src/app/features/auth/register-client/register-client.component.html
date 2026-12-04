@@ -263,7 +263,11 @@
 
     <div hlmCardFooter class="justify-center text-xs text-muted-foreground border-t border-border/60 pt-4">
       Já possui uma conta?
-      <a routerLink="/login" class="text-primary font-semibold hover:underline ml-1">
+      <a
+        routerLink="/login"
+        [queryParams]="returnUrl() ? { returnUrl: returnUrl() } : null"
+        class="text-primary font-semibold hover:underline ml-1"
+      >
         Fazer Login
       </a>
     </div>

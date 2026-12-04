@@ -5,6 +5,7 @@ export interface MockState {
   restaurants: any[];
   menuByRestaurant: Record<string, any[]>;
   orders: any[];
+  sseNotifications?: any[];
 }
 
 export function createInitialMockState(): MockState {
@@ -102,13 +103,21 @@ export function createInitialMockState(): MockState {
             name: 'Tradicional 180g',
             price: 32.9,
             stockQuantity: 25,
+            initialStock: 25,
+            lowStockAlertPercent: 20,
+            stockPercent: 100,
+            lowStock: false,
             available: true,
           },
           {
             id: 'size-002',
             name: 'Monstro Triplo 270g',
             price: 41.9,
-            stockQuantity: 15,
+            stockQuantity: 2,
+            initialStock: 20,
+            lowStockAlertPercent: 20,
+            stockPercent: 10,
+            lowStock: true,
             available: true,
           },
         ],
@@ -139,6 +148,10 @@ export function createInitialMockState(): MockState {
             name: 'Porção 250g',
             price: 18.5,
             stockQuantity: 40,
+            initialStock: 40,
+            lowStockAlertPercent: 20,
+            stockPercent: 100,
+            lowStock: false,
             available: true,
           },
         ],
@@ -181,6 +194,7 @@ export function createInitialMockState(): MockState {
 
 export async function setupApiMocks(page: Page, customState?: MockState): Promise<MockState> {
   const state = customState ?? createInitialMockState();
+  let lastAuthenticatedUserId: string | null = null;
 
   // Strip SSR TransferState cache on HTML pages so Angular always uses browser HttpClient mocked routes
   await page.route('**/*', async (route, request) => {
@@ -220,6 +234,7 @@ export async function setupApiMocks(page: Page, customState?: MockState): Promis
         });
         return;
       }
+      lastAuthenticatedUserId = user.id;
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -267,12 +282,53 @@ export async function setupApiMocks(page: Page, customState?: MockState): Promis
       return;
     }
 
-    // 3. USERS: GET /users
+    // 3. USERS: GET /users & GET /users/me & PATCH/DELETE /users/me/image
     if (path === '/users' && method === 'GET') {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify(state.users),
+      });
+      return;
+    }
+
+    const resolveAuthUser = () => {
+      if (lastAuthenticatedUserId) {
+        const byId = state.users.find((u) => u.id === lastAuthenticatedUserId);
+        if (byId) return byId;
+      }
+      const authHeader = request.headers()['authorization'] || '';
+      const roleMatch = authHeader.match(/mock-jwt-token-([a-z]+)/i);
+      const role = roleMatch?.[1]?.toUpperCase();
+      return state.users.find((u) => u.role === role) || state.users[0];
+    };
+
+    if (path === '/users/me' && method === 'GET') {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(resolveAuthUser()),
+      });
+      return;
+    }
+
+    if (path === '/users/me/image' && method === 'PATCH') {
+      const user = resolveAuthUser();
+      user.imageUrl = '/favicon-32x32.png';
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(user),
+      });
+      return;
+    }
+
+    if (path === '/users/me/image' && method === 'DELETE') {
+      const user = resolveAuthUser();
+      user.imageUrl = null;
+      await route.fulfill({
+        status: 204,
+        body: '',
       });
       return;
     }
@@ -343,7 +399,7 @@ export async function setupApiMocks(page: Page, customState?: MockState): Promis
       return;
     }
 
-    // 7. RESTAURANTS: PATCH /restaurants/:id/toggle-open
+    // 7. RESTAURANTS: PATCH /restaurants/:id/toggle-open & Media (image/banner)
     const toggleRestMatch = path.match(/^\/restaurants\/([^/]+)\/toggle-(?:open|status)$/);
     if (toggleRestMatch && method === 'PATCH') {
       const id = toggleRestMatch[1];
@@ -356,6 +412,42 @@ export async function setupApiMocks(page: Page, customState?: MockState): Promis
         contentType: 'application/json',
         body: JSON.stringify(rest),
       });
+      return;
+    }
+
+    const restImageMatch = path.match(/^\/restaurants\/([^/]+)\/image$/);
+    if (restImageMatch && method === 'PATCH') {
+      const rest = state.restaurants.find((r) => r.id === restImageMatch[1]);
+      if (rest) rest.imageUrl = '/favicon-32x32.png';
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(rest),
+      });
+      return;
+    }
+    if (restImageMatch && method === 'DELETE') {
+      const rest = state.restaurants.find((r) => r.id === restImageMatch[1]);
+      if (rest) rest.imageUrl = null;
+      await route.fulfill({ status: 204, body: '' });
+      return;
+    }
+
+    const restBannerMatch = path.match(/^\/restaurants\/([^/]+)\/banner$/);
+    if (restBannerMatch && method === 'PATCH') {
+      const rest = state.restaurants.find((r) => r.id === restBannerMatch[1]);
+      if (rest) rest.bannerUrl = '/favicon-32x32.png';
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(rest),
+      });
+      return;
+    }
+    if (restBannerMatch && method === 'DELETE') {
+      const rest = state.restaurants.find((r) => r.id === restBannerMatch[1]);
+      if (rest) rest.bannerUrl = null;
+      await route.fulfill({ status: 204, body: '' });
       return;
     }
 
@@ -400,13 +492,23 @@ export async function setupApiMocks(page: Page, customState?: MockState): Promis
         description: body.description || '',
         basePrice: Number(body.basePrice),
         available: body.available ?? true,
-        sizes: (body.sizes || []).map((s: any, idx: number) => ({
-          id: `size-${Date.now()}-${idx}`,
-          name: s.name,
-          price: Number(s.price),
-          stockQuantity: Number(s.stockQuantity ?? 20),
-          available: true,
-        })),
+        sizes: (body.sizes || []).map((s: any, idx: number) => {
+          const stockQty = Number(s.stockQuantity ?? 20);
+          const initialStock = Number(s.initialStock ?? stockQty);
+          const alertPct = Number(s.lowStockAlertPercent ?? 20);
+          const stockPct = initialStock > 0 ? Math.round((stockQty / initialStock) * 100) : 0;
+          return {
+            id: `size-${Date.now()}-${idx}`,
+            name: s.name,
+            price: Number(s.price),
+            stockQuantity: stockQty,
+            initialStock,
+            lowStockAlertPercent: alertPct,
+            stockPercent: stockPct,
+            lowStock: stockPct <= alertPct,
+            available: true,
+          };
+        }),
         complementGroups: body.complementGroups || [],
       };
       if (!state.menuByRestaurant[restId]) {
@@ -495,6 +597,68 @@ export async function setupApiMocks(page: Page, customState?: MockState): Promis
         status: 204,
         body: '',
       });
+      return;
+    }
+
+    // 13b. MENU: PATCH /menu-items/sizes/:sizeId/stock
+    const updateSizeStockMatch = path.match(/^\/menu-items\/sizes\/([^/]+)\/stock$/);
+    if (updateSizeStockMatch && method === 'PATCH') {
+      const sizeId = updateSizeStockMatch[1];
+      const body = request.postDataJSON();
+      let updatedSize: any = null;
+      for (const restId of Object.keys(state.menuByRestaurant)) {
+        for (const item of state.menuByRestaurant[restId]) {
+          const size = (item.sizes || []).find((s: any) => s.id === sizeId);
+          if (size) {
+            size.stockQuantity = Number(body.stockQuantity ?? size.stockQuantity);
+            size.initialStock = Number(body.initialStock ?? size.initialStock ?? size.stockQuantity);
+            size.lowStockAlertPercent = Number(body.lowStockAlertPercent ?? size.lowStockAlertPercent ?? 20);
+            size.stockPercent =
+              size.initialStock > 0 ? Math.round((size.stockQuantity / size.initialStock) * 100) : 0;
+            size.lowStock = size.stockPercent <= size.lowStockAlertPercent;
+            updatedSize = size;
+            break;
+          }
+        }
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(updatedSize),
+      });
+      return;
+    }
+
+    // 13c. MENU: PATCH/DELETE /menu-items/:id/image
+    const dishImageMatch = path.match(/^\/menu-items\/([^/]+)\/image$/);
+    if (dishImageMatch && method === 'PATCH') {
+      const dishId = dishImageMatch[1];
+      let updatedDish: any = null;
+      for (const restId of Object.keys(state.menuByRestaurant)) {
+        const item = state.menuByRestaurant[restId].find((i) => i.id === dishId);
+        if (item) {
+          item.imageUrl = '/favicon-32x32.png';
+          updatedDish = item;
+          break;
+        }
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(updatedDish),
+      });
+      return;
+    }
+    if (dishImageMatch && method === 'DELETE') {
+      const dishId = dishImageMatch[1];
+      for (const restId of Object.keys(state.menuByRestaurant)) {
+        const item = state.menuByRestaurant[restId].find((i) => i.id === dishId);
+        if (item) {
+          item.imageUrl = null;
+          break;
+        }
+      }
+      await route.fulfill({ status: 204, body: '' });
       return;
     }
 
@@ -588,6 +752,30 @@ export async function setupApiMocks(page: Page, customState?: MockState): Promis
       return;
     }
 
+    // 18b. ORDERS: POST /orders/:id/cancel
+    const cancelOrderMatch = path.match(/^\/orders\/([^/]+)\/cancel$/);
+    if (cancelOrderMatch && method === 'POST') {
+      const ordId = cancelOrderMatch[1];
+      const body = request.postDataJSON();
+      const authHeader = request.headers()['authorization'] || '';
+      const roleMatch = authHeader.match(/mock-jwt-token-([a-z]+)/i);
+      const role = (roleMatch?.[1] || 'CLIENT').toUpperCase();
+      const order = state.orders.find((o) => o.id === ordId) || state.orders[0];
+      if (order) {
+        order.wasPaid = order.status === 'PAID' || order.status === 'PREPARING';
+        order.status = 'CANCELED';
+        order.cancelledBy = role;
+        order.cancellationReason = body?.reason || (role === 'CLIENT' ? 'Cancelado pelo cliente' : 'Cancelado pela loja');
+        order.cancelledAt = new Date().toISOString();
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(order),
+      });
+      return;
+    }
+
     // 19. ORDERS: GET /orders/:id
     const getOrderMatch = path.match(/^\/orders\/([^/]+)$/);
     if (getOrderMatch && method === 'GET') {
@@ -601,19 +789,98 @@ export async function setupApiMocks(page: Page, customState?: MockState): Promis
       return;
     }
 
-    // 20. PAYMENTS: GET /payments/orders/:id & POST /payments/orders/:id/pix
+    // 20. PAYMENTS: Config, Connect OAuth, Orders
+    if (path === '/payments/config' && method === 'GET') {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          publicKey: 'TEST-public-key',
+          allowQuickConnect: true,
+        }),
+      });
+      return;
+    }
+
+    if (path === '/payments/connect/callback' && method === 'POST') {
+      const body = request.postDataJSON();
+      const rest = state.restaurants.find((r) => r.id === body?.restaurantId) || state.restaurants[0];
+      if (rest) {
+        rest.mpCollectorId = 'MP-COLLECTOR-999888';
+        rest.mpConnected = true;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(rest),
+      });
+      return;
+    }
+
+    const quickConnectMatch = path.match(/^\/payments\/connect\/quick-connect\/([^/]+)$/);
+    if (quickConnectMatch && method === 'POST') {
+      const rest = state.restaurants.find((r) => r.id === quickConnectMatch[1]) || state.restaurants[0];
+      if (rest) {
+        rest.mpCollectorId = 'MP-QUICK-123456';
+        rest.mpConnected = true;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(rest),
+      });
+      return;
+    }
+
+    const disconnectMatch = path.match(/^\/payments\/connect\/disconnect\/([^/]+)$/);
+    if (disconnectMatch && method === 'DELETE') {
+      const rest = state.restaurants.find((r) => r.id === disconnectMatch[1]) || state.restaurants[0];
+      if (rest) {
+        rest.mpCollectorId = null;
+        rest.mpConnected = false;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(rest),
+      });
+      return;
+    }
+
     if (path.startsWith('/payments/orders/') && (method === 'GET' || method === 'POST')) {
+      const ordIdMatch = path.match(/^\/payments\/orders\/([^/]+)/);
+      const order = state.orders.find((o) => o.id === ordIdMatch?.[1]);
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({
           id: 'pay-001',
-          orderId: 'ord-10000001',
+          orderId: order?.id || 'ord-10000001',
           paymentMethod: 'PIX',
-          status: 'PENDING',
-          amount: 39.8,
+          status: order?.status === 'CANCELED' && order?.wasPaid ? 'REFUNDED' : 'PENDING',
+          amount: order?.total || 39.8,
           qrCode: '00020126580014br.gov.bcb.pix0136foodrush-pix-key-test5204000053039865802BR',
         }),
+      });
+      return;
+    }
+
+    // 21. NOTIFICATIONS: GET /notifications/stream (SSE)
+    if (path === '/notifications/stream' && method === 'GET') {
+      const queued = state.sseNotifications ?? [];
+      let sseBody = `event: connected\ndata: ${JSON.stringify({ status: 'connected' })}\n\n`;
+      for (const notif of queued) {
+        sseBody += `id: ${notif.id}\nevent: notification\ndata: ${JSON.stringify(notif)}\n\n`;
+      }
+      // Drain once delivered so reconnects don't duplicate
+      state.sseNotifications = [];
+      await route.fulfill({
+        status: 200,
+        headers: {
+          'Content-Type': 'text/event-stream; charset=utf-8',
+          'Cache-Control': 'no-cache',
+        },
+        body: sseBody,
       });
       return;
     }

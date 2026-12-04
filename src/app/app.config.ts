@@ -56,6 +56,8 @@ import {
   lucideCamera,
   lucideImage,
   lucideUpload,
+  lucideBell,
+  lucideBellRing,
 } from '@ng-icons/lucide';
 
 export const appConfig: ApplicationConfig = {
@@ -115,6 +117,8 @@ export const appConfig: ApplicationConfig = {
       lucideCamera,
       lucideImage,
       lucideUpload,
+      lucideBell,
+      lucideBellRing,
     }),
   ],
 };

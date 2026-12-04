@@ -114,6 +114,7 @@
           Ainda não tem conta?
           <a
             routerLink="/register/client"
+            [queryParams]="returnUrl() ? { returnUrl: returnUrl() } : null"
             class="text-primary font-semibold hover:underline ml-1"
           >
             Criar conta grátis
