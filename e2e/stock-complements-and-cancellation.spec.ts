@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { setupApiMocks } from './helpers/api-mock';
+import { createInitialMockState, setupApiMocks } from './helpers/api-mock';
 
 test.describe('Builder de Tamanhos/Complementos, Alertas de Estoque e Cancelamento de Pedidos', () => {
   test('deve criar prato com múltiplos tamanhos e grupo de complementos obrigatório no builder dinâmico', async ({
@@ -145,5 +145,66 @@ test.describe('Builder de Tamanhos/Complementos, Alertas de Estoque e Cancelamen
 
     await expect(page.getByText('Pedido Cancelado pelo Restaurante')).toBeVisible();
     await expect(page.getByText('Ingrediente principal esgotado')).toBeVisible();
+  });
+
+  test('deve desabilitar item completamente esgotado e tamanho sem estoque para o Cliente', async ({
+    page,
+  }) => {
+    const state = createInitialMockState();
+    // Zerar estoque de um tamanho do Smash Classic Burger
+    state.menuByRestaurant['rest-001'][0].sizes[1].stockQuantity = 0;
+    // Adicionar um prato completamente esgotado
+    state.menuByRestaurant['rest-001'].push({
+      id: 'dish-soldout',
+      restaurantId: 'rest-001',
+      name: 'Milkshake Especial Esgotado',
+      description: 'Edição limitada esgotada hoje',
+      basePrice: 22.0,
+      available: true,
+      sizes: [
+        {
+          id: 'size-soldout-1',
+          name: 'Copo 400ml',
+          price: 22.0,
+          stockQuantity: 0,
+          initialStock: 10,
+          lowStockAlertPercent: 20,
+          stockPercent: 0,
+          lowStock: true,
+          available: true,
+        },
+      ],
+      complementGroups: [],
+    });
+
+    await setupApiMocks(page, state);
+
+    await page.goto('/restaurants/rest-001');
+    await expect(page.getByRole('heading', { name: 'Burger Rush Artesanal' })).toBeVisible();
+
+    // 1. Prato completamente esgotado deve exibir badge "Esgotado" e botão desabilitado
+    const soldOutCard = page
+      .locator('[hlmCard]')
+      .filter({ hasText: 'Milkshake Especial Esgotado' })
+      .first();
+    await expect(soldOutCard).toBeVisible();
+    const soldOutBtn = soldOutCard.getByRole('button', { name: 'Esgotado' });
+    await expect(soldOutBtn).toBeDisabled();
+
+    // 2. Prato com um tamanho esgotado e outro disponível deve desabilitar apenas o tamanho esgotado
+    const smashCard = page
+      .locator('[hlmCard]')
+      .filter({ hasText: 'Smash Classic Burger' })
+      .first();
+    await smashCard.getByRole('button', { name: 'Adicionar' }).click();
+
+    const outOfStockSizeRadio = smashCard
+      .locator('label')
+      .filter({ hasText: 'Monstro Triplo 270g' })
+      .locator('input[type="radio"]');
+    await expect(outOfStockSizeRadio).toBeDisabled();
+    await expect(
+      smashCard.locator('label').filter({ hasText: 'Monstro Triplo 270g' }).getByText('Esgotado')
+    ).toBeVisible();
   });
 });
