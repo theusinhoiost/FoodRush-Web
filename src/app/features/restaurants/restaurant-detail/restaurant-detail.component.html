@@ -146,7 +146,9 @@
                   Aberto para Pedidos
                 </span>
               } @else {
-                <span hlmBadge variant="secondary" class="text-xs">Fechado</span>
+                <span hlmBadge variant="secondary" class="text-xs">
+                  {{ rest.closedReason || 'Fechado' }}
+                </span>
               }
             </div>
 

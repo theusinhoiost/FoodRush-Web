@@ -10,7 +10,10 @@ import { RestaurantService } from '../../core/services/restaurant.service';
 import { PaymentService } from '../../core/services/payment.service';
 import {
   AddressResponse,
+  DayOfWeek,
+  OperatingHour,
   ProblemDetail,
+  RestaurantClosure,
   RestaurantResponse,
   UserPatchRequest,
   UserResponse,
@@ -89,6 +92,37 @@ export class ProfileComponent implements OnInit, OnDestroy {
   protected readonly isUploadingRestaurantBanner = signal(false);
   protected readonly storeMediaFeedback = signal<string | null>(null);
   protected readonly mpFeedback = signal<string | null>(null);
+
+  // Operating Hours & Scheduled Closures State
+  protected readonly dayLabels: Record<DayOfWeek, string> = {
+    MONDAY: 'Segunda-feira',
+    TUESDAY: 'Terça-feira',
+    WEDNESDAY: 'Quarta-feira',
+    THURSDAY: 'Quinta-feira',
+    FRIDAY: 'Sexta-feira',
+    SATURDAY: 'Sábado',
+    SUNDAY: 'Domingo',
+  };
+  protected readonly autoScheduleEnabled = signal(false);
+  protected readonly scheduleEffectivelyOpen = signal<boolean | null>(null);
+  protected readonly scheduleClosedReason = signal<string | null>(null);
+  protected readonly operatingHours = signal<OperatingHour[]>([
+    { dayOfWeek: 'MONDAY', enabled: true, openTime: '11:00', closeTime: '23:00' },
+    { dayOfWeek: 'TUESDAY', enabled: true, openTime: '11:00', closeTime: '23:00' },
+    { dayOfWeek: 'WEDNESDAY', enabled: true, openTime: '11:00', closeTime: '23:00' },
+    { dayOfWeek: 'THURSDAY', enabled: true, openTime: '11:00', closeTime: '23:00' },
+    { dayOfWeek: 'FRIDAY', enabled: true, openTime: '11:00', closeTime: '23:00' },
+    { dayOfWeek: 'SATURDAY', enabled: true, openTime: '11:00', closeTime: '23:00' },
+    { dayOfWeek: 'SUNDAY', enabled: true, openTime: '11:00', closeTime: '23:00' },
+  ]);
+  protected readonly closures = signal<RestaurantClosure[]>([]);
+  protected readonly isSavingSchedule = signal(false);
+  protected readonly isSavingClosure = signal(false);
+  protected readonly scheduleFeedback = signal<string | null>(null);
+  protected readonly scheduleError = signal<string | null>(null);
+  protected newClosureStartDate = '';
+  protected newClosureEndDate = '';
+  protected newClosureReason = '';
 
   protected readonly mediaModal = signal<ProfileMediaModalState | null>(null);
   protected readonly isMediaModalLoading = computed(
@@ -271,11 +305,150 @@ export class ProfileComponent implements OnInit, OnDestroy {
         const found = list.find((r) => r.ownerId === user.id);
         if (found) {
           this.myRestaurant.set(found);
+          this.loadRestaurantSchedule(found.id);
         } else if (this.isAdmin() && list.length > 0) {
           this.myRestaurant.set(list[0]);
+          this.loadRestaurantSchedule(list[0].id);
         }
       },
     });
+  }
+
+  loadRestaurantSchedule(restaurantId: string): void {
+    this.restaurantService.getSchedule(restaurantId).subscribe({
+      next: (res) => {
+        this.autoScheduleEnabled.set(Boolean(res.autoScheduleEnabled));
+        this.scheduleEffectivelyOpen.set(Boolean(res.effectivelyOpen));
+        this.scheduleClosedReason.set(res.closedReason ?? null);
+        if (res.hours && res.hours.length > 0) {
+          this.operatingHours.set(
+            res.hours.map((h) => ({
+              ...h,
+              openTime: (h.openTime || '11:00').slice(0, 5),
+              closeTime: (h.closeTime || '23:00').slice(0, 5),
+            }))
+          );
+        }
+        this.closures.set(res.closures ?? []);
+      },
+    });
+  }
+
+  updateOperatingHour(
+    day: DayOfWeek,
+    patch: Partial<Pick<OperatingHour, 'enabled' | 'openTime' | 'closeTime'>>
+  ): void {
+    this.operatingHours.update((list) =>
+      list.map((h) => (h.dayOfWeek === day ? { ...h, ...patch } : h))
+    );
+  }
+
+  applyFirstDayHoursToAllEnabled(): void {
+    const firstEnabled = this.operatingHours().find((h) => h.enabled) ?? this.operatingHours()[0];
+    if (!firstEnabled) return;
+    this.operatingHours.update((list) =>
+      list.map((h) =>
+        h.enabled
+          ? { ...h, openTime: firstEnabled.openTime, closeTime: firstEnabled.closeTime }
+          : h
+      )
+    );
+  }
+
+  onSaveSchedule(): void {
+    const rest = this.myRestaurant();
+    if (!rest?.id) return;
+
+    this.isSavingSchedule.set(true);
+    this.scheduleFeedback.set(null);
+    this.scheduleError.set(null);
+
+    this.restaurantService
+      .updateSchedule(rest.id, {
+        autoScheduleEnabled: this.autoScheduleEnabled(),
+        hours: this.operatingHours(),
+      })
+      .subscribe({
+        next: (res) => {
+          this.isSavingSchedule.set(false);
+          this.autoScheduleEnabled.set(Boolean(res.autoScheduleEnabled));
+          this.scheduleEffectivelyOpen.set(Boolean(res.effectivelyOpen));
+          this.scheduleClosedReason.set(res.closedReason ?? null);
+          this.closures.set(res.closures ?? []);
+          this.scheduleFeedback.set('Horários de funcionamento salvos com sucesso!');
+        },
+        error: (err: HttpErrorResponse) => {
+          this.isSavingSchedule.set(false);
+          const problem = err.error as ProblemDetail | undefined;
+          this.scheduleError.set(problem?.detail || 'Não foi possível salvar os horários.');
+        },
+      });
+  }
+
+  onAddClosure(): void {
+    const rest = this.myRestaurant();
+    if (!rest?.id) return;
+
+    if (!this.newClosureStartDate || !this.newClosureEndDate) {
+      this.scheduleError.set('Informe a data inicial e a data final do fechamento.');
+      return;
+    }
+    if (this.newClosureEndDate < this.newClosureStartDate) {
+      this.scheduleError.set('A data final não pode ser anterior à data inicial.');
+      return;
+    }
+
+    this.isSavingClosure.set(true);
+    this.scheduleFeedback.set(null);
+    this.scheduleError.set(null);
+
+    this.restaurantService
+      .addClosure(rest.id, {
+        startDate: this.newClosureStartDate,
+        endDate: this.newClosureEndDate,
+        reason: this.newClosureReason.trim() || undefined,
+      })
+      .subscribe({
+        next: (created) => {
+          this.isSavingClosure.set(false);
+          this.closures.update((list) =>
+            [...list, created].sort((a, b) => a.startDate.localeCompare(b.startDate))
+          );
+          this.newClosureStartDate = '';
+          this.newClosureEndDate = '';
+          this.newClosureReason = '';
+          this.scheduleFeedback.set('Período de fechamento programado adicionado com sucesso!');
+          this.loadRestaurantSchedule(rest.id);
+        },
+        error: (err: HttpErrorResponse) => {
+          this.isSavingClosure.set(false);
+          const problem = err.error as ProblemDetail | undefined;
+          this.scheduleError.set(problem?.detail || 'Não foi possível adicionar o fechamento.');
+        },
+      });
+  }
+
+  onDeleteClosure(closureId: string): void {
+    const rest = this.myRestaurant();
+    if (!rest?.id) return;
+
+    this.restaurantService.deleteClosure(rest.id, closureId).subscribe({
+      next: () => {
+        this.closures.update((list) => list.filter((c) => c.id !== closureId));
+        this.scheduleFeedback.set('Período de fechamento removido.');
+        this.loadRestaurantSchedule(rest.id);
+      },
+      error: (err: HttpErrorResponse) => {
+        const problem = err.error as ProblemDetail | undefined;
+        this.scheduleError.set(problem?.detail || 'Não foi possível remover o fechamento.');
+      },
+    });
+  }
+
+  formatDateBr(isoDate: string): string {
+    const parts = isoDate.split('-');
+    if (parts.length !== 3) return isoDate;
+    return `${parts[2]}/${parts[1]}/${parts[0]}`;
   }
 
   onQuickConnectMp(): void {

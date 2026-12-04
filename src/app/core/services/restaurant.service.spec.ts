@@ -94,4 +94,58 @@ describe('RestaurantService', () => {
     req.flush(null);
     expect(completed).toBe(true);
   });
+
+  it('should fetch and update restaurant operating hours schedule', () => {
+    service.getSchedule(mockRestaurant.id).subscribe((res) => {
+      expect(res.autoScheduleEnabled).toBe(true);
+    });
+    const getReq = httpMock.expectOne(`${baseUrl}/${mockRestaurant.id}/schedule`);
+    expect(getReq.request.method).toBe('GET');
+    getReq.flush({
+      restaurantId: mockRestaurant.id,
+      autoScheduleEnabled: true,
+      effectivelyOpen: true,
+      closedReason: null,
+      hours: [],
+      closures: [],
+    });
+
+    const payload = {
+      autoScheduleEnabled: true,
+      hours: [{ dayOfWeek: 'MONDAY' as const, enabled: true, openTime: '10:00', closeTime: '22:00' }],
+    };
+    service.updateSchedule(mockRestaurant.id, payload).subscribe((res) => {
+      expect(res.hours.length).toBe(1);
+    });
+    const putReq = httpMock.expectOne(`${baseUrl}/${mockRestaurant.id}/schedule`);
+    expect(putReq.request.method).toBe('PUT');
+    expect(putReq.request.body).toEqual(payload);
+    putReq.flush({
+      restaurantId: mockRestaurant.id,
+      autoScheduleEnabled: true,
+      effectivelyOpen: true,
+      closedReason: null,
+      hours: payload.hours,
+      closures: [],
+    });
+  });
+
+  it('should add and delete scheduled restaurant closures', () => {
+    const closurePayload = { startDate: '2026-12-24', endDate: '2026-12-26', reason: 'Recesso de Natal' };
+    service.addClosure(mockRestaurant.id, closurePayload).subscribe((res) => {
+      expect(res.id).toBe('clos-1');
+    });
+    const postReq = httpMock.expectOne(`${baseUrl}/${mockRestaurant.id}/closures`);
+    expect(postReq.request.method).toBe('POST');
+    postReq.flush({ id: 'clos-1', ...closurePayload });
+
+    let deleted = false;
+    service.deleteClosure(mockRestaurant.id, 'clos-1').subscribe(() => {
+      deleted = true;
+    });
+    const delReq = httpMock.expectOne(`${baseUrl}/${mockRestaurant.id}/closures/clos-1`);
+    expect(delReq.request.method).toBe('DELETE');
+    delReq.flush(null);
+    expect(deleted).toBe(true);
+  });
 });
