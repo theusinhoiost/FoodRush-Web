@@ -141,6 +141,22 @@ export class AuthService {
     );
   }
 
+  requestPasswordReset(identifier: string): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.baseUrl}/forgot-password`, { identifier });
+  }
+
+  confirmPasswordReset(
+    identifier: string,
+    code: string,
+    newPassword: string
+  ): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.baseUrl}/reset-password`, {
+      identifier,
+      code,
+      newPassword,
+    });
+  }
+
   setCurrentUser(user: UserResponse | null): void {
     this._currentUser.set(user);
     if (this.isBrowser) {
