@@ -4,6 +4,7 @@ import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { CartService } from '../../core/services/cart.service';
 import { NotificationService } from '../../core/services/notification.service';
+import { WebPushService } from '../../core/services/web-push.service';
 import { NotificationEvent } from '../../core/models';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
@@ -18,6 +19,7 @@ export class NavbarComponent {
   protected readonly authService = inject(AuthService);
   protected readonly cartService = inject(CartService);
   protected readonly notificationService = inject(NotificationService);
+  protected readonly webPushService = inject(WebPushService);
   private readonly router = inject(Router);
   private readonly platformId = inject(PLATFORM_ID);
   protected readonly isDark = signal(false);
@@ -67,7 +69,19 @@ export class NavbarComponent {
   }
 
   toggleNotifications(): void {
-    this.showNotifications.update((open) => !open);
+    const next = !this.showNotifications();
+    this.showNotifications.set(next);
+    if (next) {
+      void this.webPushService.refreshStatus();
+    }
+  }
+
+  async toggleWebPush(): Promise<void> {
+    if (this.webPushService.isSubscribed()) {
+      await this.webPushService.unsubscribe();
+    } else {
+      await this.webPushService.subscribe();
+    }
   }
 
   openNotification(item: NotificationEvent): void {

@@ -174,6 +174,43 @@
                   }
                 }
               </div>
+
+              <!-- Web Push Device Alerts Footer -->
+              <div class="px-4 py-2.5 border-t border-border bg-muted/20 space-y-1.5" data-testid="web-push-section">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 text-[11px] font-semibold text-foreground">
+                    <ng-icon name="lucideBellRing" class="size-3.5 text-primary shrink-0" />
+                    <span>Alertas no dispositivo</span>
+                  </div>
+                  @if (webPushService.isSupported()) {
+                    @if (webPushService.isEnabledOnServer()) {
+                      <button
+                        type="button"
+                        (click)="toggleWebPush()"
+                        [disabled]="webPushService.isLoading()"
+                        class="text-[11px] font-semibold text-primary hover:underline disabled:opacity-50"
+                      >
+                        @if (webPushService.isLoading()) {
+                          Aguarde...
+                        } @else if (webPushService.isSubscribed()) {
+                          Desativar Push
+                        } @else {
+                          Ativar Web Push
+                        }
+                      </button>
+                    } @else {
+                      <span class="text-[10px] text-muted-foreground">Aguardando VAPID</span>
+                    }
+                  } @else {
+                    <span class="text-[10px] text-muted-foreground">Indisponível</span>
+                  }
+                </div>
+                @if (webPushService.feedback()) {
+                  <p class="text-[10px] text-muted-foreground leading-snug">
+                    {{ webPushService.feedback() }}
+                  </p>
+                }
+              </div>
             </div>
           }
         </div>
