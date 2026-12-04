@@ -35,7 +35,7 @@ export class LoginComponent {
 
   protected readonly demoAccounts = [
     { label: 'Cliente', email: 'cliente@foodrush.com', icon: 'lucideShoppingBag' },
-    { label: 'Restaurante', email: 'restaurante@foodrush.com', icon: 'lucideChefHat' },
+    { label: 'Hamburgueria', email: 'restaurante@foodrush.com', icon: 'lucideChefHat' },
     { label: 'Pizzaria', email: 'pizzaria@foodrush.com', icon: 'lucidePizza' },
     { label: 'Entregador', email: 'entregador@foodrush.com', icon: 'lucideBike' },
     { label: 'Admin', email: 'admin@foodrush.com', icon: 'lucideShieldCheck' },

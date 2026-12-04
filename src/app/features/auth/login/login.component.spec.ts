@@ -49,7 +49,9 @@ describe('LoginComponent', () => {
     fixture.detectChanges();
 
     const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Hamburgueria');
     expect(text).toContain('restaurante@foodrush.com');
+    expect(text).toContain('Pizzaria');
     expect(text).toContain('pizzaria@foodrush.com');
   });
 

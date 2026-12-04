@@ -47,6 +47,15 @@ const SEED_FALLBACK_USERS: Record<string, UserResponse> = {
     role: 'RESTAURANT',
     active: true,
   },
+  'pizzaria@foodrush.com': {
+    id: '55555555-5555-5555-5555-555555555555',
+    name: 'Marina Proprietária',
+    email: 'pizzaria@foodrush.com',
+    phone: '11994445555',
+    cpf: '39053344705',
+    role: 'RESTAURANT',
+    active: true,
+  },
   'entregador@foodrush.com': {
     id: '33333333-3333-3333-3333-333333333333',
     name: 'Lucas Entregador',
