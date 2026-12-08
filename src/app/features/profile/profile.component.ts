@@ -1,6 +1,6 @@
 import { Component, inject, signal, OnInit, OnDestroy, computed } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { DecimalPipe } from '@angular/common';
+import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '../../core/services/auth.service';
@@ -13,7 +13,9 @@ import {
   DayOfWeek,
   OperatingHour,
   ProblemDetail,
+  RestaurantBillingResponse,
   RestaurantClosure,
+  RestaurantInvoiceResponse,
   RestaurantResponse,
   UserAddressResponse,
   UserPatchRequest,
@@ -51,6 +53,8 @@ interface ProfileMediaModalState {
   imports: [
     FormsModule,
     ReactiveFormsModule,
+    CurrencyPipe,
+    DatePipe,
     DecimalPipe,
     RouterLink,
     HlmCardImports,
@@ -87,6 +91,10 @@ export class ProfileComponent implements OnInit, OnDestroy {
   });
 
   protected readonly myRestaurant = signal<RestaurantResponse | null>(null);
+  protected readonly myRestaurantBilling = signal<RestaurantBillingResponse | null>(null);
+  protected readonly isGeneratingInvoice = signal(false);
+  protected readonly activePixInvoice = signal<RestaurantInvoiceResponse | null>(null);
+  protected readonly billingFeedback = signal<string | null>(null);
   protected readonly allowQuickConnect = signal(false);
   protected readonly isConnectingMp = signal(false);
   protected readonly isUploadingRestaurantPhoto = signal(false);
@@ -412,12 +420,52 @@ export class ProfileComponent implements OnInit, OnDestroy {
         if (found) {
           this.myRestaurant.set(found);
           this.loadRestaurantSchedule(found.id);
+          this.loadRestaurantBilling(found.id);
         } else if (this.isAdmin() && list.length > 0) {
           this.myRestaurant.set(list[0]);
           this.loadRestaurantSchedule(list[0].id);
+          this.loadRestaurantBilling(list[0].id);
         }
       },
     });
+  }
+
+  loadRestaurantBilling(restaurantId: string): void {
+    this.restaurantService.getBilling(restaurantId).subscribe({
+      next: (res) => {
+        this.myRestaurantBilling.set(res);
+      },
+      error: () => {},
+    });
+  }
+
+  onGenerateMonthlyPix(): void {
+    const rest = this.myRestaurant();
+    if (!rest?.id) return;
+    this.isGeneratingInvoice.set(true);
+    this.billingFeedback.set(null);
+
+    this.restaurantService.generateMonthlyPixInvoice(rest.id).subscribe({
+      next: (invoice) => {
+        this.isGeneratingInvoice.set(false);
+        this.activePixInvoice.set(invoice);
+        this.billingFeedback.set(
+          'Pix da mensalidade gerado! Assim que o pagamento for confirmado pelo Mercado Pago, seus 30 dias serão ativados automaticamente.'
+        );
+      },
+      error: (err: HttpErrorResponse) => {
+        this.isGeneratingInvoice.set(false);
+        const problem = err.error as ProblemDetail | undefined;
+        this.billingFeedback.set(problem?.detail || 'Não foi possível gerar o Pix da mensalidade.');
+      },
+    });
+  }
+
+  copyInvoicePix(qrCode: string): void {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      void navigator.clipboard.writeText(qrCode);
+      this.billingFeedback.set('Código Pix Copia e Cola copiado para a área de transferência!');
+    }
   }
 
   loadRestaurantSchedule(restaurantId: string): void {

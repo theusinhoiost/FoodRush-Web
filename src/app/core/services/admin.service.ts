@@ -7,8 +7,7 @@ import {
   AdminUserResponse,
   AdminMetricsResponse,
   AdminUpdateCommissionRequest,
-  PageResponse,
-  UserRole,
+  AdminUpdateBillingRequest,
 } from '../models';
 
 @Injectable({
@@ -32,6 +31,24 @@ export class AdminService {
   updateCommission(restaurantId: string, commissionRate: number): Observable<AdminRestaurantResponse> {
     const payload: AdminUpdateCommissionRequest = { commissionRate };
     return this.http.patch<AdminRestaurantResponse>(`${this.baseUrl}/restaurants/${restaurantId}/commission`, payload);
+  }
+
+  updateBilling(
+    restaurantId: string,
+    payload: AdminUpdateBillingRequest
+  ): Observable<AdminRestaurantResponse> {
+    return this.http.patch<AdminRestaurantResponse>(
+      `${this.baseUrl}/restaurants/${restaurantId}/billing`,
+      payload
+    );
+  }
+
+  extendTrial(restaurantId: string, days = 30): Observable<AdminRestaurantResponse> {
+    return this.http.post<AdminRestaurantResponse>(
+      `${this.baseUrl}/restaurants/${restaurantId}/extend-trial`,
+      {},
+      { params: { days: String(days) } }
+    );
   }
 
   getUsers(): Observable<AdminUserResponse[]> {

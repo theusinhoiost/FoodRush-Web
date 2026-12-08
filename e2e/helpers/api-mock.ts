@@ -948,93 +948,209 @@ export async function setupApiMocks(page: Page, customState?: MockState): Promis
       return;
     }
 
-    // 20c. USER SAVED ADDRESSES: /users/me/addresses
-    const initUserAddresses = () => {
-      if (!state.userAddresses) {
-        state.userAddresses = [
-          {
-            id: 'ua-001',
-            label: 'Casa',
-            cep: '01310100',
-            street: 'Avenida Paulista',
-            number: '1000',
-            complement: 'Apto 101',
-            neighborhood: 'Bela Vista',
-            city: 'São Paulo',
-            state: 'SP',
-            latitude: -23.564886,
-            longitude: -46.651918,
-            isDefault: true,
-          },
-        ];
+    // 20b. ADMIN & RESTAURANT BILLING / 30-DAY TRIAL / MONTHLY PIX
+    const initBillingFields = (r: any, idx: number) => {
+      if (r.billingModel === undefined) {
+        r.billingModel = idx === 0 ? 'COMMISSION' : 'SUBSCRIPTION';
+        r.commissionRate = r.commissionRate ?? 10;
+        r.monthlyFee = idx === 0 ? 99.9 : 129.9;
+        r.subscriptionStatus = idx === 0 ? 'TRIAL' : 'ACTIVE';
+        r.inActiveTrial = idx === 0;
+        r.trialDaysRemaining = idx === 0 ? 22 : 0;
+        r.subscriptionExpiresAt = new Date(Date.now() + (idx === 0 ? 22 : 30) * 86400000).toISOString();
       }
-      return state.userAddresses;
+      return r;
     };
 
-    if (path === '/users/me/addresses' && method === 'GET') {
+    if (path === '/admin/restaurants' && method === 'GET') {
+      const list = state.restaurants.map((r, idx) => {
+        initBillingFields(r, idx);
+        return {
+          id: r.id,
+          tradeName: r.tradeName,
+          cnpj: r.cnpj,
+          phone: r.phone,
+          ownerId: r.ownerId,
+          ownerName: 'Carlos Proprietário',
+          ownerEmail: 'restaurante@foodrush.com',
+          commissionRate: r.commissionRate,
+          billingModel: r.billingModel,
+          monthlyFee: r.monthlyFee,
+          subscriptionStatus: r.subscriptionStatus,
+          subscriptionExpiresAt: r.subscriptionExpiresAt,
+          inActiveTrial: r.inActiveTrial,
+          trialDaysRemaining: r.trialDaysRemaining,
+          mpConnected: Boolean(r.mpConnected),
+          mpCollectorId: r.mpCollectorId || null,
+          mpConnectedAt: null,
+          isOpen: Boolean(r.isOpen),
+          baseDeliveryFee: r.baseDeliveryFee,
+        };
+      });
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(list) });
+      return;
+    }
+
+    if (path === '/admin/users' && method === 'GET') {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify(initUserAddresses()),
+        body: JSON.stringify(state.users),
       });
       return;
     }
 
-    if (path === '/users/me/addresses' && method === 'POST') {
-      const list = initUserAddresses();
-      const body = request.postDataJSON();
-      const makeDefault = Boolean(body.isDefault) || list.length === 0;
-      if (makeDefault) {
-        list.forEach((a: any) => (a.isDefault = false));
-      }
-      const created = {
-        id: `ua-${Date.now()}`,
-        label: body.label || 'Casa',
-        cep: body.cep || null,
-        street: body.street || 'Rua das Flores',
-        number: body.number || '100',
-        complement: body.complement || null,
-        neighborhood: body.neighborhood || 'Centro',
-        city: body.city || 'São Paulo',
-        state: body.state || 'SP',
-        latitude: -23.55,
-        longitude: -46.63,
-        isDefault: makeDefault,
-      };
-      list.push(created);
-      await route.fulfill({
-        status: 201,
-        contentType: 'application/json',
-        body: JSON.stringify(created),
-      });
-      return;
-    }
-
-    const setDefAddrMatch = path.match(/^\/users\/me\/addresses\/([^/]+)\/default$/);
-    if (setDefAddrMatch && method === 'PATCH') {
-      const list = initUserAddresses();
-      let target: any = null;
-      list.forEach((a: any) => {
-        a.isDefault = a.id === setDefAddrMatch[1];
-        if (a.isDefault) target = a;
-      });
+    if (path === '/admin/metrics' && method === 'GET') {
+      state.restaurants.forEach((r, idx) => initBillingFields(r, idx));
+      const trialRestaurants = state.restaurants.filter((r) => r.inActiveTrial).length;
+      const subscriptionRestaurants = state.restaurants.filter(
+        (r) => r.billingModel === 'SUBSCRIPTION' && !r.inActiveTrial
+      ).length;
+      const estimatedMonthlyRecurringRevenue = state.restaurants
+        .filter((r) => r.billingModel === 'SUBSCRIPTION' && r.subscriptionStatus === 'ACTIVE')
+        .reduce((sum, r) => sum + Number(r.monthlyFee || 0), 0);
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify(target || list[0]),
+        body: JSON.stringify({
+          totalRestaurants: state.restaurants.length,
+          connectedRestaurants: state.restaurants.filter((r) => r.mpConnected).length,
+          trialRestaurants,
+          subscriptionRestaurants,
+          totalUsers: state.users.length,
+          totalOrders: state.orders.length,
+          totalGrossVolume: 1250.5,
+          totalPlatformFees: 125.05,
+          estimatedMonthlyRecurringRevenue,
+        }),
       });
       return;
     }
 
-    const delUserAddrMatch = path.match(/^\/users\/me\/addresses\/([^/]+)$/);
-    if (delUserAddrMatch && method === 'DELETE') {
-      const list = initUserAddresses();
-      const idx = list.findIndex((a: any) => a.id === delUserAddrMatch[1]);
-      if (idx >= 0) list.splice(idx, 1);
-      if (list.length > 0 && !list.some((a: any) => a.isDefault)) {
-        list[0].isDefault = true;
+    const adminBillingMatch = path.match(/^\/admin\/restaurants\/([^/]+)\/billing$/);
+    if (adminBillingMatch && method === 'PATCH') {
+      const rest = state.restaurants.find((r) => r.id === adminBillingMatch[1]);
+      if (rest) {
+        initBillingFields(rest, 0);
+        const body = request.postDataJSON();
+        rest.billingModel = body.billingModel ?? rest.billingModel;
+        if (body.commissionRate !== undefined) rest.commissionRate = Number(body.commissionRate);
+        if (body.monthlyFee !== undefined) rest.monthlyFee = Number(body.monthlyFee);
+        if (body.subscriptionStatus) rest.subscriptionStatus = body.subscriptionStatus;
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            id: rest.id,
+            tradeName: rest.tradeName,
+            cnpj: rest.cnpj,
+            phone: rest.phone,
+            ownerId: rest.ownerId,
+            ownerName: 'Carlos Proprietário',
+            ownerEmail: 'restaurante@foodrush.com',
+            commissionRate: rest.commissionRate,
+            billingModel: rest.billingModel,
+            monthlyFee: rest.monthlyFee,
+            subscriptionStatus: rest.subscriptionStatus,
+            subscriptionExpiresAt: rest.subscriptionExpiresAt,
+            inActiveTrial: rest.inActiveTrial,
+            trialDaysRemaining: rest.trialDaysRemaining,
+            mpConnected: Boolean(rest.mpConnected),
+            mpCollectorId: rest.mpCollectorId || null,
+            mpConnectedAt: null,
+            isOpen: Boolean(rest.isOpen),
+            baseDeliveryFee: rest.baseDeliveryFee,
+          }),
+        });
+        return;
       }
-      await route.fulfill({ status: 204, body: '' });
+    }
+
+    const adminExtendTrialMatch = path.match(/^\/admin\/restaurants\/([^/]+)\/extend-trial$/);
+    if (adminExtendTrialMatch && method === 'POST') {
+      const rest = state.restaurants.find((r) => r.id === adminExtendTrialMatch[1]);
+      if (rest) {
+        initBillingFields(rest, 0);
+        const extraDays = Number(new URL(request.url()).searchParams.get('days') || '30');
+        rest.subscriptionStatus = 'TRIAL';
+        rest.inActiveTrial = true;
+        rest.trialDaysRemaining = (rest.trialDaysRemaining || 0) + extraDays;
+        rest.subscriptionExpiresAt = new Date(
+          Date.now() + rest.trialDaysRemaining * 86400000
+        ).toISOString();
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            id: rest.id,
+            tradeName: rest.tradeName,
+            cnpj: rest.cnpj,
+            phone: rest.phone,
+            ownerId: rest.ownerId,
+            ownerName: 'Carlos Proprietário',
+            ownerEmail: 'restaurante@foodrush.com',
+            commissionRate: rest.commissionRate,
+            billingModel: rest.billingModel,
+            monthlyFee: rest.monthlyFee,
+            subscriptionStatus: rest.subscriptionStatus,
+            subscriptionExpiresAt: rest.subscriptionExpiresAt,
+            inActiveTrial: rest.inActiveTrial,
+            trialDaysRemaining: rest.trialDaysRemaining,
+            mpConnected: Boolean(rest.mpConnected),
+            mpCollectorId: rest.mpCollectorId || null,
+            mpConnectedAt: null,
+            isOpen: Boolean(rest.isOpen),
+            baseDeliveryFee: rest.baseDeliveryFee,
+          }),
+        });
+        return;
+      }
+    }
+
+    const restBillingMatch = path.match(/^\/restaurants\/([^/]+)\/billing$/);
+    if (restBillingMatch && method === 'GET') {
+      const idx = state.restaurants.findIndex((r) => r.id === restBillingMatch[1]);
+      const rest = state.restaurants[idx >= 0 ? idx : 0];
+      initBillingFields(rest, idx >= 0 ? idx : 0);
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          restaurantId: rest.id,
+          tradeName: rest.tradeName,
+          billingModel: rest.billingModel,
+          commissionRate: rest.commissionRate,
+          monthlyFee: rest.monthlyFee,
+          subscriptionStatus: rest.subscriptionStatus,
+          subscriptionExpiresAt: rest.subscriptionExpiresAt,
+          inActiveTrial: rest.inActiveTrial,
+          trialDaysRemaining: rest.trialDaysRemaining,
+          commissionFree: rest.inActiveTrial || rest.billingModel === 'SUBSCRIPTION',
+          invoices: [],
+        }),
+      });
+      return;
+    }
+
+    const restPixInvoiceMatch = path.match(/^\/restaurants\/([^/]+)\/billing\/pix-invoice$/);
+    if (restPixInvoiceMatch && method === 'POST') {
+      const rest = state.restaurants.find((r) => r.id === restPixInvoiceMatch[1]) || state.restaurants[0];
+      initBillingFields(rest, 0);
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          id: 'inv-001',
+          referenceMonth: '2026-12',
+          amount: rest.monthlyFee,
+          status: 'PENDING',
+          mpPaymentId: 'mp-sub-001',
+          qrCode: '00020126580014br.gov.bcb.pix0136foodrush-mensalidade-inv-001',
+          dueDate: new Date(Date.now() + 3 * 86400000).toISOString(),
+          paidAt: null,
+          createdAt: new Date().toISOString(),
+        }),
+      });
       return;
     }
 
