@@ -29,7 +29,7 @@ test.describe('Planos Híbridos (Comissão vs Mensalidade), Trial 30 dias & Admi
     // Alterar plano para Mensalidade (R$) e salvar
     await page.locator('select').first().selectOption('SUBSCRIPTION');
     await page.getByRole('button', { name: 'Salvar Plano' }).click();
-    await expect(page.getByText(/Plano Mensal/i)).toBeVisible();
+    await expect(page.getByText(/Plano Mensal .* salvo para/i)).toBeVisible();
   });
 
   test('restaurante visualiza card de Plano & Trial no perfil e gera Pix da mensalidade', async ({
