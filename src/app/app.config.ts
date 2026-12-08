@@ -59,6 +59,8 @@ import {
   lucideBell,
   lucideBellRing,
   lucideCalendar,
+  lucideBanknote,
+  lucidePrinter,
 } from '@ng-icons/lucide';
 
 export const appConfig: ApplicationConfig = {
@@ -121,6 +123,8 @@ export const appConfig: ApplicationConfig = {
       lucideBell,
       lucideBellRing,
       lucideCalendar,
+      lucideBanknote,
+      lucidePrinter,
     }),
   ],
 };

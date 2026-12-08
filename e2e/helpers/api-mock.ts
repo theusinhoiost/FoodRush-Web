@@ -759,13 +759,16 @@ export async function setupApiMocks(page: Page, customState?: MockState): Promis
     if (path === '/orders' && method === 'POST') {
       const body = request.postDataJSON();
       const rest = state.restaurants.find((r) => r.id === body.restaurantId) || state.restaurants[0];
+      const paymentMethod = body.paymentMethod || 'ONLINE';
       const newOrder = {
         id: `ord-${Date.now()}`,
         customerId: body.customerId,
         customerName: 'Matheus Cliente',
         restaurantId: rest.id,
         restaurantName: rest.tradeName,
-        status: 'CREATED',
+        status: paymentMethod === 'ONLINE' ? 'CREATED' : 'PAID',
+        paymentMethod,
+        changeFor: body.changeFor ?? null,
         deliveryAddress: body.deliveryAddress,
         subtotal: 32.9,
         deliveryFee: rest.baseDeliveryFee,

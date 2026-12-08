@@ -8,6 +8,7 @@ import { OrderService } from '../../../core/services/order.service';
 import { PaymentService } from '../../../core/services/payment.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { ThermalReceiptService } from '../../../core/services/thermal-receipt.service';
 import { OrderResponse, OrderStatus, PaymentResponse, ProblemDetail } from '../../../core/models';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
@@ -43,6 +44,7 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
   private readonly paymentService = inject(PaymentService);
   protected readonly authService = inject(AuthService);
   protected readonly notificationService = inject(NotificationService);
+  protected readonly thermalReceiptService = inject(ThermalReceiptService);
 
   protected readonly order = signal<OrderResponse | null>(null);
   protected readonly isLoading = signal(false);

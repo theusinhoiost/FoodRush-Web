@@ -6,6 +6,7 @@ import { OrderService } from '../../../core/services/order.service';
 import { RestaurantService } from '../../../core/services/restaurant.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { ThermalReceiptService } from '../../../core/services/thermal-receipt.service';
 import { OrderResponse, OrderStatus, RestaurantResponse } from '../../../core/models';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
@@ -34,6 +35,7 @@ export class OrderListComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   protected readonly authService = inject(AuthService);
   protected readonly notificationService = inject(NotificationService);
+  protected readonly thermalReceiptService = inject(ThermalReceiptService);
 
   private readonly liveKdsSyncEffect = effect(() => {
     const ev = this.notificationService.lastEvent();

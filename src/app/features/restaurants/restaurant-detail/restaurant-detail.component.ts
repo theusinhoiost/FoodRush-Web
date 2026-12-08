@@ -115,7 +115,10 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
 
   // Checkout State
   protected deliveryAddress = 'Avenida Paulista, 1000 - Bela Vista, São Paulo - SP, CEP: 01310-100';
-  protected readonly selectedPaymentMethod = signal<'PIX' | 'CREDIT_CARD'>('PIX');
+  protected readonly selectedPaymentMethod = signal<
+    'PIX' | 'CREDIT_CARD' | 'CASH_ON_DELIVERY' | 'CARD_ON_DELIVERY'
+  >('PIX');
+  protected changeForAmount: number | null = null;
   protected readonly selectedInstallments = signal<number>(1);
   protected readonly isPlacingOrder = signal(false);
   protected readonly checkoutError = signal<string | null>(null);
@@ -1027,6 +1030,22 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
 
     const customerId = user?.id || '11111111-1111-1111-1111-111111111111';
 
+    const selectedMethod = this.selectedPaymentMethod();
+    const orderPaymentMethod =
+      selectedMethod === 'CASH_ON_DELIVERY' || selectedMethod === 'CARD_ON_DELIVERY'
+        ? selectedMethod
+        : 'ONLINE';
+
+    if (
+      orderPaymentMethod === 'CASH_ON_DELIVERY' &&
+      this.changeForAmount !== null &&
+      this.changeForAmount > 0 &&
+      this.changeForAmount < this.cartService.total()
+    ) {
+      this.checkoutError.set('O valor para troco deve ser maior ou igual ao total do pedido.');
+      return;
+    }
+
     this.isPlacingOrder.set(true);
     this.checkoutError.set(null);
 
@@ -1035,6 +1054,11 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
       restaurantId: restId,
       deliveryAddress: this.deliveryAddress,
       idempotencyKey: `foodrush-ord-${Date.now()}`,
+      paymentMethod: orderPaymentMethod,
+      changeFor:
+        orderPaymentMethod === 'CASH_ON_DELIVERY' && this.changeForAmount && this.changeForAmount > 0
+          ? this.changeForAmount
+          : null,
       items: this.cartService.items().map((i) => ({
         menuItemId: i.menuItemId,
         sizeId: i.sizeId,
