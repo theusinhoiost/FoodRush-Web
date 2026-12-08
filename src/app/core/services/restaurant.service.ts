@@ -4,8 +4,10 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   DeliveryFeeEstimateResponse,
+  RestaurantBillingResponse,
   RestaurantClosure,
   RestaurantClosureRequest,
+  RestaurantInvoiceResponse,
   RestaurantPatchRequest,
   RestaurantRequest,
   RestaurantResponse,
@@ -98,5 +100,13 @@ export class RestaurantService {
 
   deleteClosure(id: string, closureId: string): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/${id}/closures/${closureId}`);
+  }
+
+  getBilling(id: string): Observable<RestaurantBillingResponse> {
+    return this.http.get<RestaurantBillingResponse>(`${this.baseUrl}/${id}/billing`);
+  }
+
+  generateMonthlyPixInvoice(id: string): Observable<RestaurantInvoiceResponse> {
+    return this.http.post<RestaurantInvoiceResponse>(`${this.baseUrl}/${id}/billing/pix-invoice`, {});
   }
 }
