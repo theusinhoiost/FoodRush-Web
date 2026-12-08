@@ -322,6 +322,146 @@
           </form>
         </div>
 
+        <!-- Multiple Saved Addresses Card -->
+        <div hlmCard class="rounded-2xl border-border bg-card shadow-sm p-6 space-y-4" data-testid="saved-addresses-card">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border/60">
+            <div>
+              <h2 class="text-base font-bold text-foreground flex items-center gap-2">
+                <ng-icon name="lucideMapPin" class="text-primary" />
+                <span>Meus Endereços Salvos</span>
+              </h2>
+              <p class="text-xs text-muted-foreground mt-0.5">
+                Cadastre vários endereços (Casa, Trabalho, etc.) e escolha o padrão para seus pedidos.
+              </p>
+            </div>
+            <button
+              hlmBtn
+              variant="outline"
+              size="xs"
+              type="button"
+              class="gap-1"
+              (click)="showAddAddressForm.set(!showAddAddressForm())"
+            >
+              <ng-icon name="lucidePlus" class="text-xs" />
+              <span>{{ showAddAddressForm() ? 'Cancelar' : 'Novo Endereço' }}</span>
+            </button>
+          </div>
+
+          @if (savedAddressesFeedback()) {
+            <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+              {{ savedAddressesFeedback() }}
+            </div>
+          }
+
+          @if (showAddAddressForm()) {
+            <div class="rounded-xl border border-border bg-muted/30 p-4 space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div class="space-y-1">
+                  <label hlmLabel for="new-addr-label" class="text-xs">Apelido</label>
+                  <input hlmInput id="new-addr-label" type="text" [(ngModel)]="newAddrLabel" placeholder="Casa, Trabalho..." class="w-full h-8 text-xs" />
+                </div>
+                <div class="space-y-1">
+                  <label hlmLabel for="new-addr-cep" class="text-xs">CEP (opcional)</label>
+                  <input hlmInput id="new-addr-cep" type="text" [(ngModel)]="newAddrCep" placeholder="01310-100" class="w-full h-8 text-xs" />
+                </div>
+                <div class="space-y-1">
+                  <label hlmLabel for="new-addr-number" class="text-xs">Número *</label>
+                  <input hlmInput id="new-addr-number" type="text" [(ngModel)]="newAddrNumber" placeholder="100" class="w-full h-8 text-xs" />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div class="space-y-1">
+                  <label hlmLabel for="new-addr-street" class="text-xs">Rua / Logradouro</label>
+                  <input hlmInput id="new-addr-street" type="text" [(ngModel)]="newAddrStreet" placeholder="Rua das Flores" class="w-full h-8 text-xs" />
+                </div>
+                <div class="space-y-1">
+                  <label hlmLabel for="new-addr-neighborhood" class="text-xs">Bairro</label>
+                  <input hlmInput id="new-addr-neighborhood" type="text" [(ngModel)]="newAddrNeighborhood" placeholder="Centro" class="w-full h-8 text-xs" />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div class="space-y-1">
+                  <label hlmLabel for="new-addr-city" class="text-xs">Cidade</label>
+                  <input hlmInput id="new-addr-city" type="text" [(ngModel)]="newAddrCity" placeholder="São Paulo" class="w-full h-8 text-xs" />
+                </div>
+                <div class="space-y-1">
+                  <label hlmLabel for="new-addr-state" class="text-xs">UF</label>
+                  <input hlmInput id="new-addr-state" type="text" maxlength="2" [(ngModel)]="newAddrState" placeholder="SP" class="w-full h-8 text-xs uppercase" />
+                </div>
+                <div class="space-y-1">
+                  <label hlmLabel for="new-addr-complement" class="text-xs">Complemento</label>
+                  <input hlmInput id="new-addr-complement" type="text" [(ngModel)]="newAddrComplement" placeholder="Apto 12" class="w-full h-8 text-xs" />
+                </div>
+              </div>
+              <label class="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
+                <input type="checkbox" [(ngModel)]="newAddrIsDefault" class="rounded border-border" />
+                <span>Definir como endereço padrão</span>
+              </label>
+              <button
+                hlmBtn
+                size="sm"
+                type="button"
+                class="w-full gap-1.5 justify-center"
+                [disabled]="isSavingNewAddress()"
+                (click)="onAddSavedAddress()"
+              >
+                <ng-icon name="lucideCheck" class="text-xs" />
+                <span>{{ isSavingNewAddress() ? 'Salvando...' : 'Salvar Endereço' }}</span>
+              </button>
+            </div>
+          }
+
+          @if (mySavedAddresses().length === 0) {
+            <p class="text-xs text-muted-foreground text-center py-3">
+              Nenhum endereço salvo ainda. Clique em "Novo Endereço" para adicionar.
+            </p>
+          } @else {
+            <div class="space-y-2.5">
+              @for (addr of mySavedAddresses(); track addr.id) {
+                <div class="rounded-xl border p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                  [class]="addr.isDefault ? 'border-primary/50 bg-primary/5' : 'border-border bg-background'">
+                  <div class="space-y-0.5 min-w-0">
+                    <div class="flex items-center gap-2">
+                      <span class="text-xs font-bold text-foreground">{{ addr.label }}</span>
+                      @if (addr.isDefault) {
+                        <span class="rounded-full bg-primary text-primary-foreground px-2 py-0.5 text-[10px] font-bold">
+                          Padrão
+                        </span>
+                      }
+                    </div>
+                    <p class="text-[11px] text-muted-foreground truncate">
+                      {{ formatAddress(addr) }}
+                    </p>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    @if (!addr.isDefault) {
+                      <button
+                        hlmBtn
+                        variant="outline"
+                        size="xs"
+                        type="button"
+                        (click)="onSetDefaultAddress(addr.id)"
+                      >
+                        Definir como padrão
+                      </button>
+                    }
+                    <button
+                      hlmBtn
+                      variant="ghost"
+                      size="xs"
+                      type="button"
+                      class="text-destructive hover:bg-destructive/10"
+                      (click)="onDeleteSavedAddress(addr.id)"
+                    >
+                      <ng-icon name="lucideTrash2" class="text-xs" />
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
         <!-- Restaurant Visual Identity Card (Logo & Banner Upload) -->
         @if (canManageRestaurant() && myRestaurant(); as rest) {
           <div hlmCard class="rounded-2xl border-border bg-card shadow-sm overflow-hidden">
@@ -587,6 +727,119 @@
           </div>
 
           @if (myRestaurant()) {
+            <!-- Restaurant Billing, 30-day Trial & Monthly Pix Card -->
+            @if (myRestaurantBilling(); as billing) {
+              <div hlmCard class="rounded-2xl border-border p-5 shadow-sm space-y-4" data-testid="restaurant-billing-card">
+                <div class="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-border/60">
+                  <div class="flex items-center gap-2.5">
+                    <div class="h-10 w-10 rounded-xl bg-emerald-500/15 text-emerald-600 flex items-center justify-center shrink-0">
+                      <ng-icon name="lucideSparkles" class="text-lg" />
+                    </div>
+                    <div>
+                      <h3 class="text-sm font-bold leading-tight">Plano & Assinatura FoodRush</h3>
+                      <p class="text-[11px] text-muted-foreground">
+                        @if (billing.inActiveTrial) {
+                          Período grátis ativo — 0% de comissão nos seus pedidos
+                        } @else if (billing.billingModel === 'SUBSCRIPTION') {
+                          Plano Mensal Fixo (0% de comissão por pedido)
+                        } @else {
+                          Plano por Comissão ({{ billing.commissionRate }}% por pedido)
+                        }
+                      </p>
+                    </div>
+                  </div>
+
+                  @if (billing.inActiveTrial) {
+                    <span class="inline-flex items-center gap-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 px-2.5 py-1 text-[11px] font-bold">
+                      Trial: {{ billing.trialDaysRemaining }} {{ billing.trialDaysRemaining === 1 ? 'dia restante' : 'dias restantes' }}
+                    </span>
+                  } @else if (billing.billingModel === 'SUBSCRIPTION') {
+                    <span class="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 px-2.5 py-1 text-[11px] font-bold">
+                      Mensalidade Ativa
+                    </span>
+                  } @else {
+                    <span class="inline-flex items-center gap-1 rounded-full bg-muted text-muted-foreground px-2.5 py-1 text-[11px] font-semibold">
+                      Comissão {{ billing.commissionRate }}%
+                    </span>
+                  }
+                </div>
+
+                @if (billingFeedback()) {
+                  <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                    {{ billingFeedback() }}
+                  </div>
+                }
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div class="rounded-xl border border-border bg-muted/30 p-3 space-y-0.5">
+                    <div class="text-[11px] text-muted-foreground">Modelo atual</div>
+                    <div class="font-bold text-foreground">
+                      @if (billing.billingModel === 'SUBSCRIPTION') {
+                        Mensalidade ({{ billing.monthlyFee | currency:'BRL':'symbol':'1.2-2' }}/mês)
+                      } @else {
+                        Comissão ({{ billing.commissionRate }}% por pedido)
+                      }
+                    </div>
+                  </div>
+                  <div class="rounded-xl border border-border bg-muted/30 p-3 space-y-0.5">
+                    <div class="text-[11px] text-muted-foreground">Validade / Trial</div>
+                    <div class="font-bold text-foreground">
+                      @if (billing.subscriptionExpiresAt) {
+                        Até {{ billing.subscriptionExpiresAt | date:'dd/MM/yyyy' }}
+                      } @else {
+                        Sem vencimento fixo
+                      }
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  hlmBtn
+                  size="sm"
+                  class="w-full gap-1.5 justify-center"
+                  [disabled]="isGeneratingInvoice()"
+                  (click)="onGenerateMonthlyPix()"
+                >
+                  <ng-icon name="lucideQrCode" class="text-sm" />
+                  @if (isGeneratingInvoice()) {
+                    <span>Gerando Pix da Mensalidade...</span>
+                  } @else {
+                    <span>Pagar / Renovar Mensalidade via Pix ({{ billing.monthlyFee | currency:'BRL':'symbol':'1.2-2' }})</span>
+                  }
+                </button>
+
+                @if (activePixInvoice(); as inv) {
+                  @if (inv.qrCode) {
+                    <div class="rounded-xl border border-primary/30 bg-primary/5 p-3.5 space-y-2">
+                      <div class="flex items-center justify-between text-xs font-bold text-foreground">
+                        <span>Pix Copia e Cola ({{ inv.referenceMonth }})</span>
+                        <span>{{ inv.amount | currency:'BRL':'symbol':'1.2-2' }}</span>
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <input
+                          hlmInput
+                          type="text"
+                          readonly
+                          [value]="inv.qrCode"
+                          class="w-full text-[11px] font-mono h-8"
+                        />
+                        <button
+                          hlmBtn
+                          variant="outline"
+                          size="xs"
+                          type="button"
+                          (click)="copyInvoicePix(inv.qrCode)"
+                        >
+                          <ng-icon name="lucideCopy" class="text-xs" />
+                          <span>Copiar</span>
+                        </button>
+                      </div>
+                    </div>
+                  }
+                }
+              </div>
+            }
+
             <!-- Operating Hours & Scheduled Closures Card -->
             <div hlmCard class="rounded-2xl border-border p-5 shadow-sm space-y-5">
               <div class="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-border/60">

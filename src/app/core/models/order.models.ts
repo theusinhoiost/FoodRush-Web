@@ -1,3 +1,5 @@
+export type OrderPaymentMethod = 'ONLINE' | 'CASH_ON_DELIVERY' | 'CARD_ON_DELIVERY';
+
 export type OrderStatus =
   | 'CREATED'
   | 'PAID'
@@ -24,6 +26,8 @@ export interface OrderCreateRequest {
   restaurantId: string;
   deliveryAddress?: string;
   idempotencyKey?: string;
+  paymentMethod?: OrderPaymentMethod;
+  changeFor?: number | null;
   items: OrderItemRequest[];
 }
 
@@ -69,5 +73,7 @@ export interface OrderResponse {
   cancellationReason?: string | null;
   cancelledBy?: 'CLIENT' | 'RESTAURANT' | 'ADMIN' | string | null;
   cancelledAt?: string | null;
+  paymentMethod?: OrderPaymentMethod;
+  changeFor?: number | null;
 }
 

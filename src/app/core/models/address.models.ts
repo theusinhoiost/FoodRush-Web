@@ -24,6 +24,18 @@ export interface AddressResponse {
   openStreetMapUrl?: string;
 }
 
+export interface UserAddressRequest extends AddressRequest {
+  label?: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  isDefault?: boolean;
+}
+
+export interface UserAddressResponse extends AddressResponse {
+  label: string;
+  isDefault: boolean;
+}
+
 export function getFormattedAddress(address?: AddressResponse | null): string {
   if (!address) return '';
   if (address.formattedAddress) {

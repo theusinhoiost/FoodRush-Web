@@ -4,8 +4,11 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   DeliveryFeeEstimateResponse,
+  PageResponse,
+  RestaurantBillingResponse,
   RestaurantClosure,
   RestaurantClosureRequest,
+  RestaurantInvoiceResponse,
   RestaurantPatchRequest,
   RestaurantRequest,
   RestaurantResponse,
@@ -22,6 +25,11 @@ export class RestaurantService {
 
   findAll(): Observable<RestaurantResponse[]> {
     return this.http.get<RestaurantResponse[]>(this.baseUrl);
+  }
+
+  findAllPaged(page = 0, size = 20): Observable<PageResponse<RestaurantResponse>> {
+    const params = new HttpParams().set('page', String(page)).set('size', String(size));
+    return this.http.get<PageResponse<RestaurantResponse>>(`${this.baseUrl}/paged`, { params });
   }
 
   findById(id: string): Observable<RestaurantResponse> {
@@ -98,5 +106,13 @@ export class RestaurantService {
 
   deleteClosure(id: string, closureId: string): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/${id}/closures/${closureId}`);
+  }
+
+  getBilling(id: string): Observable<RestaurantBillingResponse> {
+    return this.http.get<RestaurantBillingResponse>(`${this.baseUrl}/${id}/billing`);
+  }
+
+  generateMonthlyPixInvoice(id: string): Observable<RestaurantInvoiceResponse> {
+    return this.http.post<RestaurantInvoiceResponse>(`${this.baseUrl}/${id}/billing/pix-invoice`, {});
   }
 }

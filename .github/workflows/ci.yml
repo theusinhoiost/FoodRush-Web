@@ -1,0 +1,47 @@
+name: CI — FoodRush Web
+
+on:
+  push:
+    branches: [dev, prod]
+  pull_request:
+    branches: [dev, prod]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-unit-and-e2e:
+    name: Build, Vitest & Playwright E2E
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Angular production build (SSR)
+        run: npm run build
+
+      - name: Unit tests (Vitest)
+        run: npm test -- --watch=false
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E tests (Playwright with mocked API)
+        run: >-
+          npx playwright test
+          e2e/admin-billing-and-trial.spec.ts
+          e2e/pay-on-delivery-and-print.spec.ts
+          e2e/user-addresses.spec.ts
+          e2e/forgot-password-and-push.spec.ts
+          e2e/hybrid-address.spec.ts

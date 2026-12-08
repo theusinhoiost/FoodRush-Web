@@ -1,6 +1,6 @@
 import { Component, inject, signal, OnInit, OnDestroy, computed } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { DecimalPipe } from '@angular/common';
+import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '../../core/services/auth.service';
@@ -13,8 +13,11 @@ import {
   DayOfWeek,
   OperatingHour,
   ProblemDetail,
+  RestaurantBillingResponse,
   RestaurantClosure,
+  RestaurantInvoiceResponse,
   RestaurantResponse,
+  UserAddressResponse,
   UserPatchRequest,
   UserResponse,
   getFormattedAddress,
@@ -50,6 +53,8 @@ interface ProfileMediaModalState {
   imports: [
     FormsModule,
     ReactiveFormsModule,
+    CurrencyPipe,
+    DatePipe,
     DecimalPipe,
     RouterLink,
     HlmCardImports,
@@ -86,6 +91,10 @@ export class ProfileComponent implements OnInit, OnDestroy {
   });
 
   protected readonly myRestaurant = signal<RestaurantResponse | null>(null);
+  protected readonly myRestaurantBilling = signal<RestaurantBillingResponse | null>(null);
+  protected readonly isGeneratingInvoice = signal(false);
+  protected readonly activePixInvoice = signal<RestaurantInvoiceResponse | null>(null);
+  protected readonly billingFeedback = signal<string | null>(null);
   protected readonly allowQuickConnect = signal(false);
   protected readonly isConnectingMp = signal(false);
   protected readonly isUploadingRestaurantPhoto = signal(false);
@@ -136,6 +145,19 @@ export class ProfileComponent implements OnInit, OnDestroy {
   protected readonly rightPanelTab = signal<'USERS' | 'ADDRESSES'>('USERS');
   protected readonly users = signal<UserResponse[]>([]);
   protected readonly addresses = signal<AddressResponse[]>([]);
+  protected readonly mySavedAddresses = signal<UserAddressResponse[]>([]);
+  protected readonly showAddAddressForm = signal(false);
+  protected readonly isSavingNewAddress = signal(false);
+  protected readonly savedAddressesFeedback = signal<string | null>(null);
+  protected newAddrLabel = 'Casa';
+  protected newAddrCep = '';
+  protected newAddrStreet = '';
+  protected newAddrNumber = '';
+  protected newAddrComplement = '';
+  protected newAddrNeighborhood = '';
+  protected newAddrCity = '';
+  protected newAddrState = '';
+  protected newAddrIsDefault = false;
   protected readonly isSaving = signal(false);
   protected readonly isUploadingAvatar = signal(false);
   protected readonly saveMessage = signal<string | null>(null);
@@ -210,6 +232,10 @@ export class ProfileComponent implements OnInit, OnDestroy {
           });
         },
       });
+    }
+
+    if (this.authService.isAuthenticated()) {
+      this.loadMySavedAddresses();
     }
 
     if (this.authService.isAuthenticated() && this.isAdmin()) {
@@ -310,6 +336,81 @@ export class ProfileComponent implements OnInit, OnDestroy {
     });
   }
 
+  loadMySavedAddresses(): void {
+    this.addressService.getMyAddresses().subscribe({
+      next: (list) => this.mySavedAddresses.set(list ?? []),
+      error: () => {},
+    });
+  }
+
+  onAddSavedAddress(): void {
+    if (!this.newAddrNumber.trim()) {
+      this.savedAddressesFeedback.set('Informe o número do endereço.');
+      return;
+    }
+    this.isSavingNewAddress.set(true);
+    this.savedAddressesFeedback.set(null);
+
+    this.addressService
+      .addMyAddress({
+        label: this.newAddrLabel.trim() || 'Casa',
+        cep: this.newAddrCep.replace(/\D/g, '') || undefined,
+        street: this.newAddrStreet.trim() || undefined,
+        number: this.newAddrNumber.trim(),
+        complement: this.newAddrComplement.trim() || undefined,
+        neighborhood: this.newAddrNeighborhood.trim() || undefined,
+        city: this.newAddrCity.trim() || undefined,
+        state: this.newAddrState.trim().toUpperCase() || undefined,
+        isDefault: this.newAddrIsDefault,
+      })
+      .subscribe({
+        next: () => {
+          this.isSavingNewAddress.set(false);
+          this.showAddAddressForm.set(false);
+          this.newAddrLabel = 'Casa';
+          this.newAddrCep = '';
+          this.newAddrStreet = '';
+          this.newAddrNumber = '';
+          this.newAddrComplement = '';
+          this.newAddrNeighborhood = '';
+          this.newAddrCity = '';
+          this.newAddrState = '';
+          this.newAddrIsDefault = false;
+          this.savedAddressesFeedback.set('Novo endereço salvo com sucesso!');
+          this.loadMySavedAddresses();
+        },
+        error: (err: HttpErrorResponse) => {
+          this.isSavingNewAddress.set(false);
+          const problem = err.error as ProblemDetail | undefined;
+          this.savedAddressesFeedback.set(problem?.detail || 'Erro ao salvar novo endereço.');
+        },
+      });
+  }
+
+  onSetDefaultAddress(addressId: string): void {
+    this.addressService.setDefaultAddress(addressId).subscribe({
+      next: () => {
+        this.savedAddressesFeedback.set('Endereço padrão atualizado!');
+        this.loadMySavedAddresses();
+      },
+      error: () => {
+        this.savedAddressesFeedback.set('Erro ao definir endereço padrão.');
+      },
+    });
+  }
+
+  onDeleteSavedAddress(addressId: string): void {
+    this.addressService.deleteMyAddress(addressId).subscribe({
+      next: () => {
+        this.savedAddressesFeedback.set('Endereço removido.');
+        this.loadMySavedAddresses();
+      },
+      error: () => {
+        this.savedAddressesFeedback.set('Erro ao remover endereço.');
+      },
+    });
+  }
+
   loadMyRestaurant(): void {
     const user = this.authService.currentUser();
     if (!user?.id) return;
@@ -319,12 +420,52 @@ export class ProfileComponent implements OnInit, OnDestroy {
         if (found) {
           this.myRestaurant.set(found);
           this.loadRestaurantSchedule(found.id);
+          this.loadRestaurantBilling(found.id);
         } else if (this.isAdmin() && list.length > 0) {
           this.myRestaurant.set(list[0]);
           this.loadRestaurantSchedule(list[0].id);
+          this.loadRestaurantBilling(list[0].id);
         }
       },
     });
+  }
+
+  loadRestaurantBilling(restaurantId: string): void {
+    this.restaurantService.getBilling(restaurantId).subscribe({
+      next: (res) => {
+        this.myRestaurantBilling.set(res);
+      },
+      error: () => {},
+    });
+  }
+
+  onGenerateMonthlyPix(): void {
+    const rest = this.myRestaurant();
+    if (!rest?.id) return;
+    this.isGeneratingInvoice.set(true);
+    this.billingFeedback.set(null);
+
+    this.restaurantService.generateMonthlyPixInvoice(rest.id).subscribe({
+      next: (invoice) => {
+        this.isGeneratingInvoice.set(false);
+        this.activePixInvoice.set(invoice);
+        this.billingFeedback.set(
+          'Pix da mensalidade gerado! Assim que o pagamento for confirmado pelo Mercado Pago, seus 30 dias serão ativados automaticamente.'
+        );
+      },
+      error: (err: HttpErrorResponse) => {
+        this.isGeneratingInvoice.set(false);
+        const problem = err.error as ProblemDetail | undefined;
+        this.billingFeedback.set(problem?.detail || 'Não foi possível gerar o Pix da mensalidade.');
+      },
+    });
+  }
+
+  copyInvoicePix(qrCode: string): void {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      void navigator.clipboard.writeText(qrCode);
+      this.billingFeedback.set('Código Pix Copia e Cola copiado para a área de transferência!');
+    }
   }
 
   loadRestaurantSchedule(restaurantId: string): void {

@@ -1,8 +1,13 @@
 import { Component, inject, signal, OnInit, computed } from '@angular/core';
-import { CurrencyPipe } from '@angular/common';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../../core/services/admin.service';
-import { AdminRestaurantResponse, AdminUserResponse, AdminMetricsResponse, UserRole } from '../../../core/models';
+import {
+  AdminRestaurantResponse,
+  AdminUserResponse,
+  AdminMetricsResponse,
+  BillingModel,
+} from '../../../core/models';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -15,6 +20,7 @@ import { NgIcon } from '@ng-icons/core';
   imports: [
     FormsModule,
     CurrencyPipe,
+    DatePipe,
     HlmCardImports,
     HlmBadgeImports,
     HlmButtonImports,
@@ -29,6 +35,7 @@ export class AdminDashboardComponent implements OnInit {
   protected readonly activeTab = signal<'RESTAURANTS' | 'USERS'>('RESTAURANTS');
   protected readonly isLoading = signal(false);
   protected readonly isSavingCommission = signal<string | null>(null);
+  protected readonly isExtendingTrial = signal<string | null>(null);
   protected readonly isTogglingUser = signal<string | null>(null);
   protected readonly feedbackMessage = signal<string | null>(null);
 
@@ -40,9 +47,12 @@ export class AdminDashboardComponent implements OnInit {
   protected userSearch = '';
   protected userRoleFilter: string = 'ALL';
   protected restaurantSearch = '';
+  protected readonly restaurantBillingFilter = signal<'ALL' | 'TRIAL' | 'SUBSCRIPTION' | 'COMMISSION'>('ALL');
 
-  // Local commission edit values
+  // Local billing edit values
   protected commissionEdits: { [restaurantId: string]: number } = {};
+  protected billingModelEdits: { [restaurantId: string]: BillingModel } = {};
+  protected monthlyFeeEdits: { [restaurantId: string]: number } = {};
 
   protected readonly filteredUsers = computed(() => {
     let list = this.users();
@@ -63,6 +73,14 @@ export class AdminDashboardComponent implements OnInit {
 
   protected readonly filteredRestaurants = computed(() => {
     let list = this.restaurants();
+    const billingFilter = this.restaurantBillingFilter();
+    if (billingFilter === 'TRIAL') {
+      list = list.filter((r) => r.inActiveTrial);
+    } else if (billingFilter === 'SUBSCRIPTION') {
+      list = list.filter((r) => r.billingModel === 'SUBSCRIPTION');
+    } else if (billingFilter === 'COMMISSION') {
+      list = list.filter((r) => r.billingModel === 'COMMISSION');
+    }
     if (this.restaurantSearch.trim()) {
       const q = this.restaurantSearch.toLowerCase().trim();
       list = list.filter(
@@ -75,6 +93,8 @@ export class AdminDashboardComponent implements OnInit {
     }
     return list;
   });
+
+  protected readonly trialCount = computed(() => this.restaurants().filter((r) => r.inActiveTrial).length);
 
   ngOnInit(): void {
     this.loadData();
@@ -93,6 +113,8 @@ export class AdminDashboardComponent implements OnInit {
         this.restaurants.set(rests);
         rests.forEach((r) => {
           this.commissionEdits[r.id] = r.commissionRate;
+          this.billingModelEdits[r.id] = r.billingModel ?? 'COMMISSION';
+          this.monthlyFeeEdits[r.id] = r.monthlyFee ?? 99.9;
         });
         this.isLoading.set(false);
       },
@@ -104,6 +126,63 @@ export class AdminDashboardComponent implements OnInit {
     this.adminService.getUsers().subscribe({
       next: (u) => this.users.set(u),
       error: () => {},
+    });
+  }
+
+  saveBilling(restaurant: AdminRestaurantResponse): void {
+    const billingModel = this.billingModelEdits[restaurant.id] ?? restaurant.billingModel ?? 'COMMISSION';
+    const commissionRate = this.commissionEdits[restaurant.id] ?? restaurant.commissionRate ?? 10;
+    const monthlyFee = this.monthlyFeeEdits[restaurant.id] ?? restaurant.monthlyFee ?? 99.9;
+
+    if (commissionRate < 0 || commissionRate > 100) {
+      this.showFeedback('A taxa de comissão deve estar entre 0% e 100%');
+      return;
+    }
+    if (monthlyFee < 0) {
+      this.showFeedback('O valor da mensalidade não pode ser negativo.');
+      return;
+    }
+
+    this.isSavingCommission.set(restaurant.id);
+    this.adminService
+      .updateBilling(restaurant.id, {
+        billingModel,
+        commissionRate,
+        monthlyFee,
+      })
+      .subscribe({
+        next: (updated) => {
+          this.restaurants.update((list) => list.map((r) => (r.id === updated.id ? updated : r)));
+          this.isSavingCommission.set(null);
+          this.showFeedback(
+            updated.billingModel === 'SUBSCRIPTION'
+              ? `Plano Mensal (R$ ${updated.monthlyFee.toFixed(2)}/mês) salvo para "${updated.tradeName}".`
+              : `Plano Comissão (${updated.commissionRate}%) salvo para "${updated.tradeName}".`
+          );
+          this.adminService.getMetrics().subscribe({ next: (m) => this.metrics.set(m) });
+        },
+        error: () => {
+          this.isSavingCommission.set(null);
+          this.showFeedback('Erro ao atualizar plano de cobrança.');
+        },
+      });
+  }
+
+  extendTrial30Days(restaurant: AdminRestaurantResponse): void {
+    this.isExtendingTrial.set(restaurant.id);
+    this.adminService.extendTrial(restaurant.id, 30).subscribe({
+      next: (updated) => {
+        this.restaurants.update((list) => list.map((r) => (r.id === updated.id ? updated : r)));
+        this.isExtendingTrial.set(null);
+        this.showFeedback(
+          `+30 dias grátis concedidos para "${updated.tradeName}"! Agora restam ${updated.trialDaysRemaining} dias de trial.`
+        );
+        this.adminService.getMetrics().subscribe({ next: (m) => this.metrics.set(m) });
+      },
+      error: () => {
+        this.isExtendingTrial.set(null);
+        this.showFeedback('Erro ao estender o período grátis.');
+      },
     });
   }
 

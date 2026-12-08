@@ -7,6 +7,7 @@ import {
   OrderResponse,
   OrderStatus,
   OrderStatusUpdateRequest,
+  PageResponse,
 } from '../models';
 
 @Injectable({
@@ -28,11 +29,39 @@ export class OrderService {
     return this.http.get<OrderResponse[]>(`${this.baseUrl}/customer/${customerId}`);
   }
 
+  getOrdersByCustomerPaged(
+    customerId: string,
+    page = 0,
+    size = 20
+  ): Observable<PageResponse<OrderResponse>> {
+    const params = new HttpParams().set('page', String(page)).set('size', String(size));
+    return this.http.get<PageResponse<OrderResponse>>(
+      `${this.baseUrl}/customer/${customerId}/paged`,
+      { params }
+    );
+  }
+
   getOrdersByRestaurant(restaurantId: string, status: OrderStatus): Observable<OrderResponse[]> {
     const params = new HttpParams().set('status', status);
     return this.http.get<OrderResponse[]>(`${this.baseUrl}/restaurant/${restaurantId}`, {
       params,
     });
+  }
+
+  getOrdersByRestaurantPaged(
+    restaurantId: string,
+    status: OrderStatus,
+    page = 0,
+    size = 20
+  ): Observable<PageResponse<OrderResponse>> {
+    const params = new HttpParams()
+      .set('status', status)
+      .set('page', String(page))
+      .set('size', String(size));
+    return this.http.get<PageResponse<OrderResponse>>(
+      `${this.baseUrl}/restaurant/${restaurantId}/paged`,
+      { params }
+    );
   }
 
   updateOrderStatus(id: string, status: OrderStatus): Observable<OrderResponse> {

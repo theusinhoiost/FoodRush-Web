@@ -91,6 +91,17 @@
 
           <div class="flex flex-wrap items-center gap-2">
             @if (canAdvanceOrderStatus()) {
+              <button
+                hlmBtn
+                size="xs"
+                variant="outline"
+                type="button"
+                class="gap-1.5"
+                (click)="thermalReceiptService.printOrderReceipt(ord)"
+              >
+                <ng-icon name="lucidePrinter" class="text-xs" />
+                <span>Imprimir Comanda</span>
+              </button>
               @for (step of steps; track step.status) {
                 <button
                   hlmBtn
@@ -167,8 +178,47 @@
         </div>
       }
 
+      <!-- Pay-on-Delivery Info Banner -->
+      @if (ord.paymentMethod === 'CASH_ON_DELIVERY' || ord.paymentMethod === 'CARD_ON_DELIVERY') {
+        <div
+          hlmCard
+          class="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          data-testid="pay-on-delivery-banner"
+        >
+          <div class="flex items-center gap-3">
+            <div class="h-10 w-10 rounded-xl bg-emerald-500/15 text-emerald-600 flex items-center justify-center shrink-0">
+              <ng-icon
+                [name]="ord.paymentMethod === 'CASH_ON_DELIVERY' ? 'lucideBanknote' : 'lucideCreditCard'"
+                class="text-lg"
+              />
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-foreground">
+                @if (ord.paymentMethod === 'CASH_ON_DELIVERY') {
+                  Pagamento na Entrega — Dinheiro
+                } @else {
+                  Pagamento na Entrega — Maquininha (Débito/Crédito)
+                }
+              </h3>
+              <p class="text-xs text-muted-foreground">
+                @if (ord.paymentMethod === 'CASH_ON_DELIVERY' && ord.changeFor && ord.changeFor > ord.total) {
+                  Troco solicitado para {{ ord.changeFor | currency:'BRL':'symbol':'1.2-2' }} (levar {{ (ord.changeFor - ord.total) | currency:'BRL':'symbol':'1.2-2' }} de troco).
+                } @else if (ord.paymentMethod === 'CASH_ON_DELIVERY') {
+                  Cliente pagará em dinheiro sem necessidade de troco.
+                } @else {
+                  Entregador levará a maquininha de cartão para pagamento no ato da entrega.
+                }
+              </p>
+            </div>
+          </div>
+          <span class="text-sm font-extrabold text-emerald-700 dark:text-emerald-300 shrink-0">
+            {{ ord.total | currency:'BRL':'symbol':'1.2-2' }}
+          </span>
+        </div>
+      }
+
       <!-- Mercado Pago Checkout Transparente (Pix & Cartão) -->
-      @if (ord.status === 'CREATED') {
+      @if (ord.status === 'CREATED' && (!ord.paymentMethod || ord.paymentMethod === 'ONLINE')) {
         <div hlmCard class="rounded-2xl border-2 border-primary/40 bg-primary/5 p-6 shadow-sm space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-primary/20">
             <div>
