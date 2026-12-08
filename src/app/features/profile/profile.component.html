@@ -587,6 +587,119 @@
           </div>
 
           @if (myRestaurant()) {
+            <!-- Restaurant Billing, 30-day Trial & Monthly Pix Card -->
+            @if (myRestaurantBilling(); as billing) {
+              <div hlmCard class="rounded-2xl border-border p-5 shadow-sm space-y-4" data-testid="restaurant-billing-card">
+                <div class="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-border/60">
+                  <div class="flex items-center gap-2.5">
+                    <div class="h-10 w-10 rounded-xl bg-emerald-500/15 text-emerald-600 flex items-center justify-center shrink-0">
+                      <ng-icon name="lucideSparkles" class="text-lg" />
+                    </div>
+                    <div>
+                      <h3 class="text-sm font-bold leading-tight">Plano & Assinatura FoodRush</h3>
+                      <p class="text-[11px] text-muted-foreground">
+                        @if (billing.inActiveTrial) {
+                          Período grátis ativo — 0% de comissão nos seus pedidos
+                        } @else if (billing.billingModel === 'SUBSCRIPTION') {
+                          Plano Mensal Fixo (0% de comissão por pedido)
+                        } @else {
+                          Plano por Comissão ({{ billing.commissionRate }}% por pedido)
+                        }
+                      </p>
+                    </div>
+                  </div>
+
+                  @if (billing.inActiveTrial) {
+                    <span class="inline-flex items-center gap-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 px-2.5 py-1 text-[11px] font-bold">
+                      Trial: {{ billing.trialDaysRemaining }} {{ billing.trialDaysRemaining === 1 ? 'dia restante' : 'dias restantes' }}
+                    </span>
+                  } @else if (billing.billingModel === 'SUBSCRIPTION') {
+                    <span class="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 px-2.5 py-1 text-[11px] font-bold">
+                      Mensalidade Ativa
+                    </span>
+                  } @else {
+                    <span class="inline-flex items-center gap-1 rounded-full bg-muted text-muted-foreground px-2.5 py-1 text-[11px] font-semibold">
+                      Comissão {{ billing.commissionRate }}%
+                    </span>
+                  }
+                </div>
+
+                @if (billingFeedback()) {
+                  <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                    {{ billingFeedback() }}
+                  </div>
+                }
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div class="rounded-xl border border-border bg-muted/30 p-3 space-y-0.5">
+                    <div class="text-[11px] text-muted-foreground">Modelo atual</div>
+                    <div class="font-bold text-foreground">
+                      @if (billing.billingModel === 'SUBSCRIPTION') {
+                        Mensalidade ({{ billing.monthlyFee | currency:'BRL':'symbol':'1.2-2' }}/mês)
+                      } @else {
+                        Comissão ({{ billing.commissionRate }}% por pedido)
+                      }
+                    </div>
+                  </div>
+                  <div class="rounded-xl border border-border bg-muted/30 p-3 space-y-0.5">
+                    <div class="text-[11px] text-muted-foreground">Validade / Trial</div>
+                    <div class="font-bold text-foreground">
+                      @if (billing.subscriptionExpiresAt) {
+                        Até {{ billing.subscriptionExpiresAt | date:'dd/MM/yyyy' }}
+                      } @else {
+                        Sem vencimento fixo
+                      }
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  hlmBtn
+                  size="sm"
+                  class="w-full gap-1.5 justify-center"
+                  [disabled]="isGeneratingInvoice()"
+                  (click)="onGenerateMonthlyPix()"
+                >
+                  <ng-icon name="lucideQrCode" class="text-sm" />
+                  @if (isGeneratingInvoice()) {
+                    <span>Gerando Pix da Mensalidade...</span>
+                  } @else {
+                    <span>Pagar / Renovar Mensalidade via Pix ({{ billing.monthlyFee | currency:'BRL':'symbol':'1.2-2' }})</span>
+                  }
+                </button>
+
+                @if (activePixInvoice(); as inv) {
+                  @if (inv.qrCode) {
+                    <div class="rounded-xl border border-primary/30 bg-primary/5 p-3.5 space-y-2">
+                      <div class="flex items-center justify-between text-xs font-bold text-foreground">
+                        <span>Pix Copia e Cola ({{ inv.referenceMonth }})</span>
+                        <span>{{ inv.amount | currency:'BRL':'symbol':'1.2-2' }}</span>
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <input
+                          hlmInput
+                          type="text"
+                          readonly
+                          [value]="inv.qrCode"
+                          class="w-full text-[11px] font-mono h-8"
+                        />
+                        <button
+                          hlmBtn
+                          variant="outline"
+                          size="xs"
+                          type="button"
+                          (click)="copyInvoicePix(inv.qrCode)"
+                        >
+                          <ng-icon name="lucideCopy" class="text-xs" />
+                          <span>Copiar</span>
+                        </button>
+                      </div>
+                    </div>
+                  }
+                }
+              </div>
+            }
+
             <!-- Operating Hours & Scheduled Closures Card -->
             <div hlmCard class="rounded-2xl border-border p-5 shadow-sm space-y-5">
               <div class="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-border/60">
