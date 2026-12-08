@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Suporte a Paginação (`PageResponse<T>` / `Pageable`) (`core/models/admin.models.ts`, `core/services/admin.service.ts`, `core/services/order.service.ts`, `core/services/restaurant.service.ts`):**
+  - Adicionados métodos paginados (`getRestaurantsPaged`, `getUsersPaged`, `getOrdersByCustomerPaged`, `getOrdersByRestaurantPaged` e `findAllPaged`) e testes unitários em `pagination.service.spec.ts`.
 - **Pagamento na Entrega (Dinheiro com Troco & Maquininha) (`features/restaurants/restaurant-detail`, `features/orders/order-detail`, `features/orders/order-list`):**
   - Adicionadas opções **Dinheiro na Entrega** (com campo opcional de troco e cálculo automático do valor a levar) e **Maquininha na Entrega** no checkout do restaurante.
   - Exibição de banner dedicado de pagamento na entrega em `/orders/:id` e nos cards do KDS (`/kds`).

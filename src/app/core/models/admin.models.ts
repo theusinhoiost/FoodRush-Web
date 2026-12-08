@@ -1,5 +1,15 @@
 import { UserRole } from './user.models';
 
+export interface PageResponse<T> {
+  content: T[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  first: boolean;
+  last: boolean;
+}
+
 export interface AdminRestaurantResponse {
   id: string;
   tradeName: string;
