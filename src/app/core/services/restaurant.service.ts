@@ -26,6 +26,11 @@ export class RestaurantService {
     return this.http.get<RestaurantResponse[]>(this.baseUrl);
   }
 
+  findAllPaged(page = 0, size = 20): Observable<PageResponse<RestaurantResponse>> {
+    const params = new HttpParams().set('page', String(page)).set('size', String(size));
+    return this.http.get<PageResponse<RestaurantResponse>>(`${this.baseUrl}/paged`, { params });
+  }
+
   findById(id: string): Observable<RestaurantResponse> {
     return this.http.get<RestaurantResponse>(`${this.baseUrl}/${id}`);
   }

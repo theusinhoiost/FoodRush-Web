@@ -17,6 +17,7 @@ import {
   RestaurantClosure,
   RestaurantInvoiceResponse,
   RestaurantResponse,
+  UserAddressResponse,
   UserPatchRequest,
   UserResponse,
   getFormattedAddress,
@@ -144,6 +145,19 @@ export class ProfileComponent implements OnInit, OnDestroy {
   protected readonly rightPanelTab = signal<'USERS' | 'ADDRESSES'>('USERS');
   protected readonly users = signal<UserResponse[]>([]);
   protected readonly addresses = signal<AddressResponse[]>([]);
+  protected readonly mySavedAddresses = signal<UserAddressResponse[]>([]);
+  protected readonly showAddAddressForm = signal(false);
+  protected readonly isSavingNewAddress = signal(false);
+  protected readonly savedAddressesFeedback = signal<string | null>(null);
+  protected newAddrLabel = 'Casa';
+  protected newAddrCep = '';
+  protected newAddrStreet = '';
+  protected newAddrNumber = '';
+  protected newAddrComplement = '';
+  protected newAddrNeighborhood = '';
+  protected newAddrCity = '';
+  protected newAddrState = '';
+  protected newAddrIsDefault = false;
   protected readonly isSaving = signal(false);
   protected readonly isUploadingAvatar = signal(false);
   protected readonly saveMessage = signal<string | null>(null);
@@ -218,6 +232,10 @@ export class ProfileComponent implements OnInit, OnDestroy {
           });
         },
       });
+    }
+
+    if (this.authService.isAuthenticated()) {
+      this.loadMySavedAddresses();
     }
 
     if (this.authService.isAuthenticated() && this.isAdmin()) {
@@ -314,6 +332,81 @@ export class ProfileComponent implements OnInit, OnDestroy {
         const problem = err.error as ProblemDetail | undefined;
         this.mpFeedback.set(problem?.detail || 'Não foi possível concluir a conexão OAuth com o Mercado Pago.');
         this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+      },
+    });
+  }
+
+  loadMySavedAddresses(): void {
+    this.addressService.getMyAddresses().subscribe({
+      next: (list) => this.mySavedAddresses.set(list ?? []),
+      error: () => {},
+    });
+  }
+
+  onAddSavedAddress(): void {
+    if (!this.newAddrNumber.trim()) {
+      this.savedAddressesFeedback.set('Informe o número do endereço.');
+      return;
+    }
+    this.isSavingNewAddress.set(true);
+    this.savedAddressesFeedback.set(null);
+
+    this.addressService
+      .addMyAddress({
+        label: this.newAddrLabel.trim() || 'Casa',
+        cep: this.newAddrCep.replace(/\D/g, '') || undefined,
+        street: this.newAddrStreet.trim() || undefined,
+        number: this.newAddrNumber.trim(),
+        complement: this.newAddrComplement.trim() || undefined,
+        neighborhood: this.newAddrNeighborhood.trim() || undefined,
+        city: this.newAddrCity.trim() || undefined,
+        state: this.newAddrState.trim().toUpperCase() || undefined,
+        isDefault: this.newAddrIsDefault,
+      })
+      .subscribe({
+        next: () => {
+          this.isSavingNewAddress.set(false);
+          this.showAddAddressForm.set(false);
+          this.newAddrLabel = 'Casa';
+          this.newAddrCep = '';
+          this.newAddrStreet = '';
+          this.newAddrNumber = '';
+          this.newAddrComplement = '';
+          this.newAddrNeighborhood = '';
+          this.newAddrCity = '';
+          this.newAddrState = '';
+          this.newAddrIsDefault = false;
+          this.savedAddressesFeedback.set('Novo endereço salvo com sucesso!');
+          this.loadMySavedAddresses();
+        },
+        error: (err: HttpErrorResponse) => {
+          this.isSavingNewAddress.set(false);
+          const problem = err.error as ProblemDetail | undefined;
+          this.savedAddressesFeedback.set(problem?.detail || 'Erro ao salvar novo endereço.');
+        },
+      });
+  }
+
+  onSetDefaultAddress(addressId: string): void {
+    this.addressService.setDefaultAddress(addressId).subscribe({
+      next: () => {
+        this.savedAddressesFeedback.set('Endereço padrão atualizado!');
+        this.loadMySavedAddresses();
+      },
+      error: () => {
+        this.savedAddressesFeedback.set('Erro ao definir endereço padrão.');
+      },
+    });
+  }
+
+  onDeleteSavedAddress(addressId: string): void {
+    this.addressService.deleteMyAddress(addressId).subscribe({
+      next: () => {
+        this.savedAddressesFeedback.set('Endereço removido.');
+        this.loadMySavedAddresses();
+      },
+      error: () => {
+        this.savedAddressesFeedback.set('Erro ao remover endereço.');
       },
     });
   }

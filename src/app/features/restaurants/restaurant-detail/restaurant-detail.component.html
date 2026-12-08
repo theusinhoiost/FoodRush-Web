@@ -1029,6 +1029,28 @@
               <!-- Delivery Address Input -->
               <div class="space-y-1.5 pt-1">
                 <label hlmLabel class="text-xs">Endereço de Entrega *</label>
+                @if (savedAddresses().length > 0) {
+                  <div class="flex flex-wrap gap-1.5 pb-1" data-testid="checkout-saved-addresses">
+                    @for (addr of savedAddresses(); track addr.id) {
+                      <button
+                        type="button"
+                        (click)="selectSavedAddress(addr)"
+                        class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold border transition-colors"
+                        [class]="
+                          selectedSavedAddressId() === addr.id
+                            ? 'bg-primary text-primary-foreground border-primary'
+                            : 'bg-background text-muted-foreground border-border hover:bg-muted'
+                        "
+                      >
+                        <ng-icon name="lucideMapPin" class="text-[11px]" />
+                        <span>{{ addr.label }}</span>
+                        @if (addr.isDefault) {
+                          <span class="opacity-75">(Padrão)</span>
+                        }
+                      </button>
+                    }
+                  </div>
+                }
                 <input
                   hlmInput
                   type="text"
@@ -1095,7 +1117,58 @@
                     <span class="text-xs font-bold leading-tight">Cartão de Crédito</span>
                     <span class="text-[10px] text-muted-foreground">Até 12x no cartão</span>
                   </button>
+
+                  <button
+                    type="button"
+                    (click)="selectedPaymentMethod.set('CASH_ON_DELIVERY')"
+                    class="flex flex-col items-center justify-center p-2.5 rounded-xl border text-center transition-all cursor-pointer"
+                    [class]="
+                      selectedPaymentMethod() === 'CASH_ON_DELIVERY'
+                        ? 'border-primary bg-primary/10 text-primary ring-2 ring-primary/30 font-semibold shadow-xs'
+                        : 'border-border bg-background text-muted-foreground hover:bg-muted/40'
+                    "
+                  >
+                    <ng-icon name="lucideBanknote" class="text-lg text-emerald-600 mb-1" />
+                    <span class="text-xs font-bold leading-tight">Dinheiro na Entrega</span>
+                    <span class="text-[10px] text-muted-foreground">Com opção de troco</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    (click)="selectedPaymentMethod.set('CARD_ON_DELIVERY')"
+                    class="flex flex-col items-center justify-center p-2.5 rounded-xl border text-center transition-all cursor-pointer"
+                    [class]="
+                      selectedPaymentMethod() === 'CARD_ON_DELIVERY'
+                        ? 'border-primary bg-primary/10 text-primary ring-2 ring-primary/30 font-semibold shadow-xs'
+                        : 'border-border bg-background text-muted-foreground hover:bg-muted/40'
+                    "
+                  >
+                    <ng-icon name="lucideCreditCard" class="text-lg text-amber-600 mb-1" />
+                    <span class="text-xs font-bold leading-tight">Maquininha na Entrega</span>
+                    <span class="text-[10px] text-muted-foreground">Débito ou Crédito</span>
+                  </button>
                 </div>
+
+                @if (selectedPaymentMethod() === 'CASH_ON_DELIVERY') {
+                  <div class="space-y-1.5 pt-1 animate-fade-in">
+                    <label for="change-for" class="text-[11px] font-semibold text-foreground">
+                      Precisa de troco para quanto? (opcional)
+                    </label>
+                    <div class="flex items-center gap-2">
+                      <span class="text-xs font-bold text-muted-foreground">R$</span>
+                      <input
+                        hlmInput
+                        id="change-for"
+                        type="number"
+                        min="0"
+                        step="1"
+                        placeholder="Ex: 50,00 ou 100,00"
+                        [(ngModel)]="changeForAmount"
+                        class="w-full h-8 text-xs"
+                      />
+                    </div>
+                  </div>
+                }
 
                 @if (selectedPaymentMethod() === 'CREDIT_CARD') {
                   <div class="space-y-1.5 pt-1 animate-fade-in">

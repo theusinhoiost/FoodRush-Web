@@ -105,5 +105,16 @@ O tipo `UserRole` possui 4 valores: `'CLIENT' | 'RESTAURANT' | 'COURIER' | 'ADMI
    - Execute `npm test -- --watch=false` para validar todos os testes unitários.
    - Execute os testes E2E afetados com Playwright (`npx playwright test <arquivo>.spec.ts` para testes mockados ou `npm run e2e` quando o backend local estiver disponível) e só conclua a tarefa quando todos estiverem passando.
 
+---
+
+## 8. Documentação Obrigatória (`README.md` e `CHANGELOG.md`)
+
+**Regra inegociável**: ao finalizar qualquer nova funcionalidade, alteração de regra de negócio, nova rota ou correção relevante:
+
+1. **Atualize o `CHANGELOG.md`** na seção `[Unreleased]` descrevendo objetivamente o que foi adicionado, alterado ou corrigido.
+2. **Atualize o `README.md`** sempre que houver novas funcionalidades principais, novas rotas, novas variáveis de ambiente ou alterações relevantes de arquitetura/execução.
+3. **Branches e PRs**: crie sempre uma branch descritiva (`feat/...`, `fix/...`) a partir de `dev` e abra o Pull Request direcionado para `dev` (nunca diretamente em `prod`).
+
+
 
 

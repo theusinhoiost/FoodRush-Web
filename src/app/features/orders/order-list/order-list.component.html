@@ -186,6 +186,22 @@
                     <span class="truncate">{{ order.deliveryAddress }}</span>
                   </p>
                 }
+                @if (order.paymentMethod === 'CASH_ON_DELIVERY') {
+                  <p class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 pt-0.5 flex items-center gap-1">
+                    <ng-icon name="lucideBanknote" class="text-xs shrink-0" />
+                    <span>
+                      Dinheiro na entrega
+                      @if (order.changeFor && order.changeFor > order.total) {
+                        • Troco p/ {{ order.changeFor | currency:'BRL':'symbol':'1.2-2' }} (levar {{ (order.changeFor - order.total) | currency:'BRL':'symbol':'1.2-2' }})
+                      }
+                    </span>
+                  </p>
+                } @else if (order.paymentMethod === 'CARD_ON_DELIVERY') {
+                  <p class="text-[11px] font-semibold text-amber-700 dark:text-amber-300 pt-0.5 flex items-center gap-1">
+                    <ng-icon name="lucideCreditCard" class="text-xs shrink-0" />
+                    <span>Maquininha na entrega</span>
+                  </p>
+                }
               </div>
             </div>
 
@@ -198,7 +214,20 @@
                 </strong>
               </div>
 
-              <div class="flex items-center gap-1.5">
+              <div class="flex flex-wrap items-center gap-1.5">
+                @if (activeTab() === 'RESTAURANT') {
+                  <button
+                    hlmBtn
+                    size="xs"
+                    variant="outline"
+                    type="button"
+                    class="gap-1.5"
+                    (click)="thermalReceiptService.printOrderReceipt(order)"
+                  >
+                    <ng-icon name="lucidePrinter" class="text-xs" />
+                    <span>Imprimir Comanda</span>
+                  </button>
+                }
                 @if (activeTab() === 'RESTAURANT' && getNextStatus(order.status); as nextSt) {
                   <button
                     hlmBtn

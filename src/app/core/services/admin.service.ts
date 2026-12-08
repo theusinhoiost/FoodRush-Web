@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
@@ -19,6 +19,13 @@ export class AdminService {
 
   getRestaurants(): Observable<AdminRestaurantResponse[]> {
     return this.http.get<AdminRestaurantResponse[]>(`${this.baseUrl}/restaurants`);
+  }
+
+  getRestaurantsPaged(page = 0, size = 20): Observable<PageResponse<AdminRestaurantResponse>> {
+    const params = new HttpParams().set('page', String(page)).set('size', String(size));
+    return this.http.get<PageResponse<AdminRestaurantResponse>>(`${this.baseUrl}/restaurants/paged`, {
+      params,
+    });
   }
 
   updateCommission(restaurantId: string, commissionRate: number): Observable<AdminRestaurantResponse> {
@@ -46,6 +53,20 @@ export class AdminService {
 
   getUsers(): Observable<AdminUserResponse[]> {
     return this.http.get<AdminUserResponse[]>(`${this.baseUrl}/users`);
+  }
+
+  getUsersPaged(
+    page = 0,
+    size = 20,
+    role?: UserRole
+  ): Observable<PageResponse<AdminUserResponse>> {
+    let params = new HttpParams().set('page', String(page)).set('size', String(size));
+    if (role) {
+      params = params.set('role', role);
+    }
+    return this.http.get<PageResponse<AdminUserResponse>>(`${this.baseUrl}/users/paged`, {
+      params,
+    });
   }
 
   toggleUserStatus(userId: string): Observable<AdminUserResponse> {

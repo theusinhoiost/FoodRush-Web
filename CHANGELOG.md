@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Múltiplos Endereços Salvos & Endereço Padrão (`core/services/address.service.ts`, `features/profile`, `features/restaurants/restaurant-detail`):**
+  - Card **Meus Endereços Salvos** em `/profile` para cadastrar múltiplos endereços (com ou sem CEP), definir endereço padrão e excluir endereços.
+  - Seletor rápido de endereços salvos no checkout (`/restaurants/:id`), pré-selecionando automaticamente o endereço padrão.
+  - Adicionados testes unitários (`address.service.spec.ts`) e E2E (`e2e/user-addresses.spec.ts`) + `ROADMAP.md`.
+- **Suporte a Paginação (`PageResponse<T>` / `Pageable`) (`core/models/admin.models.ts`, `core/services/admin.service.ts`, `core/services/order.service.ts`, `core/services/restaurant.service.ts`):**
+  - Adicionados métodos paginados (`getRestaurantsPaged`, `getUsersPaged`, `getOrdersByCustomerPaged`, `getOrdersByRestaurantPaged` e `findAllPaged`) e testes unitários em `pagination.service.spec.ts`.
+- **Pagamento na Entrega (Dinheiro com Troco & Maquininha) (`features/restaurants/restaurant-detail`, `features/orders/order-detail`, `features/orders/order-list`):**
+  - Adicionadas opções **Dinheiro na Entrega** (com campo opcional de troco e cálculo automático do valor a levar) e **Maquininha na Entrega** no checkout do restaurante.
+  - Exibição de banner dedicado de pagamento na entrega em `/orders/:id` e nos cards do KDS (`/kds`).
+- **Impressão de Comanda Térmica 80mm no KDS (`core/services/thermal-receipt.service.ts`, `features/orders/order-list`, `features/orders/order-detail`):**
+  - Criado `ThermalReceiptService` gerando layout otimizado de comanda de cozinha 80mm (itens, tamanhos, complementos, endereço, totais, forma de pagamento e troco) com acionamento nativo via `window.print()`.
+  - Adicionado botão **Imprimir Comanda** nos cards do Painel KDS e nos detalhes do pedido para perfis `RESTAURANT` e `ADMIN`.
+- **Planos Híbridos (Comissão vs. Mensalidade Pix) & Gestão de Trial 30 dias (`features/admin/admin-dashboard`, `features/profile`):**
+  - Painel `/admin` com métricas de Trials e MRR estimado, filtro **Em Trial**, contador de dias restantes, seletor Comissão/Mensalidade e botão **+30 dias grátis**.
+  - Card **Plano & Assinatura FoodRush** em `/profile` exibindo dias grátis restantes e geração de Pix Copia e Cola para renovação mensal.
+- **Web Push (Service Worker) & Recuperação de Senha via OTP no WhatsApp (`public/sw.js`, `core/services/web-push.service.ts`, `features/auth/forgot-password`):**
+  - Controle de ativação/desativação de Web Push no dropdown de notificações da Navbar e fluxo `/forgot-password` em 2 etapas com código de 6 dígitos.
+- **Horários de Funcionamento, Recessos Programados e Endereço Híbrido (com ou sem CEP)**.
+
 ### Fixed
 - **Mandatory Dish Complements & Options Validation (`features/restaurants/restaurant-detail`):**
   - Added strict client-side validation for required complement groups (e.g. sauce selection in burgers), preventing items with missing mandatory choices from being added to the cart.
