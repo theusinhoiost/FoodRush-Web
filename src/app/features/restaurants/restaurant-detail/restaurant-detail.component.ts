@@ -19,6 +19,7 @@ import {
   OrderCreateRequest,
   ProblemDetail,
   RestaurantResponse,
+  UserAddressResponse,
   getFormattedAddress,
   getGoogleMapsUrl,
   getOpenStreetMapUrl,
@@ -115,6 +116,8 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
 
   // Checkout State
   protected deliveryAddress = 'Avenida Paulista, 1000 - Bela Vista, São Paulo - SP, CEP: 01310-100';
+  protected readonly savedAddresses = signal<UserAddressResponse[]>([]);
+  protected readonly selectedSavedAddressId = signal<string | null>(null);
   protected readonly selectedPaymentMethod = signal<
     'PIX' | 'CREDIT_CARD' | 'CASH_ON_DELIVERY' | 'CARD_ON_DELIVERY'
   >('PIX');
@@ -210,10 +213,30 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
       if (a.number) this.customerNumber = a.number;
     }
 
+    if (this.authService.isAuthenticated()) {
+      this.addressService.getMyAddresses().subscribe({
+        next: (list) => {
+          this.savedAddresses.set(list ?? []);
+          const def = list?.find((a) => a.isDefault) ?? list?.[0];
+          if (def) {
+            this.selectSavedAddress(def);
+          }
+        },
+        error: () => {},
+      });
+    }
+
     if (id) {
       this.loadRestaurantDetails();
       this.loadMenu();
     }
+  }
+
+  selectSavedAddress(addr: UserAddressResponse): void {
+    this.selectedSavedAddressId.set(addr.id);
+    this.deliveryAddress = getFormattedAddress(addr);
+    if (addr.cep) this.customerCep = addr.cep;
+    if (addr.number) this.customerNumber = addr.number;
   }
 
   loadRestaurantDetails(): void {

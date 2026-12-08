@@ -1029,6 +1029,28 @@
               <!-- Delivery Address Input -->
               <div class="space-y-1.5 pt-1">
                 <label hlmLabel class="text-xs">Endereço de Entrega *</label>
+                @if (savedAddresses().length > 0) {
+                  <div class="flex flex-wrap gap-1.5 pb-1" data-testid="checkout-saved-addresses">
+                    @for (addr of savedAddresses(); track addr.id) {
+                      <button
+                        type="button"
+                        (click)="selectSavedAddress(addr)"
+                        class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold border transition-colors"
+                        [class]="
+                          selectedSavedAddressId() === addr.id
+                            ? 'bg-primary text-primary-foreground border-primary'
+                            : 'bg-background text-muted-foreground border-border hover:bg-muted'
+                        "
+                      >
+                        <ng-icon name="lucideMapPin" class="text-[11px]" />
+                        <span>{{ addr.label }}</span>
+                        @if (addr.isDefault) {
+                          <span class="opacity-75">(Padrão)</span>
+                        }
+                      </button>
+                    }
+                  </div>
+                }
                 <input
                   hlmInput
                   type="text"

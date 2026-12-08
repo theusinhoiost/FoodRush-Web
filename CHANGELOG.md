@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Múltiplos Endereços Salvos & Endereço Padrão (`core/services/address.service.ts`, `features/profile`, `features/restaurants/restaurant-detail`):**
+  - Card **Meus Endereços Salvos** em `/profile` para cadastrar múltiplos endereços (com ou sem CEP), definir endereço padrão e excluir endereços.
+  - Seletor rápido de endereços salvos no checkout (`/restaurants/:id`), pré-selecionando automaticamente o endereço padrão.
+  - Adicionados testes unitários (`address.service.spec.ts`) e E2E (`e2e/user-addresses.spec.ts`) + `ROADMAP.md`.
 - **Suporte a Paginação (`PageResponse<T>` / `Pageable`) (`core/models/admin.models.ts`, `core/services/admin.service.ts`, `core/services/order.service.ts`, `core/services/restaurant.service.ts`):**
   - Adicionados métodos paginados (`getRestaurantsPaged`, `getUsersPaged`, `getOrdersByCustomerPaged`, `getOrdersByRestaurantPaged` e `findAllPaged`) e testes unitários em `pagination.service.spec.ts`.
 - **Pagamento na Entrega (Dinheiro com Troco & Maquininha) (`features/restaurants/restaurant-detail`, `features/orders/order-detail`, `features/orders/order-list`):**

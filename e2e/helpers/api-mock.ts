@@ -948,6 +948,96 @@ export async function setupApiMocks(page: Page, customState?: MockState): Promis
       return;
     }
 
+    // 20c. USER SAVED ADDRESSES: /users/me/addresses
+    const initUserAddresses = () => {
+      if (!state.userAddresses) {
+        state.userAddresses = [
+          {
+            id: 'ua-001',
+            label: 'Casa',
+            cep: '01310100',
+            street: 'Avenida Paulista',
+            number: '1000',
+            complement: 'Apto 101',
+            neighborhood: 'Bela Vista',
+            city: 'São Paulo',
+            state: 'SP',
+            latitude: -23.564886,
+            longitude: -46.651918,
+            isDefault: true,
+          },
+        ];
+      }
+      return state.userAddresses;
+    };
+
+    if (path === '/users/me/addresses' && method === 'GET') {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(initUserAddresses()),
+      });
+      return;
+    }
+
+    if (path === '/users/me/addresses' && method === 'POST') {
+      const list = initUserAddresses();
+      const body = request.postDataJSON();
+      const makeDefault = Boolean(body.isDefault) || list.length === 0;
+      if (makeDefault) {
+        list.forEach((a: any) => (a.isDefault = false));
+      }
+      const created = {
+        id: `ua-${Date.now()}`,
+        label: body.label || 'Casa',
+        cep: body.cep || null,
+        street: body.street || 'Rua das Flores',
+        number: body.number || '100',
+        complement: body.complement || null,
+        neighborhood: body.neighborhood || 'Centro',
+        city: body.city || 'São Paulo',
+        state: body.state || 'SP',
+        latitude: -23.55,
+        longitude: -46.63,
+        isDefault: makeDefault,
+      };
+      list.push(created);
+      await route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        body: JSON.stringify(created),
+      });
+      return;
+    }
+
+    const setDefAddrMatch = path.match(/^\/users\/me\/addresses\/([^/]+)\/default$/);
+    if (setDefAddrMatch && method === 'PATCH') {
+      const list = initUserAddresses();
+      let target: any = null;
+      list.forEach((a: any) => {
+        a.isDefault = a.id === setDefAddrMatch[1];
+        if (a.isDefault) target = a;
+      });
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(target || list[0]),
+      });
+      return;
+    }
+
+    const delUserAddrMatch = path.match(/^\/users\/me\/addresses\/([^/]+)$/);
+    if (delUserAddrMatch && method === 'DELETE') {
+      const list = initUserAddresses();
+      const idx = list.findIndex((a: any) => a.id === delUserAddrMatch[1]);
+      if (idx >= 0) list.splice(idx, 1);
+      if (list.length > 0 && !list.some((a: any) => a.isDefault)) {
+        list[0].isDefault = true;
+      }
+      await route.fulfill({ status: 204, body: '' });
+      return;
+    }
+
     // 21. NOTIFICATIONS: GET /notifications/stream (SSE) & Web Push + WhatsApp OTP Reset
     if (path === '/auth/forgot-password' && method === 'POST') {
       await route.fulfill({

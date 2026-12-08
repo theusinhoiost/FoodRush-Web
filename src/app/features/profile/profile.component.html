@@ -322,6 +322,146 @@
           </form>
         </div>
 
+        <!-- Multiple Saved Addresses Card -->
+        <div hlmCard class="rounded-2xl border-border bg-card shadow-sm p-6 space-y-4" data-testid="saved-addresses-card">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border/60">
+            <div>
+              <h2 class="text-base font-bold text-foreground flex items-center gap-2">
+                <ng-icon name="lucideMapPin" class="text-primary" />
+                <span>Meus Endereços Salvos</span>
+              </h2>
+              <p class="text-xs text-muted-foreground mt-0.5">
+                Cadastre vários endereços (Casa, Trabalho, etc.) e escolha o padrão para seus pedidos.
+              </p>
+            </div>
+            <button
+              hlmBtn
+              variant="outline"
+              size="xs"
+              type="button"
+              class="gap-1"
+              (click)="showAddAddressForm.set(!showAddAddressForm())"
+            >
+              <ng-icon name="lucidePlus" class="text-xs" />
+              <span>{{ showAddAddressForm() ? 'Cancelar' : 'Novo Endereço' }}</span>
+            </button>
+          </div>
+
+          @if (savedAddressesFeedback()) {
+            <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+              {{ savedAddressesFeedback() }}
+            </div>
+          }
+
+          @if (showAddAddressForm()) {
+            <div class="rounded-xl border border-border bg-muted/30 p-4 space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div class="space-y-1">
+                  <label hlmLabel for="new-addr-label" class="text-xs">Apelido</label>
+                  <input hlmInput id="new-addr-label" type="text" [(ngModel)]="newAddrLabel" placeholder="Casa, Trabalho..." class="w-full h-8 text-xs" />
+                </div>
+                <div class="space-y-1">
+                  <label hlmLabel for="new-addr-cep" class="text-xs">CEP (opcional)</label>
+                  <input hlmInput id="new-addr-cep" type="text" [(ngModel)]="newAddrCep" placeholder="01310-100" class="w-full h-8 text-xs" />
+                </div>
+                <div class="space-y-1">
+                  <label hlmLabel for="new-addr-number" class="text-xs">Número *</label>
+                  <input hlmInput id="new-addr-number" type="text" [(ngModel)]="newAddrNumber" placeholder="100" class="w-full h-8 text-xs" />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div class="space-y-1">
+                  <label hlmLabel for="new-addr-street" class="text-xs">Rua / Logradouro</label>
+                  <input hlmInput id="new-addr-street" type="text" [(ngModel)]="newAddrStreet" placeholder="Rua das Flores" class="w-full h-8 text-xs" />
+                </div>
+                <div class="space-y-1">
+                  <label hlmLabel for="new-addr-neighborhood" class="text-xs">Bairro</label>
+                  <input hlmInput id="new-addr-neighborhood" type="text" [(ngModel)]="newAddrNeighborhood" placeholder="Centro" class="w-full h-8 text-xs" />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div class="space-y-1">
+                  <label hlmLabel for="new-addr-city" class="text-xs">Cidade</label>
+                  <input hlmInput id="new-addr-city" type="text" [(ngModel)]="newAddrCity" placeholder="São Paulo" class="w-full h-8 text-xs" />
+                </div>
+                <div class="space-y-1">
+                  <label hlmLabel for="new-addr-state" class="text-xs">UF</label>
+                  <input hlmInput id="new-addr-state" type="text" maxlength="2" [(ngModel)]="newAddrState" placeholder="SP" class="w-full h-8 text-xs uppercase" />
+                </div>
+                <div class="space-y-1">
+                  <label hlmLabel for="new-addr-complement" class="text-xs">Complemento</label>
+                  <input hlmInput id="new-addr-complement" type="text" [(ngModel)]="newAddrComplement" placeholder="Apto 12" class="w-full h-8 text-xs" />
+                </div>
+              </div>
+              <label class="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
+                <input type="checkbox" [(ngModel)]="newAddrIsDefault" class="rounded border-border" />
+                <span>Definir como endereço padrão</span>
+              </label>
+              <button
+                hlmBtn
+                size="sm"
+                type="button"
+                class="w-full gap-1.5 justify-center"
+                [disabled]="isSavingNewAddress()"
+                (click)="onAddSavedAddress()"
+              >
+                <ng-icon name="lucideCheck" class="text-xs" />
+                <span>{{ isSavingNewAddress() ? 'Salvando...' : 'Salvar Endereço' }}</span>
+              </button>
+            </div>
+          }
+
+          @if (mySavedAddresses().length === 0) {
+            <p class="text-xs text-muted-foreground text-center py-3">
+              Nenhum endereço salvo ainda. Clique em "Novo Endereço" para adicionar.
+            </p>
+          } @else {
+            <div class="space-y-2.5">
+              @for (addr of mySavedAddresses(); track addr.id) {
+                <div class="rounded-xl border p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                  [class]="addr.isDefault ? 'border-primary/50 bg-primary/5' : 'border-border bg-background'">
+                  <div class="space-y-0.5 min-w-0">
+                    <div class="flex items-center gap-2">
+                      <span class="text-xs font-bold text-foreground">{{ addr.label }}</span>
+                      @if (addr.isDefault) {
+                        <span class="rounded-full bg-primary text-primary-foreground px-2 py-0.5 text-[10px] font-bold">
+                          Padrão
+                        </span>
+                      }
+                    </div>
+                    <p class="text-[11px] text-muted-foreground truncate">
+                      {{ formatAddress(addr) }}
+                    </p>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    @if (!addr.isDefault) {
+                      <button
+                        hlmBtn
+                        variant="outline"
+                        size="xs"
+                        type="button"
+                        (click)="onSetDefaultAddress(addr.id)"
+                      >
+                        Definir como padrão
+                      </button>
+                    }
+                    <button
+                      hlmBtn
+                      variant="ghost"
+                      size="xs"
+                      type="button"
+                      class="text-destructive hover:bg-destructive/10"
+                      (click)="onDeleteSavedAddress(addr.id)"
+                    >
+                      <ng-icon name="lucideTrash2" class="text-xs" />
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
         <!-- Restaurant Visual Identity Card (Logo & Banner Upload) -->
         @if (canManageRestaurant() && myRestaurant(); as rest) {
           <div hlmCard class="rounded-2xl border-border bg-card shadow-sm overflow-hidden">
