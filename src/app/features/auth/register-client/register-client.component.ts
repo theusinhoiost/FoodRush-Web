@@ -53,7 +53,7 @@ export class RegisterClientComponent {
   protected readonly useFullAddress = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly successMessage = signal<string | null>(null);
-  protected readonly selectedRole = signal<UserRole>('CLIENT');
+  protected readonly selectedRole = signal<UserRole>(this.resolveInitialRole());
 
   protected readonly roles: { value: UserRole; label: string; icon: string }[] = [
     { value: 'CLIENT', label: 'Cliente', icon: 'lucideShoppingBag' },
@@ -83,6 +83,14 @@ export class RegisterClientComponent {
     }),
     acceptTerms: [false, [Validators.requiredTrue]],
   });
+
+  private resolveInitialRole(): UserRole {
+    const raw = this.route.snapshot.queryParamMap.get('role')?.toUpperCase();
+    if (raw === 'RESTAURANT' || raw === 'COURIER' || raw === 'CLIENT') {
+      return raw;
+    }
+    return 'CLIENT';
+  }
 
   private resolveSafeReturnUrl(): string | null {
     const raw = this.route.snapshot.queryParamMap.get('returnUrl')?.trim();

@@ -57,5 +57,5 @@ Quando registrar o domínio próprio (ex.: `foodrush.com.br`), atualizar nos seg
 
 - [ ] **Link amigável (slug) para restaurantes**: ex.: `foodrush.com.br/burger-rush` em vez de UUID para facilitar divulgação na bio do Instagram.
 - [ ] **Cupons de desconto**: cupons percentuais ou fixos por restaurante (ex.: `PRIMEIRACOMPRA10`) com limite de uso e validade.
-- [ ] **Landing Page `/parceiros`**: calculadora de economia vs. apps tradicionais + destaque dos **30 dias grátis com 0% de comissão**.
+- [x] **Landing Page `/parceiros`**: calculadora de economia vs. apps tradicionais + destaque dos **30 dias grátis com 0% de comissão**. *(Concluído ✅ em `/` e `/parceiros`)*
 - [ ] **Consumo dos endpoints paginados (`/paged`) na UI**: adicionar barra de paginação nas listagens de `/admin`, `/orders` e `/restaurants` quando o volume passar de 50+ registros por lista.

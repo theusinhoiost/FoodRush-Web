@@ -3,8 +3,14 @@ import { Routes } from '@angular/router';
 export const routes: Routes = [
   {
     path: '',
-    redirectTo: 'restaurants',
     pathMatch: 'full',
+    loadComponent: () =>
+      import('./features/landing/landing.component').then((m) => m.LandingComponent),
+  },
+  {
+    path: 'parceiros',
+    loadComponent: () =>
+      import('./features/landing/landing.component').then((m) => m.LandingComponent),
   },
   {
     path: 'restaurants',
@@ -97,6 +103,6 @@ export const routes: Routes = [
   },
   {
     path: '**',
-    redirectTo: 'restaurants',
+    redirectTo: '',
   },
 ];

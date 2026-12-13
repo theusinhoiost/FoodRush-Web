@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Landing Page de Conversão & Parceiros (`/`, `/parceiros`, `features/landing`):**
+  - Criado `LandingComponent` (Spartan UI + Signals + `@ng-icons/lucide`) na rota raiz `/` e em `/parceiros` com pré-renderização SSR (`RenderMode.Prerender`).
+  - Adicionada **Calculadora Interativa de Economia** comparando apps tradicionais vs. **Plano Comissão (10%)** e **Plano Mensalidade Fixa (R$ 99,90/mês com 0% de comissão)** + destaque dos **30 dias grátis no Trial**.
+  - Adicionado suporte a `?role=RESTAURANT|CLIENT|COURIER` em `RegisterClientComponent` para onboarding direto de parceiros a partir dos CTAs da landing page.
+  - Adicionados testes unitários (`landing.component.spec.ts`) e E2E (`e2e/landing-and-partners.spec.ts`).
 - **Múltiplos Endereços Salvos & Endereço Padrão (`core/services/address.service.ts`, `features/profile`, `features/restaurants/restaurant-detail`):**
   - Card **Meus Endereços Salvos** em `/profile` para cadastrar múltiplos endereços (com ou sem CEP), definir endereço padrão e excluir endereços.
   - Seletor rápido de endereços salvos no checkout (`/restaurants/:id`), pré-selecionando automaticamente o endereço padrão.

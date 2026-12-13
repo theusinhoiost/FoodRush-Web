@@ -1,0 +1,387 @@
+<div class="space-y-16 pb-12">
+  <!-- HERO SECTION -->
+  <section class="relative overflow-hidden border-b border-border/60 bg-linear-to-br from-red-600/10 via-orange-500/5 to-background">
+    <div class="container mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-16">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+        <div class="lg:col-span-7 space-y-5">
+          <div class="inline-flex items-center gap-2 rounded-full bg-primary/10 border border-primary/25 px-3.5 py-1 text-xs font-semibold text-primary">
+            <ng-icon name="lucideZap" class="text-sm" />
+            <span>Delivery Direto • {{ trialDays }} Dias Grátis para Restaurantes</span>
+          </div>
+
+          <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground leading-tight">
+            Peça seus pratos favoritos ou venda no delivery
+            <span class="text-primary">sem taxas abusivas.</span>
+          </h1>
+
+          <p class="text-sm sm:text-base lg:text-lg text-muted-foreground max-w-2xl leading-relaxed">
+            No <strong>FoodRush</strong>, clientes encontram restaurantes próximos pelo CEP com cardápio em
+            tempo real, e restaurantes faturam mais com Split instantâneo via Mercado Pago, Painel KDS e
+            mensalidade fixa de <strong>{{ monthlyPlanCost | currency:'BRL':'symbol':'1.2-2' }}/mês</strong>
+            após {{ trialDays }} dias grátis.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <a routerLink="/restaurants" hlmBtn size="lg" class="gap-2 shadow-lg shadow-primary/20">
+              <ng-icon name="lucideUtensils" class="text-base" />
+              <span>Explorar Restaurantes</span>
+              <ng-icon name="lucideArrowRight" class="text-base" />
+            </a>
+
+            @if (canSeePartnerCta()) {
+              <a
+                [routerLink]="partnerTargetRoute()"
+                [queryParams]="partnerQueryParams()"
+                hlmBtn
+                variant="outline"
+                size="lg"
+                class="gap-2 bg-background/80"
+              >
+                <ng-icon name="lucideStore" class="text-base text-primary" />
+                <span>Seja Parceiro ({{ trialDays }} dias grátis)</span>
+              </a>
+            }
+          </div>
+
+          <div class="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-xs text-muted-foreground">
+            <span class="inline-flex items-center gap-1.5">
+              <ng-icon name="lucideCheckCircle2" class="text-sm text-emerald-600 dark:text-emerald-400" />
+              Busca geográfica por CEP e raio
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <ng-icon name="lucideCheckCircle2" class="text-sm text-emerald-600 dark:text-emerald-400" />
+              Pix, Cartão até 12x ou Pagamento na Entrega
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <ng-icon name="lucideCheckCircle2" class="text-sm text-emerald-600 dark:text-emerald-400" />
+              KDS em tempo real + Comanda 80mm
+            </span>
+          </div>
+        </div>
+
+        <!-- Right Visual Flow Summary -->
+        <div class="lg:col-span-5">
+          <div hlmCard class="border-border/80 bg-card/95 shadow-xl">
+            <div hlmCardHeader class="pb-3 border-b border-border/60">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-primary">
+                  Experiência Completa FoodRush
+                </span>
+                <span hlmBadge variant="secondary" class="text-[11px]">
+                  0% comissão no Trial
+                </span>
+              </div>
+              <h2 hlmCardTitle class="text-base mt-1">Tudo o que você precisa em um só lugar</h2>
+            </div>
+            <div hlmCardContent class="pt-4 space-y-3 text-xs">
+              <div class="flex items-start gap-3 rounded-xl border border-border/70 bg-muted/30 p-3">
+                <ng-icon name="lucideMapPin" class="text-base text-primary shrink-0 mt-0.5" />
+                <div>
+                  <p class="font-semibold text-foreground">Perto de Mim via CEP</p>
+                  <p class="text-muted-foreground">
+                    Geolocalização automática com cálculo dinâmico de frete e tempo estimado.
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex items-start gap-3 rounded-xl border border-border/70 bg-muted/30 p-3">
+                <ng-icon name="lucideCreditCard" class="text-base text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                <div>
+                  <p class="font-semibold text-foreground">Checkout Transparente &amp; na Entrega</p>
+                  <p class="text-muted-foreground">
+                    Pix QR Code automático, Cartão em até 12x, Dinheiro (com troco) ou Maquininha.
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex items-start gap-3 rounded-xl border border-border/70 bg-muted/30 p-3">
+                <ng-icon name="lucideChefHat" class="text-base text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                <div>
+                  <p class="font-semibold text-foreground">Painel KDS + Impressão 80mm</p>
+                  <p class="text-muted-foreground">
+                    Alertas SSE / Web Push ao vivo na cozinha e impressão térmica de comanda em 1 clique.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SEÇÃO CLIENTES -->
+  <section class="container mx-auto max-w-7xl px-4 sm:px-6 space-y-6">
+    <div class="text-center max-w-2xl mx-auto space-y-2">
+      <span class="text-xs font-bold uppercase tracking-wider text-primary">Para Clientes</span>
+      <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+        Do desejo à entrega sem complicação
+      </h2>
+      <p class="text-sm text-muted-foreground">
+        Compare cardápios, personalize tamanhos e complementos e acompanhe cada etapa do seu pedido.
+      </p>
+    </div>
+
+    <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <div hlmCard class="p-5 space-y-2">
+        <ng-icon name="lucideMapPin" class="text-xl text-primary" />
+        <h3 class="font-bold text-sm text-foreground">Descoberta por Raio</h3>
+        <p class="text-xs text-muted-foreground leading-relaxed">
+          Encontre restaurantes abertos perto do seu CEP com link direto no Google Maps e OpenStreetMap.
+        </p>
+      </div>
+
+      <div hlmCard class="p-5 space-y-2">
+        <ng-icon name="lucideSparkles" class="text-xl text-primary" />
+        <h3 class="font-bold text-sm text-foreground">Cardápio Personalizado</h3>
+        <p class="text-xs text-muted-foreground leading-relaxed">
+          Escolha tamanhos, adicionais obrigatórios ou opcionais com controle automático de estoque.
+        </p>
+      </div>
+
+      <div hlmCard class="p-5 space-y-2">
+        <ng-icon name="lucideBanknote" class="text-xl text-emerald-600 dark:text-emerald-400" />
+        <h3 class="font-bold text-sm text-foreground">Pague Como Preferir</h3>
+        <p class="text-xs text-muted-foreground leading-relaxed">
+          Pix Copia e Cola na hora, Cartão no checkout transparente ou Dinheiro/Maquininha na entrega.
+        </p>
+      </div>
+
+      <div hlmCard class="p-5 space-y-2">
+        <ng-icon name="lucideBellRing" class="text-xl text-amber-600 dark:text-amber-400" />
+        <h3 class="font-bold text-sm text-foreground">Status ao Vivo</h3>
+        <p class="text-xs text-muted-foreground leading-relaxed">
+          Notificações em tempo real (SSE + Web Push) do preparo na cozinha até a saída do entregador.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SEÇÃO PARCEIROS + CALCULADORA DE ECONOMIA (#parceiros) -->
+  <section id="parceiros" class="container mx-auto max-w-7xl px-4 sm:px-6 space-y-8">
+    <div class="text-center max-w-2xl mx-auto space-y-2">
+      <span class="text-xs font-bold uppercase tracking-wider text-primary">
+        Para Restaurantes Parceiros
+      </span>
+      <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+        Calcule quanto seu restaurante economiza no FoodRush
+      </h2>
+      <p class="text-sm text-muted-foreground">
+        Compare a comissão dos apps tradicionais com os planos híbridos do FoodRush — incluindo
+        <strong>{{ trialDays }} dias grátis com 0% de comissão</strong> para começar.
+      </p>
+    </div>
+
+    <div class="grid gap-6 lg:grid-cols-12 items-stretch">
+      <!-- Calculator Controls -->
+      <div hlmCard class="lg:col-span-7 p-6 space-y-6">
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="calc-revenue" class="text-sm font-semibold text-foreground">
+              Faturamento mensal no delivery
+            </label>
+            <span class="text-base font-extrabold text-primary" data-testid="calc-revenue-display">
+              {{ monthlyRevenue() | currency:'BRL':'symbol':'1.2-2' }}
+            </span>
+          </div>
+          <input
+            id="calc-revenue"
+            type="range"
+            min="1000"
+            max="100000"
+            step="500"
+            [ngModel]="monthlyRevenue()"
+            (ngModelChange)="onRevenueChange($event)"
+            aria-label="Faturamento mensal no delivery"
+            class="w-full accent-red-600 cursor-pointer"
+          />
+          <div class="flex items-center gap-2 pt-1">
+            <span class="text-xs text-muted-foreground">Ou digite o valor exato (R$):</span>
+            <input
+              hlmInput
+              type="number"
+              min="0"
+              step="500"
+              [ngModel]="monthlyRevenue()"
+              (ngModelChange)="onRevenueChange($event)"
+              aria-label="Valor mensal em reais"
+              class="w-36 h-8 text-xs"
+            />
+          </div>
+        </div>
+
+        <div class="space-y-2 border-t border-border/60 pt-5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="calc-rate" class="text-sm font-semibold text-foreground">
+              Taxa do aplicativo tradicional (%)
+            </label>
+            <span class="text-sm font-bold text-foreground">{{ traditionalRatePercent() }}%</span>
+          </div>
+          <input
+            id="calc-rate"
+            type="range"
+            min="10"
+            max="35"
+            step="1"
+            [ngModel]="traditionalRatePercent()"
+            (ngModelChange)="onTraditionalRateChange($event)"
+            aria-label="Taxa do aplicativo tradicional"
+            class="w-full accent-red-600 cursor-pointer"
+          />
+        </div>
+
+        <!-- Comparison Breakdown -->
+        <div class="grid gap-3 sm:grid-cols-3 pt-2">
+          <div class="rounded-xl border border-rose-500/30 bg-rose-500/5 p-3.5">
+            <p class="text-[11px] font-medium text-muted-foreground">App Tradicional ({{ traditionalRatePercent() }}%)</p>
+            <p class="mt-1 text-base font-extrabold text-rose-600 dark:text-rose-400">
+              {{ traditionalMonthlyFee() | currency:'BRL':'symbol':'1.2-2' }}
+            </p>
+            <p class="text-[11px] text-muted-foreground">por mês em taxas</p>
+          </div>
+
+          <div class="rounded-xl border border-border bg-muted/30 p-3.5">
+            <p class="text-[11px] font-medium text-muted-foreground">
+              FoodRush Comissão ({{ defaultCommissionPercent }}%)
+            </p>
+            <p class="mt-1 text-base font-extrabold text-foreground">
+              {{ foodrushCommissionFee() | currency:'BRL':'symbol':'1.2-2' }}
+            </p>
+            <p class="text-[11px] text-muted-foreground">sem mensalidade fixa</p>
+          </div>
+
+          <div class="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3.5">
+            <p class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+              FoodRush Mensalidade Fixa
+            </p>
+            <p class="mt-1 text-base font-extrabold text-emerald-700 dark:text-emerald-400">
+              {{ monthlyPlanCost | currency:'BRL':'symbol':'1.2-2' }}
+            </p>
+            <p class="text-[11px] text-emerald-700/80 dark:text-emerald-300/80">0% comissão por pedido</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Savings Result Card -->
+      <div class="lg:col-span-5 rounded-2xl bg-linear-to-br from-slate-900 via-slate-900 to-red-950 text-white p-6 sm:p-8 flex flex-col justify-between shadow-xl">
+        <div class="space-y-4">
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 px-3 py-1 text-xs font-semibold text-emerald-300">
+            <ng-icon name="lucideSparkles" class="text-sm" />
+            Economia Estimada no Plano Mensal
+          </span>
+
+          <div>
+            <p class="text-xs text-slate-300">Você economiza por mês:</p>
+            <p class="text-3xl sm:text-4xl font-extrabold text-emerald-400 mt-1" data-testid="monthly-savings">
+              {{ monthlySavingsVsMonthlyPlan() | currency:'BRL':'symbol':'1.2-2' }}
+            </p>
+          </div>
+
+          <div class="rounded-xl bg-white/5 border border-white/10 p-4">
+            <p class="text-xs text-slate-300">Economia acumulada em 12 meses:</p>
+            <p class="text-2xl font-extrabold text-white mt-0.5" data-testid="annual-savings">
+              {{ annualSavingsVsMonthlyPlan() | currency:'BRL':'symbol':'1.2-2' }}
+            </p>
+          </div>
+
+          <ul class="space-y-1.5 text-xs text-slate-200 pt-1">
+            <li class="flex items-center gap-2">
+              <ng-icon name="lucideCheck" class="text-emerald-400 shrink-0" />
+              <span><strong>{{ trialDays }} dias grátis</strong> com 0% de comissão ao cadastrar</span>
+            </li>
+            <li class="flex items-center gap-2">
+              <ng-icon name="lucideCheck" class="text-emerald-400 shrink-0" />
+              <span>Split automático Mercado Pago direto na sua conta</span>
+            </li>
+            <li class="flex items-center gap-2">
+              <ng-icon name="lucideCheck" class="text-emerald-400 shrink-0" />
+              <span>Painel KDS ao vivo + impressão térmica 80mm</span>
+            </li>
+          </ul>
+        </div>
+
+        @if (canSeePartnerCta()) {
+          <a
+            [routerLink]="partnerTargetRoute()"
+            [queryParams]="partnerQueryParams()"
+            hlmBtn
+            size="lg"
+            class="mt-6 w-full gap-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold"
+          >
+            <span>Começar {{ trialDays }} Dias Grátis</span>
+            <ng-icon name="lucideArrowRight" class="text-base" />
+          </a>
+        } @else {
+          <a
+            routerLink="/kds"
+            hlmBtn
+            size="lg"
+            class="mt-6 w-full gap-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold"
+          >
+            <span>Ir para Painel KDS</span>
+            <ng-icon name="lucideArrowRight" class="text-base" />
+          </a>
+        }
+      </div>
+    </div>
+
+    <!-- Planos para Restaurantes -->
+    <div class="grid gap-5 md:grid-cols-3 pt-2">
+      <div hlmCard class="p-5 space-y-3">
+        <span hlmBadge variant="secondary">Primeiros {{ trialDays }} dias</span>
+        <h3 class="text-lg font-bold text-foreground">Trial Gratuito</h3>
+        <p class="text-2xl font-extrabold text-foreground">R$ 0,00 <span class="text-xs font-normal text-muted-foreground">/ 30 dias</span></p>
+        <p class="text-xs text-muted-foreground">
+          <strong>0% de comissão</strong> nos seus pedidos durante todo o período de avaliação para testar a operação completa.
+        </p>
+      </div>
+
+      <div hlmCard class="p-5 space-y-3">
+        <span hlmBadge variant="outline">Pague só se vender</span>
+        <h3 class="text-lg font-bold text-foreground">Plano Comissão</h3>
+        <p class="text-2xl font-extrabold text-foreground">{{ defaultCommissionPercent }}% <span class="text-xs font-normal text-muted-foreground">/ pedido</span></p>
+        <p class="text-xs text-muted-foreground">
+          Sem mensalidade fixa. Ideal para lojas em início de operação ou volume variável de delivery.
+        </p>
+      </div>
+
+      <div hlmCard class="p-5 space-y-3 border-primary ring-1 ring-primary/30">
+        <span hlmBadge>Melhor Custo-Benefício</span>
+        <h3 class="text-lg font-bold text-foreground">Plano Mensalidade Fixa</h3>
+        <p class="text-2xl font-extrabold text-primary">
+          {{ monthlyPlanCost | currency:'BRL':'symbol':'1.2-2' }}
+          <span class="text-xs font-normal text-muted-foreground">/ mês via Pix</span>
+        </p>
+        <p class="text-xs text-muted-foreground">
+          <strong>0% de comissão</strong> por pedido. Todo o faturamento líquido fica com o restaurante.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA FINAL -->
+  <section class="container mx-auto max-w-7xl px-4 sm:px-6">
+    <div class="rounded-3xl border border-border bg-card p-8 sm:p-10 text-center space-y-4 shadow-sm">
+      <div class="inline-flex items-center justify-center h-11 w-11 rounded-2xl bg-primary/10 text-primary mx-auto">
+        <ng-icon name="lucideFlame" class="text-xl" />
+      </div>
+      <h2 class="text-2xl sm:text-3xl font-extrabold text-foreground">
+        Pronto para pedir ou vender no FoodRush?
+      </h2>
+      <p class="text-sm text-muted-foreground max-w-xl mx-auto">
+        Explore os restaurantes disponíveis na sua região ou cadastre sua loja em poucos minutos.
+      </p>
+      <div class="flex flex-wrap justify-center gap-3 pt-2">
+        <a routerLink="/restaurants" hlmBtn size="lg" class="gap-2">
+          <span>Ver Restaurantes Abertos</span>
+          <ng-icon name="lucideArrowRight" class="text-base" />
+        </a>
+        @if (!authService.isAuthenticated()) {
+          <a routerLink="/register/client" hlmBtn variant="outline" size="lg">
+            Criar Conta Grátis
+          </a>
+        }
+      </div>
+    </div>
+  </section>
+</div>

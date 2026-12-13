@@ -1,5 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const port = process.env['PLAYWRIGHT_PORT'] || '4200';
+const baseURL = process.env['PLAYWRIGHT_BASE_URL'] || `http://localhost:${port}`;
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -8,7 +11,7 @@ export default defineConfig({
   workers: process.env['CI'] ? 1 : undefined,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
-    baseURL: 'http://localhost:4200',
+    baseURL,
     trace: 'on',
     screenshot: 'on',
     video: 'on',
@@ -23,9 +26,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm start',
-    url: 'http://localhost:4200',
-    reuseExistingServer: !process.env['CI'],
+    command: port === '4200' ? 'npm start' : `npx ng serve --host 127.0.0.1 --port ${port}`,
+    url: baseURL,
+    reuseExistingServer: !process.env['CI'] && port === '4200',
     timeout: 120 * 1000,
   },
 });

@@ -36,6 +36,8 @@ A aplicação integra-se com a API RESTful do ecossistema FoodRush (`http://loca
 
 ## Funcionalidades Principais
 
+- **Landing Page de Conversão & Calculadora de Economia (`/`, `/parceiros`)**:
+  - Apresentação dos diferenciais para clientes e restaurantes, destaque para os **30 dias grátis com 0% de comissão**, comparativo entre **Plano Comissão (10%)** e **Plano Mensalidade Fixa (R\$ 99,90/mês)** e calculadora interativa de economia em tempo real.
 - **Catálogo e Busca de Restaurantes**:
   - Filtro por nome, CNPJ, categoria (Hambúrgueres, Pizzarias) e status (Abertos Agora).
   - Busca geográfica por proximidade (**Perto de Mim**) resolvendo CEP + número em coordenadas (`latitude`/`longitude`) e raio em quilômetros.
@@ -105,6 +107,7 @@ src/
 
 | Rota | Componente | Descrição | Acesso |
 | :--- | :--- | :--- | :--- |
+| `/`, `/parceiros` | `LandingComponent` | Landing page de conversão, planos e calculadora de economia | Público |
 | `/restaurants` | `RestaurantListComponent` | Catálogo de restaurantes e busca por proximidade | Público |
 | `/restaurants/:id` | `RestaurantDetailComponent` | Cardápio, carrinho, checkout e gestão de pratos | Público (Gestão: `RESTAURANT` / `ADMIN`) |
 | `/orders` | `OrderListComponent` | Histórico de pedidos do cliente autenticado | Autenticado |
