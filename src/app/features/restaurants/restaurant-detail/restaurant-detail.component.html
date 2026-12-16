@@ -273,6 +273,62 @@
               />
             </div>
 
+            <!-- Categoria, Regras de Pizza e Bebida +18 -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+              <div class="space-y-1">
+                <label hlmLabel class="text-xs">Categoria no Cardápio *</label>
+                <select
+                  formControlName="category"
+                  class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-xs shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                >
+                  <option value="MAIN">Lanches &amp; Pratos</option>
+                  <option value="PIZZA">Pizzas (Montável)</option>
+                  <option value="SIDE">Acompanhamentos / Porções</option>
+                  <option value="DRINK">Bebidas</option>
+                  <option value="DESSERT">Sobremesas</option>
+                  <option value="COMBO">Combos</option>
+                </select>
+              </div>
+
+              @if (newDishForm.get('category')?.value === 'PIZZA') {
+                <div class="space-y-1">
+                  <label hlmLabel class="text-xs">Regra de Preço (Meio a Meio)</label>
+                  <select
+                    formControlName="pizzaPricingRule"
+                    class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-xs shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  >
+                    <option value="HIGHEST_PRICE">Cobrar pelo Maior Sabor</option>
+                    <option value="AVERAGE_PRICE">Cobrar pela Média dos Sabores</option>
+                  </select>
+                </div>
+                <div>
+                  <button
+                    hlmBtn
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    class="w-full text-xs gap-1.5 border-primary/40 text-primary hover:bg-primary/5"
+                    (click)="applyPizzaPreset()"
+                  >
+                    <ng-icon name="lucideSparkles" class="text-xs" />
+                    <span>Modelo de Pizza (Sabores + Borda)</span>
+                  </button>
+                </div>
+              } @else if (newDishForm.get('category')?.value === 'DRINK') {
+                <div class="md:col-span-2 flex items-center gap-2 h-9 px-3 rounded-md border border-border bg-muted/20">
+                  <input
+                    id="dish-alcoholic"
+                    type="checkbox"
+                    formControlName="alcoholic"
+                    class="h-4 w-4 accent-primary"
+                  />
+                  <label for="dish-alcoholic" class="text-xs font-medium cursor-pointer">
+                    Bebida Alcoólica (+18) — exibe selo de restrição no cardápio
+                  </label>
+                </div>
+              }
+            </div>
+
             <!-- Tamanhos / Variações (Dinâmico) -->
             <div class="space-y-2.5 pt-3 border-t border-border">
               <div class="flex items-center justify-between gap-2">
@@ -566,12 +622,43 @@
       <!-- Left Column: Menu Items -->
       <div [class]="canOrder() ? 'lg:col-span-8 space-y-6' : 'w-full space-y-6'">
         <div class="flex items-center justify-between">
-          <h2 class="text-xl font-bold tracking-tight">Cardápio ({{ menuItems().length }})</h2>
+          <h2 class="text-xl font-bold tracking-tight">Cardápio ({{ filteredMenuItems().length }})</h2>
           <button hlmBtn variant="ghost" size="xs" class="gap-1.5" (click)="loadMenu()">
             <ng-icon name="lucideRefreshCw" class="text-xs" />
             <span>Atualizar Cardápio</span>
           </button>
         </div>
+
+        @if (availableCategories().length > 1) {
+          <div class="flex flex-wrap gap-2" data-testid="menu-category-tabs">
+            <button
+              type="button"
+              class="rounded-full px-3.5 py-1.5 text-xs font-semibold border transition-colors"
+              [class]="
+                selectedCategoryFilter() === 'ALL'
+                  ? 'bg-primary text-primary-foreground border-primary shadow-xs'
+                  : 'bg-card text-muted-foreground border-border hover:border-primary/40 hover:text-foreground'
+              "
+              (click)="selectedCategoryFilter.set('ALL')"
+            >
+              Todos ({{ menuItems().length }})
+            </button>
+            @for (cat of availableCategories(); track cat) {
+              <button
+                type="button"
+                class="rounded-full px-3.5 py-1.5 text-xs font-semibold border transition-colors"
+                [class]="
+                  selectedCategoryFilter() === cat
+                    ? 'bg-primary text-primary-foreground border-primary shadow-xs'
+                    : 'bg-card text-muted-foreground border-border hover:border-primary/40 hover:text-foreground'
+                "
+                (click)="selectedCategoryFilter.set(cat)"
+              >
+                {{ getCategoryLabel(cat) }}
+              </button>
+            }
+          </div>
+        }
 
         @if (canManageMenu() && lowStockAlerts().length > 0) {
           <div class="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 space-y-2.5">
@@ -624,7 +711,7 @@
           </div>
         } @else {
           <div class="space-y-4">
-            @for (item of menuItems(); track item.id) {
+            @for (item of filteredMenuItems(); track item.id) {
               <div
                 hlmCard
                 class="rounded-2xl border-border/80 p-5 hover:border-primary/30 transition-all shadow-xs"
@@ -785,7 +872,14 @@
                                   (change)="selectSize(size)"
                                 />
                                 <div>
-                                  <div [class.line-through]="isSizeOutOfStock(size)">{{ size.name }}</div>
+                                  <div [class.line-through]="isSizeOutOfStock(size)">
+                                    {{ size.name }}
+                                    @if (item.category === 'PIZZA' && (size.maxFlavors || 1) > 1) {
+                                      <span class="text-[10px] text-primary font-semibold ml-1">
+                                        · até {{ size.maxFlavors }} sabores
+                                      </span>
+                                    }
+                                  </div>
                                   @if (isSizeOutOfStock(size)) {
                                     <div class="text-[10px] font-semibold text-destructive">
                                       Esgotado
@@ -816,8 +910,17 @@
                                 {{ group.name }}
                               </span>
                               <span class="text-[11px] text-muted-foreground ml-1">
-                                ({{ getGroupTotalSelected(group) }}/{{ group.maxQuantity }})
+                                ({{ getGroupTotalSelected(group) }}/{{ getEffectiveMaxQuantity(item, group) }})
                               </span>
+                              @if (item.category === 'PIZZA' && group.groupType === 'FLAVOR') {
+                                <span hlmBadge variant="outline" class="text-[10px] border-primary/30 text-primary">
+                                  {{
+                                    item.pizzaPricingRule === 'AVERAGE_PRICE'
+                                      ? 'Média dos sabores'
+                                      : 'Cobrado pelo maior sabor'
+                                  }}
+                                </span>
+                              }
                             </div>
                             @if (group.required || (group.minQuantity && group.minQuantity > 0)) {
                               @if (isGroupFulfilled(group)) {
@@ -1025,6 +1128,44 @@
                   </div>
                 }
               </div>
+
+              <!-- Upsell de Bebidas no Carrinho -->
+              @if (availableDrinksForUpsell().length > 0) {
+                <div class="rounded-xl border border-primary/25 bg-primary/5 p-3 space-y-2" data-testid="cart-drinks-upsell">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-primary">Vai uma bebida gelada?</span>
+                    <span class="text-[10px] text-muted-foreground">1 clique</span>
+                  </div>
+                  <div class="space-y-1.5">
+                    @for (drink of availableDrinksForUpsell(); track drink.id) {
+                      <div class="flex items-center justify-between gap-2 text-xs bg-background/80 rounded-lg px-2.5 py-1.5 border border-border/60">
+                        <div class="min-w-0">
+                          <div class="font-semibold truncate">
+                            {{ drink.name }}
+                            @if (drink.alcoholic) {
+                              <span class="text-[10px] font-bold text-destructive ml-1">+18</span>
+                            }
+                          </div>
+                          <div class="text-[11px] text-primary font-bold">
+                            {{ (drink.sizes[0]?.price ?? drink.basePrice) | currency:'BRL':'symbol':'1.2-2' }}
+                          </div>
+                        </div>
+                        <button
+                          hlmBtn
+                          type="button"
+                          variant="outline"
+                          size="xs"
+                          class="shrink-0 gap-1"
+                          (click)="quickAddDrink(drink)"
+                        >
+                          <ng-icon name="lucidePlus" class="text-[10px]" />
+                          <span>Add</span>
+                        </button>
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
 
               <!-- Delivery Address Input -->
               <div class="space-y-1.5 pt-1">

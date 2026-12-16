@@ -1,6 +1,6 @@
 import { Injectable, inject, PLATFORM_ID, signal, computed } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { ComplementItemDetail, MenuItemResponse, MenuItemSizeDetail } from '../models';
+import { ComplementItemDetail, MenuCategory, MenuItemResponse, MenuItemSizeDetail } from '../models';
 
 export interface CartComplement {
   complementItemId: string;
@@ -13,6 +13,7 @@ export interface CartItem {
   cartItemId: string;
   menuItemId: string;
   menuItemName: string;
+  category?: MenuCategory;
   sizeId?: string;
   sizeName?: string;
   unitPrice: number;
@@ -71,15 +72,50 @@ export class CartService {
     const isSameRestaurant = !current.restaurantId || current.restaurantId === restaurant.id;
     const baseItems = isSameRestaurant ? [...current.items] : [];
 
-    const unitPrice = selectedSize ? Number(selectedSize.price) : Number(menuItem.basePrice);
-    const complements: CartComplement[] = selectedComplements
-      .filter((c) => c.quantity > 0)
-      .map((c) => ({
+    let unitPrice = selectedSize ? Number(selectedSize.price) : Number(menuItem.basePrice);
+    const isPizza = menuItem.category === 'PIZZA';
+    const flavorItemIds = new Set<string>();
+    if (isPizza) {
+      for (const group of menuItem.complementGroups ?? []) {
+        if (group.groupType === 'FLAVOR') {
+          for (const opt of group.items ?? []) {
+            flavorItemIds.add(opt.id);
+          }
+        }
+      }
+    }
+
+    const activeSelections = selectedComplements.filter((c) => c.quantity > 0);
+    const selectedFlavors = activeSelections.filter((c) => flavorItemIds.has(c.item.id));
+    const totalFlavorSlots = selectedFlavors.reduce((acc, f) => acc + f.quantity, 0);
+
+    if (isPizza && selectedFlavors.length > 0) {
+      const flavorPrices: number[] = [];
+      for (const f of selectedFlavors) {
+        const effective = Number(f.item.price) > 0 ? Number(f.item.price) : unitPrice;
+        for (let k = 0; k < f.quantity; k++) {
+          flavorPrices.push(effective);
+        }
+      }
+      if (menuItem.pizzaPricingRule === 'AVERAGE_PRICE') {
+        unitPrice = Number(
+          (flavorPrices.reduce((sum, p) => sum + p, 0) / flavorPrices.length).toFixed(2)
+        );
+      } else {
+        unitPrice = Math.max(...flavorPrices);
+      }
+    }
+
+    const complements: CartComplement[] = activeSelections.map((c) => {
+      const isFlavor = flavorItemIds.has(c.item.id);
+      const prefix = isFlavor && totalFlavorSlots > 1 ? `1/${totalFlavorSlots} ` : '';
+      return {
         complementItemId: c.item.id,
-        name: c.item.name,
-        price: Number(c.item.price),
+        name: `${prefix}${c.item.name}`,
+        price: isFlavor ? 0 : Number(c.item.price),
         quantity: c.quantity,
-      }));
+      };
+    });
 
     const complementsTotalPerUnit = complements.reduce(
       (sum, c) => sum + c.price * c.quantity,
@@ -91,6 +127,7 @@ export class CartService {
       cartItemId: `${menuItem.id}-${selectedSize?.id ?? 'base'}-${Date.now()}`,
       menuItemId: menuItem.id,
       menuItemName: menuItem.name,
+      category: menuItem.category ?? 'MAIN',
       sizeId: selectedSize?.id,
       sizeName: selectedSize?.name,
       unitPrice,

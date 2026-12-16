@@ -1,3 +1,7 @@
+export type MenuCategory = 'MAIN' | 'PIZZA' | 'SIDE' | 'DRINK' | 'DESSERT' | 'COMBO';
+export type PizzaPricingRule = 'HIGHEST_PRICE' | 'AVERAGE_PRICE';
+export type ComplementGroupType = 'STANDARD' | 'FLAVOR' | 'CRUST';
+
 export interface ComplementItemRequest {
   name: string;
   price: number;
@@ -9,6 +13,7 @@ export interface ComplementGroupRequest {
   required?: boolean;
   minQuantity?: number;
   maxQuantity: number;
+  groupType?: ComplementGroupType;
   items?: ComplementItemRequest[];
 }
 
@@ -18,6 +23,8 @@ export interface MenuItemSizeRequest {
   stockQuantity: number;
   initialStock?: number;
   lowStockAlertPercent?: number;
+  maxFlavors?: number;
+  slices?: number | null;
   available?: boolean;
 }
 
@@ -32,6 +39,9 @@ export interface MenuItemRequest {
   description?: string;
   basePrice: number;
   available?: boolean;
+  category?: MenuCategory;
+  pizzaPricingRule?: PizzaPricingRule;
+  alcoholic?: boolean;
   sizes?: MenuItemSizeRequest[];
   complementGroups?: ComplementGroupRequest[];
 }
@@ -49,6 +59,7 @@ export interface ComplementGroupDetail {
   required: boolean;
   minQuantity: number;
   maxQuantity: number;
+  groupType?: ComplementGroupType;
   items: ComplementItemDetail[];
 }
 
@@ -61,6 +72,8 @@ export interface MenuItemSizeDetail {
   lowStockAlertPercent?: number;
   stockPercent?: number;
   lowStock?: boolean;
+  maxFlavors?: number;
+  slices?: number | null;
   available: boolean;
 }
 
@@ -71,6 +84,9 @@ export interface MenuItemResponse {
   description?: string;
   basePrice: number;
   available: boolean;
+  category?: MenuCategory;
+  pizzaPricingRule?: PizzaPricingRule;
+  alcoholic?: boolean;
   sizes: MenuItemSizeDetail[];
   complementGroups: ComplementGroupDetail[];
   imageUrl?: string | null;
