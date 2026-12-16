@@ -15,7 +15,7 @@ test.describe('Endereço Híbrido (CEP ou Endereço por Extenso)', () => {
     await page.locator('#email').fill(`ana.endereco.${Date.now()}@foodrush.com`);
     await page.locator('#phone').fill(generateUniquePhone());
     await page.locator('#cpf').fill(generateValidCpf());
-    await page.locator('#password').fill('123456');
+    await page.locator('#password').fill('FoodRush@2026');
 
     // Alternar para modo de endereço por extenso (sem CEP)
     await page.getByRole('button', { name: /Não sei meu CEP \/ Endereço completo/i }).click();

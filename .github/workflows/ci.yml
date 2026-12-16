@@ -45,3 +45,4 @@ jobs:
           e2e/user-addresses.spec.ts
           e2e/forgot-password-and-push.spec.ts
           e2e/hybrid-address.spec.ts
+          e2e/strong-password.spec.ts

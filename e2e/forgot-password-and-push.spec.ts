@@ -21,8 +21,8 @@ test.describe('Recuperação de Senha via WhatsApp OTP & Web Push na Navbar', ()
     // Etapa 2: Validar código inválido (retorna ProblemDetail 422)
     await expect(page.locator('#otp-code')).toBeVisible();
     await page.fill('#otp-code', '000000');
-    await page.fill('#new-password', 'novaSenha123');
-    await page.fill('#confirm-password', 'novaSenha123');
+    await page.fill('#new-password', 'NovaSenha@2026');
+    await page.fill('#confirm-password', 'NovaSenha@2026');
     await page.getByRole('button', { name: 'Redefinir Senha' }).click();
 
     await expect(page.getByText(/Código inválido/i)).toBeVisible();
@@ -42,7 +42,7 @@ test.describe('Recuperação de Senha via WhatsApp OTP & Web Push na Navbar', ()
 
     await page.goto('/login');
     await page.fill('#email', 'cliente@foodrush.com');
-    await page.fill('#password', '123456');
+    await page.fill('#password', 'FoodRush@2026');
     await page.getByRole('button', { name: 'Entrar na Plataforma' }).click();
     await expect(page).toHaveURL(/\/restaurants/);
 
