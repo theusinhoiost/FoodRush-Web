@@ -11,12 +11,15 @@ import { CartService } from '../../../core/services/cart.service';
 import { AuthService } from '../../../core/services/auth.service';
 import {
   ComplementGroupDetail,
+  ComplementGroupType,
   ComplementItemDetail,
   DeliveryFeeEstimateResponse,
+  MenuCategory,
   MenuItemRequest,
   MenuItemResponse,
   MenuItemSizeDetail,
   OrderCreateRequest,
+  PizzaPricingRule,
   ProblemDetail,
   RestaurantResponse,
   UserAddressResponse,
@@ -95,8 +98,64 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
   protected readonly restaurantId = signal<string>('');
   protected readonly restaurant = signal<RestaurantResponse | null>(null);
   protected readonly menuItems = signal<MenuItemResponse[]>([]);
+  protected readonly selectedCategoryFilter = signal<'ALL' | MenuCategory>('ALL');
   protected readonly isLoadingRestaurant = signal(false);
   protected readonly deliveryEstimate = signal<DeliveryFeeEstimateResponse | null>(null);
+
+  protected readonly menuCategoryOrder: MenuCategory[] = [
+    'PIZZA',
+    'MAIN',
+    'COMBO',
+    'SIDE',
+    'DRINK',
+    'DESSERT',
+  ];
+
+  protected readonly availableCategories = computed(() => {
+    const present = new Set<MenuCategory>();
+    for (const item of this.menuItems()) {
+      present.add(item.category ?? 'MAIN');
+    }
+    return this.menuCategoryOrder.filter((cat) => present.has(cat));
+  });
+
+  protected readonly filteredMenuItems = computed(() => {
+    const filter = this.selectedCategoryFilter();
+    const items = this.menuItems();
+    if (filter === 'ALL') return items;
+    return items.filter((item) => (item.category ?? 'MAIN') === filter);
+  });
+
+  protected readonly availableDrinksForUpsell = computed(() => {
+    const cartItems = this.cartService.items();
+    if (cartItems.length === 0) return [];
+    const hasDrinkInCart = cartItems.some((ci) => ci.category === 'DRINK');
+    if (hasDrinkInCart) return [];
+    return this.menuItems()
+      .filter((item) => item.category === 'DRINK' && item.available && !this.isItemOutOfStock(item))
+      .slice(0, 3);
+  });
+
+  getCategoryLabel(category: MenuCategory | 'ALL' | undefined): string {
+    switch (category) {
+      case 'ALL':
+        return 'Todos';
+      case 'PIZZA':
+        return 'Pizzas';
+      case 'MAIN':
+        return 'Lanches & Pratos';
+      case 'SIDE':
+        return 'Acompanhamentos';
+      case 'DRINK':
+        return 'Bebidas';
+      case 'DESSERT':
+        return 'Sobremesas';
+      case 'COMBO':
+        return 'Combos';
+      default:
+        return 'Pratos';
+    }
+  }
 
   protected readonly formatAddress = getFormattedAddress;
   protected readonly googleMapsUrl = getGoogleMapsUrl;
@@ -152,8 +211,15 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
   );
 
   protected readonly dishSizes = signal<
-    Array<{ name: string; price: number; stockQuantity: number; lowStockAlertPercent: number }>
-  >([{ name: 'Tradicional', price: 29.9, stockQuantity: 30, lowStockAlertPercent: 20 }]);
+    Array<{
+      name: string;
+      price: number;
+      stockQuantity: number;
+      lowStockAlertPercent: number;
+      maxFlavors: number;
+      slices: number | null;
+    }>
+  >([{ name: 'Tradicional', price: 29.9, stockQuantity: 30, lowStockAlertPercent: 20, maxFlavors: 1, slices: null }]);
 
   protected readonly lowStockAlerts = computed(() => {
     const alerts: Array<{
@@ -191,6 +257,7 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
       required: boolean;
       minQuantity: number;
       maxQuantity: number;
+      groupType: ComplementGroupType;
       items: Array<{ name: string; price: number }>;
     }>
   >([]);
@@ -199,6 +266,9 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
     name: ['', [Validators.required, Validators.maxLength(100)]],
     description: [''],
     basePrice: [29.9, [Validators.required, Validators.min(0)]],
+    category: ['MAIN' as MenuCategory, [Validators.required]],
+    pizzaPricingRule: ['HIGHEST_PRICE' as PizzaPricingRule],
+    alcoholic: [false],
   });
 
   ngOnInit(): void {
@@ -322,8 +392,49 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
     }
   }
 
+  canQuickAddDrink(item: MenuItemResponse): boolean {
+    return (
+      item.category === 'DRINK' &&
+      (!item.complementGroups || item.complementGroups.length === 0) &&
+      (!item.sizes || item.sizes.length <= 1) &&
+      item.available &&
+      !this.isItemOutOfStock(item)
+    );
+  }
+
+  quickAddDrink(item: MenuItemResponse): void {
+    const rest = this.restaurant();
+    if (!rest || !item.available || this.isItemOutOfStock(item)) return;
+    const firstAvailableSize = item.sizes?.find((s) => s.available && s.stockQuantity > 0);
+    const fee = this.deliveryEstimate()
+      ? Number(this.deliveryEstimate()!.totalDeliveryFee)
+      : Number(rest.baseDeliveryFee);
+
+    this.cartService.addItem(
+      { id: rest.id, tradeName: rest.tradeName, baseDeliveryFee: fee },
+      item,
+      1,
+      firstAvailableSize,
+      []
+    );
+  }
+
+  getEffectiveMaxQuantity(item: MenuItemResponse, group: ComplementGroupDetail): number {
+    if (item.category === 'PIZZA' && group.groupType === 'FLAVOR') {
+      const sizeMax = this.selectedSize()?.maxFlavors;
+      if (sizeMax && sizeMax > 0) {
+        return sizeMax;
+      }
+    }
+    return group.maxQuantity;
+  }
+
   selectItemForCustomization(item: MenuItemResponse): void {
     if (!item.available || this.isItemOutOfStock(item)) {
+      return;
+    }
+    if (this.canQuickAddDrink(item)) {
+      this.quickAddDrink(item);
       return;
     }
     if (this.activeCustomizingItem()?.id === item.id) {
@@ -378,8 +489,9 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
       if (total < min) {
         return `Escolha pelo menos ${min} opção(ões) em "${group.name}".`;
       }
-      if (group.maxQuantity != null && group.maxQuantity > 0 && total > group.maxQuantity) {
-        return `Você só pode escolher até ${group.maxQuantity} opção(ões) em "${group.name}".`;
+      const effectiveMax = this.getEffectiveMaxQuantity(item, group);
+      if (effectiveMax > 0 && total > effectiveMax) {
+        return `Você só pode escolher até ${effectiveMax} opção(ões) em "${group.name}".`;
       }
     }
     return null;
@@ -392,7 +504,9 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
 
     if (delta > 0) {
       const groupTotal = this.getGroupTotalSelected(group);
-      if (group.maxQuantity != null && group.maxQuantity > 0 && groupTotal >= group.maxQuantity) {
+      const activeItem = this.activeCustomizingItem();
+      const effectiveMax = activeItem ? this.getEffectiveMaxQuantity(activeItem, group) : group.maxQuantity;
+      if (effectiveMax != null && effectiveMax > 0 && groupTotal >= effectiveMax) {
         return;
       }
     }
@@ -439,6 +553,9 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
       name: item.name,
       description: item.description ?? '',
       basePrice: item.basePrice,
+      category: item.category ?? 'MAIN',
+      pizzaPricingRule: item.pizzaPricingRule ?? 'HIGHEST_PRICE',
+      alcoholic: Boolean(item.alcoholic),
     });
     this.dishSizes.set(
       item.sizes && item.sizes.length > 0
@@ -447,6 +564,8 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
             price: Number(s.price),
             stockQuantity: Number(s.stockQuantity ?? 30),
             lowStockAlertPercent: Number(s.lowStockAlertPercent ?? 20),
+            maxFlavors: Number(s.maxFlavors ?? 1),
+            slices: s.slices ?? null,
           }))
         : []
     );
@@ -457,6 +576,7 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
             required: Boolean(g.required),
             minQuantity: Number(g.minQuantity ?? 0),
             maxQuantity: Number(g.maxQuantity ?? 1),
+            groupType: g.groupType ?? 'STANDARD',
             items: (g.items ?? []).map((i) => ({ name: i.name, price: Number(i.price ?? 0) })),
           }))
         : []
@@ -464,11 +584,59 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
     this.showNewItemModal.set(true);
   }
 
+  applyPizzaPreset(): void {
+    this.newDishForm.patchValue({
+      category: 'PIZZA',
+      pizzaPricingRule: 'HIGHEST_PRICE',
+      basePrice: 54.9,
+    });
+    this.dishSizes.set([
+      { name: 'Média (6 fatias)', price: 44.9, stockQuantity: 25, lowStockAlertPercent: 20, maxFlavors: 2, slices: 6 },
+      { name: 'Grande (8 fatias)', price: 54.9, stockQuantity: 30, lowStockAlertPercent: 20, maxFlavors: 2, slices: 8 },
+      { name: 'Família (12 fatias)', price: 72.9, stockQuantity: 20, lowStockAlertPercent: 20, maxFlavors: 3, slices: 12 },
+    ]);
+    this.dishComplementGroups.set([
+      {
+        name: 'Sabores da Pizza',
+        required: true,
+        minQuantity: 1,
+        maxQuantity: 3,
+        groupType: 'FLAVOR',
+        items: [
+          { name: 'Calabresa Artesanal', price: 54.9 },
+          { name: 'Margherita Clássica', price: 54.9 },
+          { name: 'Portuguesa Tradicional', price: 59.9 },
+          { name: 'Quatro Queijos Especial', price: 64.9 },
+        ],
+      },
+      {
+        name: 'Borda Recheada',
+        required: false,
+        minQuantity: 0,
+        maxQuantity: 1,
+        groupType: 'CRUST',
+        items: [
+          { name: 'Borda Tradicional', price: 0 },
+          { name: 'Borda de Catupiry', price: 12 },
+          { name: 'Borda de Cheddar', price: 12 },
+        ],
+      },
+    ]);
+  }
+
   addDishSize(): void {
     const base = Number(this.newDishForm.get('basePrice')?.value ?? 29.9);
+    const isPizza = this.newDishForm.get('category')?.value === 'PIZZA';
     this.dishSizes.update((list) => [
       ...list,
-      { name: '', price: base, stockQuantity: 30, lowStockAlertPercent: 20 },
+      {
+        name: '',
+        price: base,
+        stockQuantity: 30,
+        lowStockAlertPercent: 20,
+        maxFlavors: isPizza ? 2 : 1,
+        slices: isPizza ? 8 : null,
+      },
     ]);
   }
 
@@ -478,11 +646,16 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
 
   updateDishSize(
     index: number,
-    field: 'name' | 'price' | 'stockQuantity' | 'lowStockAlertPercent',
-    value: string | number
+    field: 'name' | 'price' | 'stockQuantity' | 'lowStockAlertPercent' | 'maxFlavors' | 'slices',
+    value: string | number | null
   ): void {
     this.dishSizes.update((list) =>
-      list.map((s, i) => (i === index ? { ...s, [field]: field === 'name' ? String(value) : Number(value) } : s))
+      list.map((s, i) => {
+        if (i !== index) return s;
+        if (field === 'name') return { ...s, name: String(value ?? '') };
+        if (field === 'slices') return { ...s, slices: value === '' || value === null ? null : Number(value) };
+        return { ...s, [field]: Number(value) };
+      })
     );
   }
 
@@ -546,6 +719,7 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
         required: false,
         minQuantity: 0,
         maxQuantity: 3,
+        groupType: 'STANDARD',
         items: [{ name: '', price: 0 }],
       },
     ]);
@@ -557,7 +731,7 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
 
   updateComplementGroup(
     groupIndex: number,
-    patch: Partial<{ name: string; required: boolean; minQuantity: number; maxQuantity: number }>
+    patch: Partial<{ name: string; required: boolean; minQuantity: number; maxQuantity: number; groupType: ComplementGroupType }>
   ): void {
     this.dishComplementGroups.update((list) =>
       list.map((g, i) => {
@@ -664,8 +838,15 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
     this.showNewItemModal.set(false);
     this.editingItemId.set(null);
     this.clearDishImageSelection();
-    this.newDishForm.reset({ basePrice: 29.9 });
-    this.dishSizes.set([{ name: 'Tradicional', price: 29.9, stockQuantity: 30, lowStockAlertPercent: 20 }]);
+    this.newDishForm.reset({
+      basePrice: 29.9,
+      category: 'MAIN',
+      pizzaPricingRule: 'HIGHEST_PRICE',
+      alcoholic: false,
+    });
+    this.dishSizes.set([
+      { name: 'Tradicional', price: 29.9, stockQuantity: 30, lowStockAlertPercent: 20, maxFlavors: 1, slices: null },
+    ]);
     this.dishComplementGroups.set([]);
   }
 
@@ -929,6 +1110,8 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
         stockQuantity: Number(s.stockQuantity ?? 20),
         initialStock: Math.max(Number(s.stockQuantity ?? 20), 1),
         lowStockAlertPercent: Math.min(100, Math.max(1, Number(s.lowStockAlertPercent ?? 20))),
+        maxFlavors: Math.min(4, Math.max(1, Number(s.maxFlavors ?? 1))),
+        slices: s.slices != null && Number(s.slices) > 0 ? Number(s.slices) : null,
         available: true,
       }));
 
@@ -939,6 +1122,7 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
         required: Boolean(g.required),
         minQuantity: Number(g.minQuantity ?? 0),
         maxQuantity: Math.max(1, Number(g.maxQuantity ?? 1)),
+        groupType: g.groupType ?? 'STANDARD',
         items: g.items
           .filter((opt) => opt.name.trim().length > 0)
           .map((opt) => ({
@@ -954,6 +1138,9 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
       description: val.description || undefined,
       basePrice: Number(val.basePrice),
       available: true,
+      category: (val.category as MenuCategory) ?? 'MAIN',
+      pizzaPricingRule: (val.pizzaPricingRule as PizzaPricingRule) ?? 'HIGHEST_PRICE',
+      alcoholic: Boolean(val.alcoholic) && val.category === 'DRINK',
       sizes,
       complementGroups,
     };
