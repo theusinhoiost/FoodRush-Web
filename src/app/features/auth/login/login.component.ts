@@ -49,7 +49,7 @@ export class LoginComponent {
   });
 
   fillDemoAccount(email: string): void {
-    this.loginForm.patchValue({ email, password: '123456' });
+    this.loginForm.patchValue({ email, password: 'FoodRush@2026' });
     this.onSubmit();
   }
 

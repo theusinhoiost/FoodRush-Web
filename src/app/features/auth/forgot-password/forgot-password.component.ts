@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
+import { getPasswordChecks, strongPasswordValidator } from '../../../core/validators/password.validator';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmInputImports } from '@spartan-ng/helm/input';
@@ -123,12 +124,20 @@ import { NgIcon } from '@ng-icons/core';
                     id="new-password"
                     type="password"
                     formControlName="newPassword"
-                    placeholder="Mínimo 6 caracteres"
+                    placeholder="Ex: NovaSenha@2026"
                     class="w-full"
                   />
-                  @if (resetForm.get('newPassword')?.touched && resetForm.get('newPassword')?.invalid) {
-                    <span class="text-xs text-destructive">A nova senha deve ter pelo menos 6 caracteres.</span>
-                  }
+                  <div class="text-[11px] space-y-0.5 pt-1" data-testid="reset-password-checklist">
+                    <div [class]="passwordChecks().minLength ? 'text-emerald-600 font-semibold' : 'text-muted-foreground'">
+                      {{ passwordChecks().minLength ? '✓' : '•' }} Mínimo de 8 caracteres
+                    </div>
+                    <div [class]="passwordChecks().hasUppercase ? 'text-emerald-600 font-semibold' : 'text-muted-foreground'">
+                      {{ passwordChecks().hasUppercase ? '✓' : '•' }} Pelo menos 1 letra maiúscula
+                    </div>
+                    <div [class]="passwordChecks().hasSpecialChar ? 'text-emerald-600 font-semibold' : 'text-muted-foreground'">
+                      {{ passwordChecks().hasSpecialChar ? '✓' : '•' }} Pelo menos 1 caractere especial (!&#64;#$%...)
+                    </div>
+                  </div>
                 </div>
 
                 <div class="space-y-1.5">
@@ -217,9 +226,12 @@ export class ForgotPasswordComponent {
 
   protected readonly resetForm = this.fb.nonNullable.group({
     code: ['', [Validators.required, Validators.pattern(/^\d{6}$/)]],
-    newPassword: ['', [Validators.required, Validators.minLength(6)]],
-    confirmPassword: ['', [Validators.required, Validators.minLength(6)]],
+    newPassword: ['', [Validators.required, strongPasswordValidator]],
+    confirmPassword: ['', [Validators.required]],
   });
+
+  protected readonly passwordChecks = () =>
+    getPasswordChecks(this.resetForm.get('newPassword')?.value);
 
   onRequestCode(): void {
     if (this.requestForm.invalid) return;
