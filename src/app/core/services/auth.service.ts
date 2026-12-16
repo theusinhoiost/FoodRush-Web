@@ -169,6 +169,14 @@ export class AuthService {
   }
 
   logout(): void {
+    const refreshToken = this._refreshToken();
+    if (refreshToken) {
+      this.http
+        .post<void>(`${this.baseUrl}/logout`, { refreshToken })
+        .pipe(catchError(() => of(void 0)))
+        .subscribe();
+    }
+
     this._accessToken.set(null);
     this._refreshToken.set(null);
     this._currentUser.set(null);
