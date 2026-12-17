@@ -572,6 +572,17 @@
               <span class="text-muted-foreground">Taxa de Entrega</span>
               <span>{{ ord.deliveryFee | currency:'BRL':'symbol':'1.2-2' }}</span>
             </div>
+            @if (ord.discountAmount && ord.discountAmount > 0) {
+              <div class="flex justify-between text-emerald-600 dark:text-emerald-400 font-semibold">
+                <span>
+                  Desconto
+                  @if (ord.couponCode) {
+                    <span class="font-mono text-[10px] ml-1 px-1.5 py-0.5 rounded bg-emerald-500/15">{{ ord.couponCode }}</span>
+                  }
+                </span>
+                <span>-{{ ord.discountAmount | currency:'BRL':'symbol':'1.2-2' }}</span>
+              </div>
+            }
             <div class="flex justify-between text-base font-extrabold pt-2 border-t border-border">
               <span>Total do Pedido</span>
               <span class="text-primary">{{ ord.total | currency:'BRL':'symbol':'1.2-2' }}</span>

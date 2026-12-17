@@ -61,6 +61,8 @@ import {
   lucideCalendar,
   lucideBanknote,
   lucidePrinter,
+  lucidePercent,
+  lucideTag,
 } from '@ng-icons/lucide';
 
 export const appConfig: ApplicationConfig = {
@@ -125,6 +127,8 @@ export const appConfig: ApplicationConfig = {
       lucideCalendar,
       lucideBanknote,
       lucidePrinter,
+      lucidePercent,
+      lucideTag,
     }),
   ],
 };
