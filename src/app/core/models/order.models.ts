@@ -28,6 +28,7 @@ export interface OrderCreateRequest {
   idempotencyKey?: string;
   paymentMethod?: OrderPaymentMethod;
   changeFor?: number | null;
+  couponCode?: string | null;
   items: OrderItemRequest[];
 }
 
@@ -75,5 +76,7 @@ export interface OrderResponse {
   cancelledAt?: string | null;
   paymentMethod?: OrderPaymentMethod;
   changeFor?: number | null;
+  couponCode?: string | null;
+  discountAmount?: number;
 }
 
