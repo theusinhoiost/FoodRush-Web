@@ -10,25 +10,31 @@
     </a>
 
     @if (canManageMenu()) {
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2.5">
         <button
           hlmBtn
-          variant="outline"
           size="sm"
-          class="gap-1.5"
+          [class]="
+            showCouponsManager()
+              ? 'gap-1.5 bg-muted text-foreground hover:bg-muted/80 shadow-xs font-semibold'
+              : 'gap-1.5 bg-amber-500 text-white hover:bg-amber-600 shadow-md font-semibold'
+          "
           (click)="toggleCouponsManager()"
         >
-          <ng-icon [name]="showCouponsManager() ? 'lucideX' : 'lucidePercent'" class="text-xs" />
-          <span>{{ showCouponsManager() ? 'Fechar Cupons' : 'Cupons' }}</span>
+          <ng-icon [name]="showCouponsManager() ? 'lucideX' : 'lucidePercent'" class="text-sm" />
+          <span>{{ showCouponsManager() ? 'Fechar Cupons' : 'Gerenciar Cupons' }}</span>
         </button>
         <button
           hlmBtn
-          variant="outline"
           size="sm"
-          class="gap-1.5"
+          [class]="
+            showNewItemModal()
+              ? 'gap-1.5 bg-muted text-foreground hover:bg-muted/80 shadow-xs font-semibold'
+              : 'gap-1.5 shadow-md font-semibold'
+          "
           (click)="showNewItemModal() ? cancelDishForm() : showNewItemModal.set(true)"
         >
-          <ng-icon [name]="showNewItemModal() ? 'lucideX' : 'lucidePlus'" class="text-xs" />
+          <ng-icon [name]="showNewItemModal() ? 'lucideX' : 'lucidePlus'" class="text-sm" />
           <span>{{ showNewItemModal() ? 'Fechar Cadastro de Prato' : 'Adicionar Prato ao Cardápio' }}</span>
         </button>
       </div>
@@ -1514,8 +1520,7 @@
                       hlmBtn
                       type="button"
                       size="sm"
-                      variant="outline"
-                      class="h-8 px-3 text-xs shrink-0"
+                      class="h-8 px-3 text-xs shrink-0 font-semibold shadow-xs"
                       [disabled]="isValidatingCoupon() || !couponCodeInput().trim()"
                       (click)="applyCoupon()"
                     >

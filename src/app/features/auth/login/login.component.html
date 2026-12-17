@@ -54,14 +54,25 @@
                 Esqueci minha senha
               </a>
             </div>
-            <input
-              hlmInput
-              id="password"
-              type="password"
-              formControlName="password"
-              placeholder="••••••"
-              class="w-full"
-            />
+            <div class="relative">
+              <input
+                hlmInput
+                id="password"
+                [type]="showPassword() ? 'text' : 'password'"
+                formControlName="password"
+                placeholder="••••••"
+                class="w-full pr-10"
+              />
+              <button
+                type="button"
+                (click)="showPassword.set(!showPassword())"
+                [attr.aria-label]="showPassword() ? 'Ocultar senha' : 'Mostrar senha'"
+                [title]="showPassword() ? 'Ocultar senha' : 'Mostrar senha'"
+                class="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <ng-icon [name]="showPassword() ? 'lucideEyeOff' : 'lucideEye'" class="size-4" />
+              </button>
+            </div>
             @if (
               loginForm.get('password')?.touched &&
               loginForm.get('password')?.hasError('required')
