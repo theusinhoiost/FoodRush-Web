@@ -98,9 +98,20 @@
               id="password"
               type="password"
               formControlName="password"
-              placeholder="Mínimo 6 dígitos"
+              placeholder="Ex: MinhaSenha@2026"
               class="w-full"
             />
+            <div class="text-[11px] space-y-0.5 pt-1" data-testid="password-checklist">
+              <div [class]="passwordChecks().minLength ? 'text-emerald-600 font-semibold' : 'text-muted-foreground'">
+                {{ passwordChecks().minLength ? '✓' : '•' }} Mínimo de 8 caracteres
+              </div>
+              <div [class]="passwordChecks().hasUppercase ? 'text-emerald-600 font-semibold' : 'text-muted-foreground'">
+                {{ passwordChecks().hasUppercase ? '✓' : '•' }} Pelo menos 1 letra maiúscula
+              </div>
+              <div [class]="passwordChecks().hasSpecialChar ? 'text-emerald-600 font-semibold' : 'text-muted-foreground'">
+                {{ passwordChecks().hasSpecialChar ? '✓' : '•' }} Pelo menos 1 caractere especial (!&#64;#$%...)
+              </div>
+            </div>
           </div>
         </div>
 

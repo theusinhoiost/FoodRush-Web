@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Política de Senha Forte + Checklist Visual ao Vivo (`core/validators/password.validator.ts`, `register-client`, `forgot-password`, `login`):**
+  - Validação obrigatória de mínimo 8 caracteres, pelo menos 1 letra maiúscula e 1 caractere especial no cadastro e na recuperação de senha, com checklist interativo em tempo real.
+  - Atualizada senha padrão das contas demo/seed para `FoodRush@2026`.
+  - Adicionados testes unitários (`password.validator.spec.ts`) e E2E (`e2e/strong-password.spec.ts`).
 - **Múltiplos Endereços Salvos & Endereço Padrão (`core/services/address.service.ts`, `features/profile`, `features/restaurants/restaurant-detail`):**
   - Card **Meus Endereços Salvos** em `/profile` para cadastrar múltiplos endereços (com ou sem CEP), definir endereço padrão e excluir endereços.
   - Seletor rápido de endereços salvos no checkout (`/restaurants/:id`), pré-selecionando automaticamente o endereço padrão.

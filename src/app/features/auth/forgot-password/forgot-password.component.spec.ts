@@ -54,8 +54,8 @@ describe('ForgotPasswordComponent', () => {
     component.step.set('verify');
     component.resetForm.setValue({
       code: '123456',
-      newPassword: 'novaSenha123',
-      confirmPassword: 'outraSenha123',
+      newPassword: 'NovaSenha@2026',
+      confirmPassword: 'OutraSenha@2026',
     });
 
     component.onResetPassword();
@@ -71,8 +71,8 @@ describe('ForgotPasswordComponent', () => {
     component.step.set('verify');
     component.resetForm.setValue({
       code: '000000',
-      newPassword: 'novaSenha123',
-      confirmPassword: 'novaSenha123',
+      newPassword: 'NovaSenha@2026',
+      confirmPassword: 'NovaSenha@2026',
     });
 
     component.onResetPassword();

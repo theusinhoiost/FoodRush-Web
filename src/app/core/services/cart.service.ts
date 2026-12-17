@@ -19,6 +19,7 @@ export interface CartItem {
   unitPrice: number;
   quantity: number;
   complements: CartComplement[];
+  notes?: string;
   totalPrice: number;
 }
 
@@ -64,7 +65,8 @@ export class CartService {
     menuItem: MenuItemResponse,
     quantity: number,
     selectedSize?: MenuItemSizeDetail,
-    selectedComplements: { item: ComplementItemDetail; quantity: number }[] = []
+    selectedComplements: { item: ComplementItemDetail; quantity: number }[] = [],
+    notes?: string
   ): void {
     const current = this._state();
 
@@ -133,6 +135,7 @@ export class CartService {
       unitPrice,
       quantity,
       complements,
+      notes: notes?.trim() || undefined,
       totalPrice: itemTotalPrice,
     };
 

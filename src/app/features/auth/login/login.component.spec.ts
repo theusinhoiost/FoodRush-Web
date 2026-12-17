@@ -67,7 +67,7 @@ describe('LoginComponent', () => {
 
     expect(loginSpy).toHaveBeenCalledWith({
       email: 'pizzaria@foodrush.com',
-      password: '123456',
+      password: 'FoodRush@2026',
     });
   });
 

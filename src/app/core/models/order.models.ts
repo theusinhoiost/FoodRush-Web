@@ -19,6 +19,7 @@ export interface OrderItemRequest {
   sizeId?: string;
   quantity: number;
   complements?: OrderItemComplementRequest[];
+  notes?: string;
 }
 
 export interface OrderCreateRequest {
@@ -28,6 +29,7 @@ export interface OrderCreateRequest {
   idempotencyKey?: string;
   paymentMethod?: OrderPaymentMethod;
   changeFor?: number | null;
+  couponCode?: string | null;
   items: OrderItemRequest[];
 }
 
@@ -53,6 +55,7 @@ export interface OrderItemResponse {
   unitPrice: number;
   totalPrice: number;
   complements: OrderItemComplementResponse[];
+  notes?: string | null;
 }
 
 export interface OrderResponse {
@@ -75,5 +78,7 @@ export interface OrderResponse {
   cancelledAt?: string | null;
   paymentMethod?: OrderPaymentMethod;
   changeFor?: number | null;
+  couponCode?: string | null;
+  discountAmount?: number;
 }
 

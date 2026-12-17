@@ -4,6 +4,7 @@ import { DecimalPipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { AddressService } from '../../../core/services/address.service';
+import { getPasswordChecks, strongPasswordValidator } from '../../../core/validators/password.validator';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
@@ -44,6 +45,8 @@ export class RegisterClientComponent {
   protected readonly returnUrl = signal<string | null>(this.resolveSafeReturnUrl());
 
   protected readonly formatAddress = getFormattedAddress;
+  protected readonly passwordChecks = () =>
+    getPasswordChecks(this.registerForm.get('password')?.value);
   protected readonly googleMapsUrl = getGoogleMapsUrl;
   protected readonly openStreetMapUrl = getOpenStreetMapUrl;
 
@@ -69,7 +72,7 @@ export class RegisterClientComponent {
   protected readonly registerForm = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(100)]],
     email: ['', [Validators.required, Validators.email, Validators.maxLength(100)]],
-    password: ['', [Validators.required, Validators.minLength(6)]],
+    password: ['', [Validators.required, strongPasswordValidator]],
     phone: ['', [Validators.required]],
     cpf: [''],
     address: this.fb.group({

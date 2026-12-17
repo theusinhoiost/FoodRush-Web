@@ -7,12 +7,16 @@ import { RestaurantService } from '../../../core/services/restaurant.service';
 import { AddressService } from '../../../core/services/address.service';
 import { MenuService } from '../../../core/services/menu.service';
 import { OrderService } from '../../../core/services/order.service';
+import { CouponService } from '../../../core/services/coupon.service';
 import { CartService } from '../../../core/services/cart.service';
 import { AuthService } from '../../../core/services/auth.service';
 import {
   ComplementGroupDetail,
   ComplementGroupType,
   ComplementItemDetail,
+  CouponDiscountType,
+  CouponResponse,
+  CouponValidateResponse,
   DeliveryFeeEstimateResponse,
   MenuCategory,
   MenuItemRequest,
@@ -79,6 +83,7 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
   private readonly addressService = inject(AddressService);
   private readonly menuService = inject(MenuService);
   private readonly orderService = inject(OrderService);
+  private readonly couponService = inject(CouponService);
   protected readonly cartService = inject(CartService);
   protected readonly authService = inject(AuthService);
 
@@ -171,6 +176,7 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
     new Map()
   );
   protected readonly itemQuantity = signal(1);
+  protected readonly itemNotes = signal('');
   protected readonly customizationError = signal<string | null>(null);
 
   // Checkout State
@@ -185,8 +191,38 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
   protected readonly isPlacingOrder = signal(false);
   protected readonly checkoutError = signal<string | null>(null);
 
+  // Cart Coupon State
+  protected readonly couponCodeInput = signal('');
+  protected readonly appliedCoupon = signal<CouponValidateResponse | null>(null);
+  protected readonly couponError = signal<string | null>(null);
+  protected readonly isValidatingCoupon = signal(false);
+
+  protected readonly finalCartTotal = computed(() => {
+    const base = this.cartService.total();
+    const discount = this.appliedCoupon()?.discountAmount ?? 0;
+    return Math.max(0, Number((base - discount).toFixed(2)));
+  });
+
+  // Owner / Admin Coupon Manager State
+  protected readonly isAdminUser = computed(() => this.authService.currentUser()?.role === 'ADMIN');
+  protected readonly showCouponsManager = signal(false);
+  protected readonly coupons = signal<CouponResponse[]>([]);
+  protected readonly isSavingCoupon = signal(false);
+  protected readonly couponManagerFeedback = signal<string | null>(null);
+  protected readonly couponForm = this.fb.group({
+    code: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(40)]],
+    description: [''],
+    scope: ['RESTAURANT' as 'RESTAURANT' | 'PLATFORM'],
+    discountType: ['PERCENTAGE' as CouponDiscountType, [Validators.required]],
+    discountValue: [10, [Validators.min(0)]],
+    maxDiscount: [null as number | null],
+    minOrderValue: [0, [Validators.min(0)]],
+    maxUses: [100 as number | null],
+    maxUsesPerUser: [1, [Validators.min(1)]],
+  });
+
   protected readonly cartInstallmentOptions = computed(() => {
-    const total = this.cartService.total();
+    const total = this.finalCartTotal();
     return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((num) => ({
       number: num,
       amount: total / num,
@@ -444,6 +480,7 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
     }
     this.activeCustomizingItem.set(item);
     this.itemQuantity.set(1);
+    this.itemNotes.set('');
     this.selectedComplements.set(new Map());
     this.customizationError.set(null);
 
@@ -539,10 +576,12 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
       item,
       this.itemQuantity(),
       this.selectedSize(),
-      Array.from(this.selectedComplements().values())
+      Array.from(this.selectedComplements().values()),
+      this.itemNotes()
     );
 
     this.activeCustomizingItem.set(null);
+    this.itemNotes.set('');
     this.customizationError.set(null);
   }
 
@@ -1250,7 +1289,7 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
       orderPaymentMethod === 'CASH_ON_DELIVERY' &&
       this.changeForAmount !== null &&
       this.changeForAmount > 0 &&
-      this.changeForAmount < this.cartService.total()
+      this.changeForAmount < this.finalCartTotal()
     ) {
       this.checkoutError.set('O valor para troco deve ser maior ou igual ao total do pedido.');
       return;
@@ -1269,6 +1308,7 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
         orderPaymentMethod === 'CASH_ON_DELIVERY' && this.changeForAmount && this.changeForAmount > 0
           ? this.changeForAmount
           : null,
+      couponCode: this.appliedCoupon()?.code ?? null,
       items: this.cartService.items().map((i) => ({
         menuItemId: i.menuItemId,
         sizeId: i.sizeId,
@@ -1277,12 +1317,15 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
           complementItemId: c.complementItemId,
           quantity: c.quantity,
         })),
+        notes: i.notes?.trim() || undefined,
       })),
     };
 
     this.orderService.createOrder(payload).subscribe({
       next: (order) => {
         this.isPlacingOrder.set(false);
+        this.appliedCoupon.set(null);
+        this.couponCodeInput.set('');
         this.cartService.clearCart();
         this.router.navigate(['/orders', order.id], {
           queryParams: {
@@ -1297,6 +1340,122 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
         this.checkoutError.set(
           problem?.detail || 'Não foi possível finalizar o pedido. Verifique o estoque ou login.'
         );
+      },
+    });
+  }
+
+  applyCoupon(): void {
+    const code = this.couponCodeInput().trim().toUpperCase();
+    const restId = this.cartService.restaurantId() || this.restaurantId();
+    if (!code || !restId) return;
+
+    this.isValidatingCoupon.set(true);
+    this.couponError.set(null);
+
+    this.couponService
+      .validate({
+        code,
+        restaurantId: restId,
+        subtotal: this.cartService.subtotal(),
+        deliveryFee: this.cartService.deliveryFee(),
+      })
+      .subscribe({
+        next: (res) => {
+          this.isValidatingCoupon.set(false);
+          this.appliedCoupon.set(res);
+          this.couponCodeInput.set(res.code);
+        },
+        error: (err: HttpErrorResponse) => {
+          this.isValidatingCoupon.set(false);
+          this.appliedCoupon.set(null);
+          const problem = err.error as ProblemDetail | undefined;
+          this.couponError.set(problem?.detail || 'Cupom inválido ou indisponível.');
+        },
+      });
+  }
+
+  removeCoupon(): void {
+    this.appliedCoupon.set(null);
+    this.couponError.set(null);
+    this.couponCodeInput.set('');
+  }
+
+  toggleCouponsManager(): void {
+    const next = !this.showCouponsManager();
+    this.showCouponsManager.set(next);
+    if (next) {
+      this.loadCoupons();
+    }
+  }
+
+  loadCoupons(): void {
+    const restId = this.restaurantId();
+    if (!restId) return;
+    const req$ = this.isAdminUser()
+      ? this.couponService.listAllForAdmin()
+      : this.couponService.listForRestaurant(restId);
+    req$.subscribe({
+      next: (list) => this.coupons.set(list ?? []),
+      error: () => {},
+    });
+  }
+
+  onCreateCoupon(): void {
+    if (this.couponForm.invalid) return;
+    const val = this.couponForm.getRawValue();
+    this.isSavingCoupon.set(true);
+    this.couponManagerFeedback.set(null);
+
+    const isGlobal = this.isAdminUser() && val.scope === 'PLATFORM';
+    this.couponService
+      .create({
+        code: (val.code ?? '').trim().toUpperCase(),
+        description: val.description?.trim() || undefined,
+        restaurantId: isGlobal ? null : this.restaurantId(),
+        discountType: (val.discountType as CouponDiscountType) ?? 'PERCENTAGE',
+        discountValue: val.discountType === 'FREE_DELIVERY' ? 0 : Number(val.discountValue ?? 0),
+        maxDiscount: val.discountType === 'PERCENTAGE' && val.maxDiscount ? Number(val.maxDiscount) : null,
+        minOrderValue: Number(val.minOrderValue ?? 0),
+        maxUses: val.maxUses ? Number(val.maxUses) : null,
+        maxUsesPerUser: Math.max(1, Number(val.maxUsesPerUser ?? 1)),
+      })
+      .subscribe({
+        next: (created) => {
+          this.coupons.update((list) => [created, ...list]);
+          this.isSavingCoupon.set(false);
+          this.couponManagerFeedback.set(`Cupom ${created.code} criado com sucesso!`);
+          this.couponForm.reset({
+            code: '',
+            description: '',
+            scope: 'RESTAURANT',
+            discountType: 'PERCENTAGE',
+            discountValue: 10,
+            maxDiscount: null,
+            minOrderValue: 0,
+            maxUses: 100,
+            maxUsesPerUser: 1,
+          });
+        },
+        error: (err: HttpErrorResponse) => {
+          this.isSavingCoupon.set(false);
+          const problem = err.error as ProblemDetail | undefined;
+          this.couponManagerFeedback.set(problem?.detail || 'Erro ao criar cupom.');
+        },
+      });
+  }
+
+  onToggleCoupon(coupon: CouponResponse): void {
+    this.couponService.toggleActive(coupon.id).subscribe({
+      next: (updated) => {
+        this.coupons.update((list) => list.map((c) => (c.id === updated.id ? updated : c)));
+      },
+    });
+  }
+
+  onDeleteCoupon(coupon: CouponResponse): void {
+    this.couponService.delete(coupon.id).subscribe({
+      next: () => {
+        this.coupons.update((list) => list.filter((c) => c.id !== coupon.id));
       },
     });
   }
