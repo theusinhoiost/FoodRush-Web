@@ -171,6 +171,7 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
     new Map()
   );
   protected readonly itemQuantity = signal(1);
+  protected readonly itemNotes = signal('');
   protected readonly customizationError = signal<string | null>(null);
 
   // Checkout State
@@ -444,6 +445,7 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
     }
     this.activeCustomizingItem.set(item);
     this.itemQuantity.set(1);
+    this.itemNotes.set('');
     this.selectedComplements.set(new Map());
     this.customizationError.set(null);
 
@@ -539,10 +541,12 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
       item,
       this.itemQuantity(),
       this.selectedSize(),
-      Array.from(this.selectedComplements().values())
+      Array.from(this.selectedComplements().values()),
+      this.itemNotes()
     );
 
     this.activeCustomizingItem.set(null);
+    this.itemNotes.set('');
     this.customizationError.set(null);
   }
 
@@ -1277,6 +1281,7 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
           complementItemId: c.complementItemId,
           quantity: c.quantity,
         })),
+        notes: i.notes?.trim() || undefined,
       })),
     };
 
