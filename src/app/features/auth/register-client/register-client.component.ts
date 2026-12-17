@@ -51,6 +51,7 @@ export class RegisterClientComponent {
   protected readonly openStreetMapUrl = getOpenStreetMapUrl;
 
   protected readonly isLoading = signal(false);
+  protected readonly showPassword = signal(false);
   protected readonly isGeocoding = signal(false);
   protected readonly addressPreview = signal<AddressResponse | null>(null);
   protected readonly useFullAddress = signal(false);
