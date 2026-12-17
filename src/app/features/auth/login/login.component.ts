@@ -31,6 +31,7 @@ export class LoginComponent {
   private readonly router = inject(Router);
 
   protected readonly isLoading = signal(false);
+  protected readonly showPassword = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly showQuickLogin = environment.enableQuickLogin;
   protected readonly returnUrl = signal<string | null>(this.resolveSafeReturnUrl());

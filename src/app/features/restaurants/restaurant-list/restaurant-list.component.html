@@ -30,10 +30,10 @@
           <button
             hlmBtn
             variant="outline"
-            class="h-10 gap-2 bg-background/90"
+            class="h-10 gap-2 border-primary/40 bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground font-semibold shadow-xs"
             (click)="toggleNearbyMode()"
           >
-            <ng-icon name="lucideMapPin" class="text-sm text-primary" />
+            <ng-icon name="lucideMapPin" class="text-sm" />
             <span>{{ showNearbyPanel() ? 'Ocultar Raio' : 'Buscar Próximos' }}</span>
           </button>
         </div>

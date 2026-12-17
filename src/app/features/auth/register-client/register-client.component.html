@@ -93,14 +93,25 @@
 
           <div class="space-y-1.5">
             <label hlmLabel for="password">Senha *</label>
-            <input
-              hlmInput
-              id="password"
-              type="password"
-              formControlName="password"
-              placeholder="Ex: MinhaSenha@2026"
-              class="w-full"
-            />
+            <div class="relative">
+              <input
+                hlmInput
+                id="password"
+                [type]="showPassword() ? 'text' : 'password'"
+                formControlName="password"
+                placeholder="Ex: MinhaSenha@2026"
+                class="w-full pr-10"
+              />
+              <button
+                type="button"
+                (click)="showPassword.set(!showPassword())"
+                [attr.aria-label]="showPassword() ? 'Ocultar senha' : 'Mostrar senha'"
+                [title]="showPassword() ? 'Ocultar senha' : 'Mostrar senha'"
+                class="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <ng-icon [name]="showPassword() ? 'lucideEyeOff' : 'lucideEye'" class="size-4" />
+              </button>
+            </div>
             <div class="text-[11px] space-y-0.5 pt-1" data-testid="password-checklist">
               <div [class]="passwordChecks().minLength ? 'text-emerald-600 font-semibold' : 'text-muted-foreground'">
                 {{ passwordChecks().minLength ? '✓' : '•' }} Mínimo de 8 caracteres

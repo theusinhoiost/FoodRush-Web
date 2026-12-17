@@ -119,14 +119,25 @@ import { NgIcon } from '@ng-icons/core';
 
                 <div class="space-y-1.5">
                   <label hlmLabel for="new-password">Nova Senha</label>
-                  <input
-                    hlmInput
-                    id="new-password"
-                    type="password"
-                    formControlName="newPassword"
-                    placeholder="Ex: NovaSenha@2026"
-                    class="w-full"
-                  />
+                  <div class="relative">
+                    <input
+                      hlmInput
+                      id="new-password"
+                      [type]="showNewPassword() ? 'text' : 'password'"
+                      formControlName="newPassword"
+                      placeholder="Ex: NovaSenha@2026"
+                      class="w-full pr-10"
+                    />
+                    <button
+                      type="button"
+                      (click)="showNewPassword.set(!showNewPassword())"
+                      [attr.aria-label]="showNewPassword() ? 'Ocultar senha' : 'Mostrar senha'"
+                      [title]="showNewPassword() ? 'Ocultar senha' : 'Mostrar senha'"
+                      class="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      <ng-icon [name]="showNewPassword() ? 'lucideEyeOff' : 'lucideEye'" class="size-4" />
+                    </button>
+                  </div>
                   <div class="text-[11px] space-y-0.5 pt-1" data-testid="reset-password-checklist">
                     <div [class]="passwordChecks().minLength ? 'text-emerald-600 font-semibold' : 'text-muted-foreground'">
                       {{ passwordChecks().minLength ? '✓' : '•' }} Mínimo de 8 caracteres
@@ -142,14 +153,25 @@ import { NgIcon } from '@ng-icons/core';
 
                 <div class="space-y-1.5">
                   <label hlmLabel for="confirm-password">Confirmar Nova Senha</label>
-                  <input
-                    hlmInput
-                    id="confirm-password"
-                    type="password"
-                    formControlName="confirmPassword"
-                    placeholder="Repita a nova senha"
-                    class="w-full"
-                  />
+                  <div class="relative">
+                    <input
+                      hlmInput
+                      id="confirm-password"
+                      [type]="showConfirmPassword() ? 'text' : 'password'"
+                      formControlName="confirmPassword"
+                      placeholder="Repita a nova senha"
+                      class="w-full pr-10"
+                    />
+                    <button
+                      type="button"
+                      (click)="showConfirmPassword.set(!showConfirmPassword())"
+                      [attr.aria-label]="showConfirmPassword() ? 'Ocultar senha' : 'Mostrar senha'"
+                      [title]="showConfirmPassword() ? 'Ocultar senha' : 'Mostrar senha'"
+                      class="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      <ng-icon [name]="showConfirmPassword() ? 'lucideEyeOff' : 'lucideEye'" class="size-4" />
+                    </button>
+                  </div>
                 </div>
 
                 <button
@@ -216,6 +238,8 @@ export class ForgotPasswordComponent {
 
   protected readonly step = signal<'request' | 'verify' | 'done'>('request');
   protected readonly isLoading = signal(false);
+  protected readonly showNewPassword = signal(false);
+  protected readonly showConfirmPassword = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly infoMessage = signal<string | null>(null);
   protected readonly activeIdentifier = signal<string>('');
