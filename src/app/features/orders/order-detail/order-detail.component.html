@@ -531,6 +531,12 @@
                       }
                     </div>
                   }
+                  @if (item.notes) {
+                    <div class="mt-1.5 inline-flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-800 dark:text-amber-300">
+                      <span>Obs. cozinha:</span>
+                      <span>{{ item.notes }}</span>
+                    </div>
+                  }
                 </div>
 
                 <div class="font-bold text-foreground shrink-0">

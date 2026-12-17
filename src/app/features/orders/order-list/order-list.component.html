@@ -179,6 +179,11 @@
                       {{ item.totalPrice | currency:'BRL':'symbol':'1.2-2' }}
                     </span>
                   </div>
+                  @if (item.notes) {
+                    <div class="text-[11px] font-medium text-amber-800 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-md px-2 py-1">
+                      Obs. cozinha: {{ item.notes }}
+                    </div>
+                  }
                 }
                 @if (order.deliveryAddress) {
                   <p class="text-[11px] text-muted-foreground pt-1 truncate flex items-center gap-1">

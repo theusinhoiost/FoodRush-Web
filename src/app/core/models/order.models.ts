@@ -19,6 +19,7 @@ export interface OrderItemRequest {
   sizeId?: string;
   quantity: number;
   complements?: OrderItemComplementRequest[];
+  notes?: string;
 }
 
 export interface OrderCreateRequest {
@@ -53,6 +54,7 @@ export interface OrderItemResponse {
   unitPrice: number;
   totalPrice: number;
   complements: OrderItemComplementResponse[];
+  notes?: string | null;
 }
 
 export interface OrderResponse {
