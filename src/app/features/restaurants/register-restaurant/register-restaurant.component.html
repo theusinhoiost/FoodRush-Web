@@ -141,6 +141,21 @@
             />
             <span class="text-[11px] text-muted-foreground">Opcional. Bloqueia pedidos fora desse raio.</span>
           </div>
+
+          <div class="space-y-1.5">
+            <label hlmLabel for="minOrderValue">Pedido Mínimo (R$)</label>
+            <input
+              hlmInput
+              id="minOrderValue"
+              type="number"
+              step="1.00"
+              min="0"
+              formControlName="minOrderValue"
+              placeholder="0.00"
+              class="w-full"
+            />
+            <span class="text-[11px] text-muted-foreground">0 = sem pedido mínimo.</span>
+          </div>
         </div>
 
         @if (isAdmin()) {

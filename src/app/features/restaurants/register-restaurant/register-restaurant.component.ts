@@ -69,6 +69,7 @@ export class RegisterRestaurantComponent implements OnInit, OnDestroy {
     baseDeliveryFee: [6.9, [Validators.required, Validators.min(0)]],
     feePerKm: [1.5, [Validators.min(0)]],
     maxDeliveryRadiusKm: [null as number | null, [Validators.min(0.5)]],
+    minOrderValue: [0, [Validators.min(0)]],
     address: this.fb.group({
       cep: [''],
       number: ['', [Validators.required]],
@@ -215,6 +216,7 @@ export class RegisterRestaurantComponent implements OnInit, OnDestroy {
         val.maxDeliveryRadiusKm != null && String(val.maxDeliveryRadiusKm).trim() !== ''
           ? Number(val.maxDeliveryRadiusKm)
           : null,
+      minOrderValue: val.minOrderValue != null ? Number(val.minOrderValue) : 0,
       address: {
         cep: val.address?.cep?.trim() || undefined,
         number: val.address!.number!.trim(),

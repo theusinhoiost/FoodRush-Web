@@ -216,6 +216,9 @@
                   @if (rest.maxDeliveryRadiusKm != null) {
                     <span class="text-muted-foreground"> • Raio máx.: {{ rest.maxDeliveryRadiusKm | number:'1.0-1' }} km</span>
                   }
+                  @if (rest.minOrderValue && rest.minOrderValue > 0) {
+                    <span class="text-muted-foreground"> • Pedido mín.: <strong>{{ rest.minOrderValue | currency:'BRL':'symbol':'1.2-2' }}</strong></span>
+                  }
                 </span>
               </span>
               @if (deliveryEstimate(); as est) {
