@@ -208,7 +208,15 @@
             <div class="flex flex-wrap items-center gap-3 pt-1 text-xs">
               <span class="inline-flex items-center gap-1.5 rounded-lg bg-background/80 border border-border px-2.5 py-1 font-medium">
                 <ng-icon name="lucideBike" class="text-xs text-muted-foreground" />
-                <span>Taxa Base: <strong>{{ rest.baseDeliveryFee | currency:'BRL':'symbol':'1.2-2' }}</strong></span>
+                <span>
+                  Taxa Base: <strong>{{ rest.baseDeliveryFee | currency:'BRL':'symbol':'1.2-2' }}</strong>
+                  @if (rest.feePerKm != null) {
+                    <span class="text-muted-foreground"> + {{ rest.feePerKm | currency:'BRL':'symbol':'1.2-2' }}/km</span>
+                  }
+                  @if (rest.maxDeliveryRadiusKm != null) {
+                    <span class="text-muted-foreground"> • Raio máx.: {{ rest.maxDeliveryRadiusKm | number:'1.0-1' }} km</span>
+                  }
+                </span>
               </span>
               @if (deliveryEstimate(); as est) {
                 <span class="inline-flex items-center gap-1.5 rounded-lg bg-primary/10 border border-primary/25 text-primary px-2.5 py-1 font-semibold">
