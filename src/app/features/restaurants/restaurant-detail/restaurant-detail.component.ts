@@ -206,6 +206,17 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
   // Owner / Admin Coupon Manager State
   protected readonly isAdminUser = computed(() => this.authService.currentUser()?.role === 'ADMIN');
   protected readonly showCouponsManager = signal(false);
+
+  // Delivery Settings Manager State
+  protected readonly showDeliverySettings = signal(false);
+  protected readonly isSavingDeliverySettings = signal(false);
+  protected readonly deliverySettingsFeedback = signal<string | null>(null);
+  protected readonly deliverySettingsForm = this.fb.group({
+    baseDeliveryFee: [0, [Validators.required, Validators.min(0)]],
+    feePerKm: [1.5, [Validators.required, Validators.min(0)]],
+    maxDeliveryRadiusKm: [null as number | null, [Validators.min(0.5)]],
+    minOrderValue: [0, [Validators.required, Validators.min(0)]],
+  });
   protected readonly coupons = signal<CouponResponse[]>([]);
   protected readonly isSavingCoupon = signal(false);
   protected readonly couponManagerFeedback = signal<string | null>(null);
@@ -1378,6 +1389,57 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
     this.appliedCoupon.set(null);
     this.couponError.set(null);
     this.couponCodeInput.set('');
+  }
+
+  toggleDeliverySettings(): void {
+    const next = !this.showDeliverySettings();
+    this.showDeliverySettings.set(next);
+    this.deliverySettingsFeedback.set(null);
+    if (next) {
+      const rest = this.restaurant();
+      if (rest) {
+        this.deliverySettingsForm.patchValue({
+          baseDeliveryFee: rest.baseDeliveryFee ?? 0,
+          feePerKm: rest.feePerKm ?? 1.5,
+          maxDeliveryRadiusKm: rest.maxDeliveryRadiusKm ?? null,
+          minOrderValue: rest.minOrderValue ?? 0,
+        });
+      }
+    }
+  }
+
+  onSaveDeliverySettings(): void {
+    const rest = this.restaurant();
+    if (!rest || this.deliverySettingsForm.invalid) {
+      this.deliverySettingsForm.markAllAsTouched();
+      return;
+    }
+
+    const val = this.deliverySettingsForm.getRawValue();
+    this.isSavingDeliverySettings.set(true);
+    this.deliverySettingsFeedback.set(null);
+
+    this.restaurantService
+      .patch(rest.id, {
+        baseDeliveryFee: Number(val.baseDeliveryFee ?? 0),
+        feePerKm: Number(val.feePerKm ?? 1.5),
+        maxDeliveryRadiusKm:
+          val.maxDeliveryRadiusKm != null && String(val.maxDeliveryRadiusKm).trim() !== ''
+            ? Number(val.maxDeliveryRadiusKm)
+            : null,
+        minOrderValue: Number(val.minOrderValue ?? 0),
+      })
+      .subscribe({
+        next: (updated) => {
+          this.restaurant.set(updated);
+          this.isSavingDeliverySettings.set(false);
+          this.deliverySettingsFeedback.set('Configurações de entrega salvas com sucesso!');
+        },
+        error: () => {
+          this.isSavingDeliverySettings.set(false);
+          this.deliverySettingsFeedback.set('Não foi possível salvar as configurações de entrega.');
+        },
+      });
   }
 
   toggleCouponsManager(): void {

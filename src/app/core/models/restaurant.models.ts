@@ -6,6 +6,9 @@ export interface RestaurantRequest {
   cnpj: string;
   phone: string;
   baseDeliveryFee: number;
+  feePerKm?: number;
+  maxDeliveryRadiusKm?: number | null;
+  minOrderValue?: number;
   address: AddressRequest;
 }
 
@@ -15,6 +18,9 @@ export interface RestaurantResponse {
   tradeName: string;
   cnpj: string;
   baseDeliveryFee: number;
+  feePerKm?: number;
+  maxDeliveryRadiusKm?: number | null;
+  minOrderValue?: number;
   latitude?: number;
   longitude?: number;
   address?: AddressResponse;
@@ -77,6 +83,9 @@ export interface RestaurantPatchRequest {
   cnpj?: string;
   phone?: string;
   baseDeliveryFee?: number;
+  feePerKm?: number;
+  maxDeliveryRadiusKm?: number | null;
+  minOrderValue?: number;
   address?: AddressRequest;
   isOpen?: boolean;
 }
