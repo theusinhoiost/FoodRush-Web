@@ -166,8 +166,14 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
   protected readonly googleMapsUrl = getGoogleMapsUrl;
   protected readonly openStreetMapUrl = getOpenStreetMapUrl;
 
-  protected customerCep = '01310-100';
-  protected customerNumber = '1000';
+  protected customerCep = '';
+  protected customerNumber = '';
+  protected customerStreet = '';
+  protected customerNeighborhood = '';
+  protected customerCity = '';
+  protected customerState = '';
+  protected readonly useFullAddressForEstimate = signal(false);
+  protected readonly estimateError = signal<string | null>(null);
 
   // Item Customization State
   protected readonly activeCustomizingItem = signal<MenuItemResponse | null>(null);
@@ -180,7 +186,7 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
   protected readonly customizationError = signal<string | null>(null);
 
   // Checkout State
-  protected deliveryAddress = 'Avenida Paulista, 1000 - Bela Vista, São Paulo - SP, CEP: 01310-100';
+  protected deliveryAddress = '';
   protected readonly savedAddresses = signal<UserAddressResponse[]>([]);
   protected readonly selectedSavedAddressId = signal<string | null>(null);
   protected readonly selectedPaymentMethod = signal<
@@ -378,16 +384,50 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
     });
   }
 
+  toggleEstimateAddressMode(): void {
+    this.useFullAddressForEstimate.update((v) => !v);
+    this.estimateError.set(null);
+  }
+
   estimateDeliveryFee(): void {
     const id = this.restaurantId();
-    const cep = this.customerCep.trim();
     const number = this.customerNumber.trim();
-    if (!id || !cep || !number) return;
+    if (!id || !number) {
+      this.estimateError.set('Informe o número do endereço.');
+      return;
+    }
 
-    this.addressService.geocodePreview({ cep, number }).subscribe({
+    const useFull = this.useFullAddressForEstimate();
+    const payload = useFull
+      ? {
+          street: this.customerStreet.trim(),
+          number,
+          neighborhood: this.customerNeighborhood.trim() || undefined,
+          city: this.customerCity.trim(),
+          state: this.customerState.trim().toUpperCase(),
+        }
+      : {
+          cep: this.customerCep.trim(),
+          number,
+        };
+
+    if (useFull && (!payload.street || !payload.city || !payload.state)) {
+      this.estimateError.set('Preencha rua, cidade e UF para calcular o frete.');
+      return;
+    }
+    if (!useFull && !payload.cep) {
+      this.estimateError.set('Informe o CEP e o número para calcular o frete.');
+      return;
+    }
+
+    this.estimateError.set(null);
+    this.addressService.geocodePreview(payload).subscribe({
       next: (resolved) => {
         this.deliveryAddress = getFormattedAddress(resolved);
-        if (resolved.latitude == null || resolved.longitude == null) return;
+        if (resolved.latitude == null || resolved.longitude == null) {
+          this.estimateError.set('Não foi possível localizar o endereço informado.');
+          return;
+        }
         this.restaurantService
           .estimateDelivery(id, Number(resolved.latitude), Number(resolved.longitude))
           .subscribe({
@@ -397,7 +437,15 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
                 this.cartService.setDeliveryFee(Number(est.totalDeliveryFee));
               }
             },
+            error: (err) => {
+              this.estimateError.set(
+                err?.error?.detail || 'Não foi possível calcular o frete para esse endereço.'
+              );
+            },
           });
+      },
+      error: () => {
+        this.estimateError.set('Não foi possível localizar o endereço informado.');
       },
     });
   }
