@@ -51,21 +51,21 @@ describe('AdminService (Billing & Trial)', () => {
     });
   });
 
-  it('should extend restaurant free trial by 30 days via POST', () => {
-    service.extendTrial('rest-001', 30).subscribe((res) => {
+  it('should extend restaurant free trial by 7 days via POST', () => {
+    service.extendTrial('rest-001', 7).subscribe((res) => {
       expect(res.inActiveTrial).toBe(true);
-      expect(res.trialDaysRemaining).toBe(52);
+      expect(res.trialDaysRemaining).toBe(14);
     });
 
     const req = httpMock.expectOne(
-      `${environment.apiUrl}/admin/restaurants/rest-001/extend-trial?days=30`
+      `${environment.apiUrl}/admin/restaurants/rest-001/extend-trial?days=7`
     );
     expect(req.request.method).toBe('POST');
     req.flush({
       id: 'rest-001',
       tradeName: 'Burger Rush',
       inActiveTrial: true,
-      trialDaysRemaining: 52,
+      trialDaysRemaining: 14,
       subscriptionStatus: 'TRIAL',
     });
   });

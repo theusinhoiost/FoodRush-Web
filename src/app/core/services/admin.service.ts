@@ -45,7 +45,7 @@ export class AdminService {
     );
   }
 
-  extendTrial(restaurantId: string, days = 30): Observable<AdminRestaurantResponse> {
+  extendTrial(restaurantId: string, days = 7): Observable<AdminRestaurantResponse> {
     return this.http.post<AdminRestaurantResponse>(
       `${this.baseUrl}/restaurants/${restaurantId}/extend-trial`,
       {},
