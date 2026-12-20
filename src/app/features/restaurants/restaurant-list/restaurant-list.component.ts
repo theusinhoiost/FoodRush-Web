@@ -1,7 +1,7 @@
 import { Component, inject, signal, OnInit, computed } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { CurrencyPipe } from '@angular/common';
+import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import { RestaurantService } from '../../../core/services/restaurant.service';
 import { AddressService } from '../../../core/services/address.service';
 import { AuthService } from '../../../core/services/auth.service';
@@ -24,6 +24,7 @@ import { NgIcon } from '@ng-icons/core';
     RouterLink,
     FormsModule,
     CurrencyPipe,
+    DecimalPipe,
     HlmCardImports,
     HlmBadgeImports,
     HlmButtonImports,
@@ -62,9 +63,11 @@ export class RestaurantListComponent implements OnInit {
 
   protected readonly showNearbyPanel = signal(false);
   protected readonly isNearbyActive = signal(false);
+  protected readonly isLocatingGps = signal(false);
   protected readonly nearbyResolvedAddress = signal<AddressResponse | null>(null);
-  protected nearbyCep = '01310-100';
-  protected nearbyNumber = '1000';
+  protected readonly nearbyGpsCoords = signal<{ lat: number; lon: number } | null>(null);
+  protected nearbyCep = '';
+  protected nearbyNumber = '';
   protected nearbyRadius = 10;
 
   protected readonly categories = [
@@ -150,10 +153,45 @@ export class RestaurantListComponent implements OnInit {
     this.showNearbyPanel.update((v) => !v);
   }
 
-  usePaulistaAddress(): void {
-    this.nearbyCep = '01310-100';
-    this.nearbyNumber = '1000';
-    this.nearbyRadius = 10;
+  searchNearbyByGps(): void {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      this.errorMessage.set('Seu navegador não suporta geolocalização por GPS.');
+      return;
+    }
+
+    this.isLocatingGps.set(true);
+    this.isLoading.set(true);
+    this.errorMessage.set(null);
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const lat = Number(position.coords.latitude.toFixed(6));
+        const lon = Number(position.coords.longitude.toFixed(6));
+        this.nearbyGpsCoords.set({ lat, lon });
+        this.nearbyResolvedAddress.set(null);
+        this.restaurantService.findNearby(lat, lon, this.nearbyRadius).subscribe({
+          next: (data) => {
+            this.restaurants.set(data);
+            this.isNearbyActive.set(true);
+            this.isLoading.set(false);
+            this.isLocatingGps.set(false);
+          },
+          error: () => {
+            this.isLoading.set(false);
+            this.isLocatingGps.set(false);
+            this.errorMessage.set('Erro ao buscar restaurantes próximos pela sua localização.');
+          },
+        });
+      },
+      () => {
+        this.isLoading.set(false);
+        this.isLocatingGps.set(false);
+        this.errorMessage.set(
+          'Permissão de localização negada ou indisponível. Você pode buscar pelo CEP.'
+        );
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
   }
 
   searchNearby(): void {
@@ -198,6 +236,7 @@ export class RestaurantListComponent implements OnInit {
 
   resetNearby(): void {
     this.nearbyResolvedAddress.set(null);
+    this.nearbyGpsCoords.set(null);
     this.loadRestaurants();
   }
 

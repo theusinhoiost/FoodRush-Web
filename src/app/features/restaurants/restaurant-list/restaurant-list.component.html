@@ -41,9 +41,9 @@
         <!-- Nearby Geolocation Panel (/restaurants/nearby via CEP) -->
         @if (showNearbyPanel()) {
           <div class="rounded-xl border border-border bg-card/90 p-4 shadow-sm space-y-3 max-w-xl">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Buscar Restaurantes Próximos por CEP
+                Buscar Restaurantes Próximos
               </span>
               @if (isNearbyActive()) {
                 <button
@@ -61,7 +61,7 @@
                 <input
                   hlmInput
                   type="text"
-                  placeholder="01310-100"
+                  placeholder="Ex: 13400-183"
                   [(ngModel)]="nearbyCep"
                   class="w-full mt-0.5"
                 />
@@ -71,7 +71,7 @@
                 <input
                   hlmInput
                   type="text"
-                  placeholder="1000"
+                  placeholder="Ex: 1040"
                   [(ngModel)]="nearbyNumber"
                   class="w-full mt-0.5"
                 />
@@ -124,13 +124,27 @@
               </div>
             }
 
-            <div class="flex items-center justify-between pt-1">
+            @if (nearbyGpsCoords(); as gps) {
+              <div class="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2.5 text-xs flex items-center gap-2 text-emerald-700 dark:text-emerald-300">
+                <ng-icon name="lucideNavigation" class="text-xs shrink-0" />
+                <span>
+                  Usando sua localização GPS atual ({{ gps.lat | number:'1.4-4' }}, {{ gps.lon | number:'1.4-4' }}).
+                </span>
+              </div>
+            }
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
               <button
+                hlmBtn
                 type="button"
-                class="text-xs text-muted-foreground hover:text-foreground underline"
-                (click)="usePaulistaAddress()"
+                variant="outline"
+                size="sm"
+                class="gap-1.5 border-primary/40 text-primary hover:bg-primary/10 font-semibold"
+                [disabled]="isLoading() || isLocatingGps()"
+                (click)="searchNearbyByGps()"
               >
-                Usar Av. Paulista (CEP 01310-100, Nº 1000)
+                <ng-icon name="lucideNavigation" class="text-xs" />
+                <span>{{ isLocatingGps() ? 'Obtendo GPS...' : 'Usar meu GPS' }}</span>
               </button>
               <button
                 hlmBtn
