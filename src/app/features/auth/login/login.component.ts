@@ -37,12 +37,12 @@ export class LoginComponent {
   protected readonly returnUrl = signal<string | null>(this.resolveSafeReturnUrl());
 
   protected readonly demoAccounts = [
-    { label: 'Cliente', email: 'cliente@foodrush.com', icon: 'lucideShoppingBag' },
-    { label: 'Hamburgueria', email: 'restaurante@foodrush.com', icon: 'lucideChefHat' },
-    { label: 'Pizzaria', email: 'pizzaria@foodrush.com', icon: 'lucidePizza' },
-    { label: 'Entregador', email: 'entregador@foodrush.com', icon: 'lucideBike' },
-    { label: 'Admin', email: 'admin@foodrush.com', icon: 'lucideShieldCheck' },
-  ];
+    { label: 'Cliente Demo', email: 'cliente@foodrush.com', icon: 'lucideShoppingBag', adminOnly: false },
+    { label: 'Hamburgueria Demo', email: 'restaurante@foodrush.com', icon: 'lucideChefHat', adminOnly: false },
+    { label: 'Pizzaria Demo', email: 'pizzaria@foodrush.com', icon: 'lucidePizza', adminOnly: false },
+    { label: 'Entregador Demo', email: 'entregador@foodrush.com', icon: 'lucideBike', adminOnly: false },
+    { label: 'Admin', email: 'admin@foodrush.com', icon: 'lucideShieldCheck', adminOnly: true },
+  ].filter((acc) => !acc.adminOnly || environment.enableAdminQuickLogin);
 
   protected readonly loginForm = this.fb.group({
     email: ['', [Validators.required, Validators.email]],
