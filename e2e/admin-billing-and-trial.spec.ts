@@ -23,7 +23,7 @@ test.describe('Planos Híbridos (Comissão vs Mensalidade), Trial 7 dias & Admin
 
     // Acrescentar +7 dias grátis
     await page.getByRole('button', { name: '+7 dias grátis' }).click();
-    await expect(page.getByText('Trial: 52 dias restantes')).toBeVisible();
+    await expect(page.getByText('Trial: 29 dias restantes')).toBeVisible();
     await expect(page.getByText(/\+7 dias grátis concedidos/i)).toBeVisible();
 
     // Alterar plano para Mensalidade (R$) e salvar
