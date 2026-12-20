@@ -209,6 +209,7 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
 
   // Delivery Settings Manager State
   protected readonly showDeliverySettings = signal(false);
+  protected readonly showDemoCheckoutModal = signal(false);
   protected readonly isSavingDeliverySettings = signal(false);
   protected readonly deliverySettingsFeedback = signal<string | null>(null);
   protected readonly deliverySettingsForm = this.fb.group({
@@ -1284,6 +1285,13 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
   }
 
   placeOrder(): void {
+    const rest = this.restaurant();
+    if (rest?.isDemo) {
+      this.checkoutError.set(null);
+      this.showDemoCheckoutModal.set(true);
+      return;
+    }
+
     const user = this.authService.currentUser();
     const restId = this.cartService.restaurantId();
     if (!restId || this.cartService.items().length === 0) return;
