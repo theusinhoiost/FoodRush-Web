@@ -48,7 +48,7 @@ A aplicação integra-se com a API RESTful do ecossistema FoodRush (`http://loca
   - Linha do tempo visual de progresso do pedido (`CREATED` -> `PAID` -> `PREPARING` -> `READY` -> `IN_ROUTE` -> `DELIVERED` / `CANCELED`).
   - Fila operacional KDS em tempo real (SSE + Web Push) com **impressão de comanda térmica 80mm** (`window.print()`).
 - **Pagamentos & Planos de Assinatura**:
-  - Checkout transparente Mercado Pago (Pix + Cartão com Split), **Pagamento na Entrega** (Dinheiro com troco / Maquininha) e **30 dias grátis automáticos (Trial)** + plano híbrido Comissão vs. Mensalidade via Pix gerenciado no `/admin` e `/profile`.
+  - Checkout transparente Mercado Pago (Pix + Cartão com Split), **Pagamento na Entrega** (Dinheiro com troco / Maquininha) e **7 dias grátis automáticos (Trial)** + plano híbrido Comissão vs. Mensalidade via Pix gerenciado no `/admin` e `/profile`.
 - **Notificações & Recuperação de Senha**:
   - Alertas em tempo real via SSE, **Web Push (Service Worker)** no dispositivo e recuperação de senha via código OTP de 6 dígitos no WhatsApp (`/forgot-password`).
 - **Gestão de Endereços, Horários e Recessos**:

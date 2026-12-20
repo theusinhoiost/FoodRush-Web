@@ -339,14 +339,14 @@
                         size="xs"
                         class="gap-1 border-amber-500/40 text-amber-700 dark:text-amber-300 hover:bg-amber-500/10"
                         [disabled]="isExtendingTrial() === rest.id"
-                        (click)="extendTrial30Days(rest)"
+                        (click)="extendTrial7Days(rest)"
                       >
                         @if (isExtendingTrial() === rest.id) {
                           <ng-icon name="lucideRefreshCw" class="text-xs animate-spin" />
                           <span>Aplicando...</span>
                         } @else {
                           <ng-icon name="lucidePlus" class="text-xs" />
-                          <span>+30 dias grátis</span>
+                          <span>+7 dias grátis</span>
                         }
                       </button>
                     </div>

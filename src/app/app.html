@@ -7,4 +7,27 @@
     <p>FoodRush &copy; 2026. Todos os direitos reservados.</p>
   </footer>
   <app-notification-toasts />
+
+  @if (demoNotice.message(); as msg) {
+    <div
+      role="alert"
+      class="fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[calc(100vw-2rem)] max-w-md rounded-2xl border border-amber-500/50 bg-card/95 backdrop-blur-md shadow-xl p-4 flex items-start gap-3"
+    >
+      <div class="h-8 w-8 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+        <ng-icon name="lucideShieldCheck" class="text-base" />
+      </div>
+      <div class="flex-1 min-w-0">
+        <p class="text-xs font-extrabold text-amber-700 dark:text-amber-300">Modo Demonstração</p>
+        <p class="text-xs text-foreground mt-0.5 leading-relaxed">{{ msg }}</p>
+      </div>
+      <button
+        type="button"
+        aria-label="Fechar aviso"
+        class="text-muted-foreground hover:text-foreground p-0.5 rounded"
+        (click)="demoNotice.dismiss()"
+      >
+        <ng-icon name="lucideX" class="text-xs" />
+      </button>
+    </div>
+  }
 </div>
