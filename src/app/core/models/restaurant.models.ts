@@ -21,6 +21,7 @@ export interface RestaurantResponse {
   feePerKm?: number;
   maxDeliveryRadiusKm?: number | null;
   minOrderValue?: number;
+  isDemo?: boolean;
   latitude?: number;
   longitude?: number;
   address?: AddressResponse;
@@ -88,6 +89,7 @@ export interface RestaurantPatchRequest {
   minOrderValue?: number;
   address?: AddressRequest;
   isOpen?: boolean;
+  isDemo?: boolean;
 }
 
 export interface DeliveryFeeEstimateResponse {
