@@ -168,14 +168,14 @@ export class AdminDashboardComponent implements OnInit {
       });
   }
 
-  extendTrial30Days(restaurant: AdminRestaurantResponse): void {
+  extendTrial7Days(restaurant: AdminRestaurantResponse): void {
     this.isExtendingTrial.set(restaurant.id);
-    this.adminService.extendTrial(restaurant.id, 30).subscribe({
+    this.adminService.extendTrial(restaurant.id, 7).subscribe({
       next: (updated) => {
         this.restaurants.update((list) => list.map((r) => (r.id === updated.id ? updated : r)));
         this.isExtendingTrial.set(null);
         this.showFeedback(
-          `+30 dias grátis concedidos para "${updated.tradeName}"! Agora restam ${updated.trialDaysRemaining} dias de trial.`
+          `+7 dias grátis concedidos para "${updated.tradeName}"! Agora restam ${updated.trialDaysRemaining} dias de trial.`
         );
         this.adminService.getMetrics().subscribe({ next: (m) => this.metrics.set(m) });
       },

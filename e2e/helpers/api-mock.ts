@@ -1071,7 +1071,7 @@ export async function setupApiMocks(page: Page, customState?: MockState): Promis
       const rest = state.restaurants.find((r) => r.id === adminExtendTrialMatch[1]);
       if (rest) {
         initBillingFields(rest, 0);
-        const extraDays = Number(new URL(request.url()).searchParams.get('days') || '30');
+        const extraDays = Number(new URL(request.url()).searchParams.get('days') || '7');
         rest.subscriptionStatus = 'TRIAL';
         rest.inActiveTrial = true;
         rest.trialDaysRemaining = (rest.trialDaysRemaining || 0) + extraDays;

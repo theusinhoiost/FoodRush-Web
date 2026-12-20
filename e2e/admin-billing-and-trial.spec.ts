@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { setupApiMocks } from './helpers/api-mock';
 
-test.describe('Planos Híbridos (Comissão vs Mensalidade), Trial 30 dias & Admin', () => {
-  test('admin visualiza restaurantes em trial, filtra por trial, acrescenta +30 dias grátis e altera plano para mensalidade', async ({
+test.describe('Planos Híbridos (Comissão vs Mensalidade), Trial 7 dias & Admin', () => {
+  test('admin visualiza restaurantes em trial, filtra por trial, acrescenta +7 dias grátis e altera plano para mensalidade', async ({
     page,
   }) => {
     await setupApiMocks(page);
@@ -21,10 +21,10 @@ test.describe('Planos Híbridos (Comissão vs Mensalidade), Trial 30 dias & Admi
     await expect(page.getByText('Burger Rush Artesanal')).toBeVisible();
     await expect(page.getByText('Pizzaria Napoli Express')).toHaveCount(0);
 
-    // Acrescentar +30 dias grátis
-    await page.getByRole('button', { name: '+30 dias grátis' }).click();
-    await expect(page.getByText('Trial: 52 dias restantes')).toBeVisible();
-    await expect(page.getByText(/\+30 dias grátis concedidos/i)).toBeVisible();
+    // Acrescentar +7 dias grátis
+    await page.getByRole('button', { name: '+7 dias grátis' }).click();
+    await expect(page.getByText('Trial: 29 dias restantes')).toBeVisible();
+    await expect(page.getByText(/\+7 dias grátis concedidos/i)).toBeVisible();
 
     // Alterar plano para Mensalidade (R$) e salvar
     await page.locator('select').first().selectOption('SUBSCRIPTION');
