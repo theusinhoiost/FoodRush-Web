@@ -34,6 +34,9 @@ export interface AdminRestaurantResponse {
   mpConnectedAt?: string;
   isOpen: boolean;
   baseDeliveryFee: number;
+  suspended?: boolean;
+  suspensionReason?: string | null;
+  suspendedAt?: string | null;
 }
 
 export interface AdminUserResponse {
