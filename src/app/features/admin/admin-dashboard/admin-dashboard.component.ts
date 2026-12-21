@@ -36,6 +36,7 @@ export class AdminDashboardComponent implements OnInit {
   protected readonly isLoading = signal(false);
   protected readonly isSavingCommission = signal<string | null>(null);
   protected readonly isExtendingTrial = signal<string | null>(null);
+  protected readonly isUpdatingSuspension = signal<string | null>(null);
   protected readonly isTogglingUser = signal<string | null>(null);
   protected readonly feedbackMessage = signal<string | null>(null);
 
@@ -182,6 +183,37 @@ export class AdminDashboardComponent implements OnInit {
       error: () => {
         this.isExtendingTrial.set(null);
         this.showFeedback('Erro ao estender o período grátis.');
+      },
+    });
+  }
+
+  toggleRestaurantSuspension(restaurant: AdminRestaurantResponse): void {
+    const willSuspend = !restaurant.suspended;
+    let reason: string | undefined;
+
+    if (willSuspend) {
+      const input = window.prompt(
+        `Motivo da suspensão de "${restaurant.tradeName}":`,
+        'Descumprimento dos Termos de Uso'
+      );
+      if (input === null) return;
+      reason = input.trim() || 'Descumprimento dos Termos de Uso';
+    }
+
+    this.isUpdatingSuspension.set(restaurant.id);
+    this.adminService.updateSuspension(restaurant.id, willSuspend, reason).subscribe({
+      next: (updated) => {
+        this.restaurants.update((list) => list.map((r) => (r.id === updated.id ? updated : r)));
+        this.isUpdatingSuspension.set(null);
+        this.showFeedback(
+          willSuspend
+            ? `Restaurante "${updated.tradeName}" suspenso e removido da vitrine.`
+            : `Restaurante "${updated.tradeName}" reativado com sucesso.`
+        );
+      },
+      error: () => {
+        this.isUpdatingSuspension.set(null);
+        this.showFeedback('Erro ao atualizar suspensão do restaurante.');
       },
     });
   }

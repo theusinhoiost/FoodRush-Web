@@ -53,6 +53,17 @@ export class AdminService {
     );
   }
 
+  updateSuspension(
+    restaurantId: string,
+    suspended: boolean,
+    reason?: string
+  ): Observable<AdminRestaurantResponse> {
+    return this.http.patch<AdminRestaurantResponse>(
+      `${this.baseUrl}/restaurants/${restaurantId}/suspension`,
+      { suspended, reason }
+    );
+  }
+
   getUsers(): Observable<AdminUserResponse[]> {
     return this.http.get<AdminUserResponse[]>(`${this.baseUrl}/users`);
   }

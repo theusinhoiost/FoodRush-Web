@@ -207,8 +207,21 @@
                 <tr class="hover:bg-muted/20 transition-colors">
                   <!-- Trade Name & CNPJ -->
                   <td class="p-3.5">
-                    <div class="font-bold text-foreground text-sm">{{ rest.tradeName }}</div>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="font-bold text-foreground text-sm">{{ rest.tradeName }}</span>
+                      @if (rest.suspended) {
+                        <span
+                          class="inline-flex items-center rounded-full bg-destructive/15 border border-destructive/30 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-destructive"
+                          [title]="rest.suspensionReason || 'Suspenso pela administração'"
+                        >
+                          Suspenso
+                        </span>
+                      }
+                    </div>
                     <div class="text-[11px] text-muted-foreground">CNPJ: {{ rest.cnpj }} • Tel: {{ rest.phone }}</div>
+                    @if (rest.suspended && rest.suspensionReason) {
+                      <div class="text-[10px] text-destructive mt-0.5">Motivo: {{ rest.suspensionReason }}</div>
+                    }
                   </td>
 
                   <!-- Owner -->
@@ -348,6 +361,24 @@
                           <ng-icon name="lucidePlus" class="text-xs" />
                           <span>+7 dias grátis</span>
                         }
+                      </button>
+                      <button
+                        hlmBtn
+                        size="xs"
+                        [variant]="rest.suspended ? 'outline' : 'destructive'"
+                        class="gap-1"
+                        [disabled]="isUpdatingSuspension() === rest.id"
+                        (click)="toggleRestaurantSuspension(rest)"
+                      >
+                        <span>
+                          {{
+                            isUpdatingSuspension() === rest.id
+                              ? 'Atualizando...'
+                              : rest.suspended
+                                ? 'Reativar'
+                                : 'Suspender'
+                          }}
+                        </span>
                       </button>
                     </div>
                   </td>
