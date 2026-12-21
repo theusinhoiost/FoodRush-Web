@@ -11,6 +11,7 @@ export interface PageResponse<T> {
 }
 
 export type BillingModel = 'COMMISSION' | 'SUBSCRIPTION';
+export type PlanType = 'COMMISSION' | 'PRO' | 'SCALE';
 export type SubscriptionStatus = 'TRIAL' | 'ACTIVE' | 'PAST_DUE' | 'CANCELED';
 export type InvoiceStatus = 'PENDING' | 'PAID' | 'OVERDUE';
 
@@ -24,11 +25,16 @@ export interface AdminRestaurantResponse {
   ownerEmail: string;
   commissionRate: number;
   billingModel: BillingModel;
+  planType?: PlanType;
+  pendingPlanType?: PlanType | null;
   monthlyFee: number;
   subscriptionStatus: SubscriptionStatus;
   subscriptionExpiresAt?: string | null;
   inActiveTrial: boolean;
   trialDaysRemaining: number;
+  cycleOrderCount?: number;
+  overageOrders?: number;
+  overageAmount?: number;
   mpConnected: boolean;
   mpCollectorId?: string;
   mpConnectedAt?: string;
@@ -54,6 +60,10 @@ export interface AdminMetricsResponse {
   connectedRestaurants: number;
   trialRestaurants?: number;
   subscriptionRestaurants?: number;
+  commissionRestaurants?: number;
+  proRestaurants?: number;
+  scaleRestaurants?: number;
+  totalCycleOverageAmount?: number;
   totalUsers: number;
   totalOrders: number;
   totalGrossVolume: number;
@@ -67,6 +77,7 @@ export interface AdminUpdateCommissionRequest {
 
 export interface AdminUpdateBillingRequest {
   billingModel: BillingModel;
+  planType?: PlanType;
   commissionRate?: number;
   monthlyFee?: number;
   subscriptionStatus?: SubscriptionStatus;
@@ -76,6 +87,10 @@ export interface RestaurantInvoiceResponse {
   id: string;
   referenceMonth: string;
   amount: number;
+  baseAmount?: number;
+  overageOrders?: number;
+  overageAmount?: number;
+  planType?: PlanType | null;
   status: InvoiceStatus;
   mpPaymentId?: string | null;
   qrCode?: string | null;
@@ -88,12 +103,22 @@ export interface RestaurantBillingResponse {
   restaurantId: string;
   tradeName: string;
   billingModel: BillingModel;
+  planType?: PlanType;
+  pendingPlanType?: PlanType | null;
   commissionRate: number;
   monthlyFee: number;
   subscriptionStatus: SubscriptionStatus;
+  currentCycleStart?: string | null;
   subscriptionExpiresAt?: string | null;
   inActiveTrial: boolean;
   trialDaysRemaining: number;
   commissionFree: boolean;
+  cycleOrderCount?: number;
+  includedOrdersPerCycle?: number | null;
+  overageOrders?: number;
+  overageAmount?: number;
+  nextInvoiceTotal?: number;
+  limitAlertLevel?: string | null;
+  limitAlertMessage?: string | null;
   invoices: RestaurantInvoiceResponse[];
 }

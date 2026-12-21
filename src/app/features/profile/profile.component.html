@@ -740,10 +740,12 @@
                       <p class="text-[11px] text-muted-foreground">
                         @if (billing.inActiveTrial) {
                           Período grátis ativo — 0% de comissão nos seus pedidos
-                        } @else if (billing.billingModel === 'SUBSCRIPTION') {
-                          Plano Mensal Fixo (0% de comissão por pedido)
+                        } @else if (billing.planType === 'SCALE') {
+                          Plano Scale (ilimitado, 0% comissão, suporte prioritário)
+                        } @else if (billing.planType === 'PRO' || billing.billingModel === 'SUBSCRIPTION') {
+                          Plano Pro (até 200 pedidos/ciclo, 0% comissão)
                         } @else {
-                          Plano por Comissão ({{ billing.commissionRate }}% por pedido)
+                          Plano Comissão ({{ billing.commissionRate }}% só em venda online)
                         }
                       </p>
                     </div>
@@ -753,9 +755,13 @@
                     <span class="inline-flex items-center gap-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 px-2.5 py-1 text-[11px] font-bold">
                       Trial: {{ billing.trialDaysRemaining }} {{ billing.trialDaysRemaining === 1 ? 'dia restante' : 'dias restantes' }}
                     </span>
-                  } @else if (billing.billingModel === 'SUBSCRIPTION') {
+                  } @else if (billing.planType === 'SCALE') {
+                    <span class="inline-flex items-center gap-1 rounded-full bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/30 px-2.5 py-1 text-[11px] font-bold">
+                      Scale Ativo
+                    </span>
+                  } @else if (billing.planType === 'PRO' || billing.billingModel === 'SUBSCRIPTION') {
                     <span class="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 px-2.5 py-1 text-[11px] font-bold">
-                      Mensalidade Ativa
+                      Pro Ativo
                     </span>
                   } @else {
                     <span class="inline-flex items-center gap-1 rounded-full bg-muted text-muted-foreground px-2.5 py-1 text-[11px] font-semibold">
@@ -770,14 +776,45 @@
                   </div>
                 }
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                @if (billing.pendingPlanType) {
+                  <div class="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-200">
+                    Downgrade agendado para <strong>{{ planLabel(billing.pendingPlanType) }}</strong> no próximo ciclo de renovação.
+                  </div>
+                }
+
+                @if (billing.limitAlertMessage) {
+                  <div
+                    class="rounded-xl border p-3 text-xs font-medium"
+                    [class]="
+                      billing.limitAlertLevel === 'SCALE_RECOMMENDED'
+                        ? 'border-purple-500/40 bg-purple-500/10 text-purple-800 dark:text-purple-200'
+                        : 'border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-200'
+                    "
+                  >
+                    {{ billing.limitAlertMessage }}
+                  </div>
+                }
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                   <div class="rounded-xl border border-border bg-muted/30 p-3 space-y-0.5">
-                    <div class="text-[11px] text-muted-foreground">Modelo atual</div>
+                    <div class="text-[11px] text-muted-foreground">Plano atual</div>
                     <div class="font-bold text-foreground">
-                      @if (billing.billingModel === 'SUBSCRIPTION') {
-                        Mensalidade ({{ billing.monthlyFee | currency:'BRL':'symbol':'1.2-2' }}/mês)
+                      @if (billing.planType === 'SCALE') {
+                        Scale ({{ billing.monthlyFee | currency:'BRL':'symbol':'1.2-2' }}/mês)
+                      } @else if (billing.planType === 'PRO' || billing.billingModel === 'SUBSCRIPTION') {
+                        Pro ({{ billing.monthlyFee | currency:'BRL':'symbol':'1.2-2' }}/mês)
                       } @else {
-                        Comissão ({{ billing.commissionRate }}% por pedido)
+                        Comissão ({{ billing.commissionRate }}% online)
+                      }
+                    </div>
+                  </div>
+                  <div class="rounded-xl border border-border bg-muted/30 p-3 space-y-0.5">
+                    <div class="text-[11px] text-muted-foreground">Pedidos no ciclo</div>
+                    <div class="font-bold text-foreground">
+                      @if (billing.planType === 'PRO') {
+                        {{ billing.cycleOrderCount ?? 0 }} / {{ billing.includedOrdersPerCycle ?? 200 }}
+                      } @else {
+                        {{ billing.cycleOrderCount ?? 0 }} (ilimitado)
                       }
                     </div>
                   </div>
@@ -793,20 +830,85 @@
                   </div>
                 </div>
 
-                <button
-                  hlmBtn
-                  size="sm"
-                  class="w-full gap-1.5 justify-center"
-                  [disabled]="isGeneratingInvoice()"
-                  (click)="onGenerateMonthlyPix()"
-                >
-                  <ng-icon name="lucideQrCode" class="text-sm" />
-                  @if (isGeneratingInvoice()) {
-                    <span>Gerando Pix da Mensalidade...</span>
-                  } @else {
-                    <span>Pagar / Renovar Mensalidade via Pix ({{ billing.monthlyFee | currency:'BRL':'symbol':'1.2-2' }})</span>
-                  }
-                </button>
+                @if (billing.planType === 'PRO') {
+                  <div class="space-y-2 rounded-xl border border-border/80 bg-muted/20 p-3.5 text-xs">
+                    <div class="flex items-center justify-between">
+                      <span class="font-semibold text-foreground">Uso do ciclo ({{ billing.cycleOrderCount ?? 0 }}/200)</span>
+                      <span class="text-muted-foreground">{{ proProgressPercent(billing) }}%</span>
+                    </div>
+                    <div class="h-2 w-full rounded-full bg-muted overflow-hidden">
+                      <div
+                        class="h-full rounded-full transition-all"
+                        [class]="(billing.cycleOrderCount ?? 0) >= 200 ? 'bg-amber-500' : 'bg-emerald-500'"
+                        [style.width.%]="proProgressPercent(billing)"
+                      ></div>
+                    </div>
+                    @if ((billing.overageOrders ?? 0) > 0) {
+                      <div class="flex items-center justify-between text-[11px] text-amber-700 dark:text-amber-300 font-semibold pt-1">
+                        <span>Excedente: {{ billing.overageOrders }} pedidos × R$ 0,50</span>
+                        <span>+ {{ (billing.overageAmount ?? 0) | currency:'BRL':'symbol':'1.2-2' }}</span>
+                      </div>
+                    }
+                    <div class="flex items-center justify-between text-[11px] font-bold text-foreground pt-1 border-t border-border/60">
+                      <span>Próxima renovação estimada</span>
+                      <span>{{ (billing.nextInvoiceTotal ?? billing.monthlyFee) | currency:'BRL':'symbol':'1.2-2' }}</span>
+                    </div>
+                  </div>
+                }
+
+                <!-- Plan Switch Buttons -->
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between text-[11px]">
+                    <span class="font-semibold text-muted-foreground">Trocar de plano</span>
+                    <a routerLink="/planos" class="text-primary hover:underline font-semibold">Comparar planos</a>
+                  </div>
+                  <div class="grid grid-cols-3 gap-2">
+                    <button
+                      hlmBtn
+                      size="xs"
+                      [variant]="billing.planType === 'COMMISSION' ? 'default' : 'outline'"
+                      [disabled]="isChangingPlan() || billing.planType === 'COMMISSION'"
+                      (click)="onChangePlan('COMMISSION')"
+                    >
+                      Comissão
+                    </button>
+                    <button
+                      hlmBtn
+                      size="xs"
+                      [variant]="billing.planType === 'PRO' ? 'default' : 'outline'"
+                      [disabled]="isChangingPlan() || billing.planType === 'PRO'"
+                      (click)="onChangePlan('PRO')"
+                    >
+                      Pro (R$ 99,90)
+                    </button>
+                    <button
+                      hlmBtn
+                      size="xs"
+                      [variant]="billing.planType === 'SCALE' ? 'default' : 'outline'"
+                      [disabled]="isChangingPlan() || billing.planType === 'SCALE'"
+                      (click)="onChangePlan('SCALE')"
+                    >
+                      Scale (R$ 199,90)
+                    </button>
+                  </div>
+                </div>
+
+                @if (billing.planType !== 'COMMISSION') {
+                  <button
+                    hlmBtn
+                    size="sm"
+                    class="w-full gap-1.5 justify-center"
+                    [disabled]="isGeneratingInvoice()"
+                    (click)="onGenerateMonthlyPix()"
+                  >
+                    <ng-icon name="lucideQrCode" class="text-sm" />
+                    @if (isGeneratingInvoice()) {
+                      <span>Gerando Pix da Mensalidade...</span>
+                    } @else {
+                      <span>Pagar / Renovar via Pix ({{ (billing.nextInvoiceTotal ?? billing.monthlyFee) | currency:'BRL':'symbol':'1.2-2' }})</span>
+                    }
+                  </button>
+                }
 
                 @if (activePixInvoice(); as inv) {
                   @if (inv.qrCode) {

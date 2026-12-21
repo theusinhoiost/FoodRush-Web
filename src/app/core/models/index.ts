@@ -8,4 +8,5 @@ export * from './payment.models';
 export * from './admin.models';
 export * from './notification.models';
 export * from './coupon.models';
+export * from './referral.models';
 export * from './api-error.models';
