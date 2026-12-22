@@ -9,6 +9,7 @@ export interface RestaurantRequest {
   feePerKm?: number;
   maxDeliveryRadiusKm?: number | null;
   minOrderValue?: number;
+  referralCode?: string;
   address: AddressRequest;
 }
 

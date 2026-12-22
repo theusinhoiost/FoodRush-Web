@@ -96,6 +96,16 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'planos',
+    loadComponent: () =>
+      import('./features/plans/plans.component').then((m) => m.PlansComponent),
+  },
+  {
+    path: 'indique',
+    loadComponent: () =>
+      import('./features/referral/referral.component').then((m) => m.ReferralComponent),
+  },
+  {
     path: '**',
     redirectTo: 'restaurants',
   },

@@ -1,7 +1,7 @@
 import { Component, inject, signal, OnInit, OnDestroy, computed } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DecimalPipe } from '@angular/common';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { RestaurantService } from '../../../core/services/restaurant.service';
 import { AddressService } from '../../../core/services/address.service';
@@ -41,6 +41,7 @@ export class RegisterRestaurantComponent implements OnInit, OnDestroy {
   private readonly restaurantService = inject(RestaurantService);
   private readonly addressService = inject(AddressService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   protected readonly formatAddress = getFormattedAddress;
   protected readonly googleMapsUrl = getGoogleMapsUrl;
@@ -56,6 +57,7 @@ export class RegisterRestaurantComponent implements OnInit, OnDestroy {
   protected readonly useFullAddress = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly successMessage = signal<string | null>(null);
+  protected readonly referralApplied = signal(false);
 
   protected readonly isAdmin = computed(() => {
     return this.authService.currentUser()?.role === 'ADMIN';
@@ -70,6 +72,7 @@ export class RegisterRestaurantComponent implements OnInit, OnDestroy {
     feePerKm: [1.5, [Validators.min(0)]],
     maxDeliveryRadiusKm: [null as number | null, [Validators.min(0.5)]],
     minOrderValue: [0, [Validators.min(0)]],
+    referralCode: [''],
     address: this.fb.group({
       cep: [''],
       number: ['', [Validators.required]],
@@ -85,6 +88,20 @@ export class RegisterRestaurantComponent implements OnInit, OnDestroy {
     const user = this.authService.currentUser();
     if (user?.id) {
       this.restaurantForm.patchValue({ ownerId: user.id });
+    }
+    const queryRef = this.route.snapshot.queryParamMap.get('ref');
+    let storedRef: string | null = null;
+    if (typeof window !== 'undefined') {
+      try {
+        storedRef = window.localStorage.getItem('foodrush_ref_code');
+      } catch {
+        storedRef = null;
+      }
+    }
+    const refCode = (queryRef || storedRef || '').trim().toUpperCase();
+    if (refCode) {
+      this.restaurantForm.patchValue({ referralCode: refCode });
+      this.referralApplied.set(true);
     }
   }
 
@@ -217,6 +234,7 @@ export class RegisterRestaurantComponent implements OnInit, OnDestroy {
           ? Number(val.maxDeliveryRadiusKm)
           : null,
       minOrderValue: val.minOrderValue != null ? Number(val.minOrderValue) : 0,
+      referralCode: val.referralCode?.trim() ? val.referralCode.trim().toUpperCase() : undefined,
       address: {
         cep: val.address?.cep?.trim() || undefined,
         number: val.address!.number!.trim(),
@@ -234,6 +252,13 @@ export class RegisterRestaurantComponent implements OnInit, OnDestroy {
         const bannerFile = this.selectedBannerFile();
         const finishSuccess = () => {
           this.isLoading.set(false);
+          if (typeof window !== 'undefined') {
+            try {
+              window.localStorage.removeItem('foodrush_ref_code');
+            } catch {
+              // ignore
+            }
+          }
           this.successMessage.set(`Restaurante "${created.tradeName}" cadastrado com sucesso!`);
           setTimeout(() => {
             this.router.navigate(['/restaurants']);

@@ -12,6 +12,7 @@ import {
   AddressResponse,
   DayOfWeek,
   OperatingHour,
+  PlanType,
   ProblemDetail,
   RestaurantBillingResponse,
   RestaurantClosure,
@@ -93,6 +94,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
   protected readonly myRestaurant = signal<RestaurantResponse | null>(null);
   protected readonly myRestaurantBilling = signal<RestaurantBillingResponse | null>(null);
   protected readonly isGeneratingInvoice = signal(false);
+  protected readonly isChangingPlan = signal(false);
   protected readonly activePixInvoice = signal<RestaurantInvoiceResponse | null>(null);
   protected readonly billingFeedback = signal<string | null>(null);
   protected readonly allowQuickConnect = signal(false);
@@ -466,6 +468,46 @@ export class ProfileComponent implements OnInit, OnDestroy {
       void navigator.clipboard.writeText(qrCode);
       this.billingFeedback.set('Código Pix Copia e Cola copiado para a área de transferência!');
     }
+  }
+
+  onChangePlan(planType: PlanType): void {
+    const rest = this.myRestaurant();
+    if (!rest?.id || this.isChangingPlan()) return;
+    this.isChangingPlan.set(true);
+    this.billingFeedback.set(null);
+
+    this.restaurantService.changePlan(rest.id, planType).subscribe({
+      next: (updated) => {
+        this.isChangingPlan.set(false);
+        this.myRestaurantBilling.set(updated);
+        if (updated.pendingPlanType && updated.pendingPlanType !== updated.planType) {
+          this.billingFeedback.set(
+            `Downgrade para ${this.planLabel(updated.pendingPlanType)} agendado para o próximo ciclo de renovação.`
+          );
+        } else {
+          this.billingFeedback.set(
+            `Plano alterado para ${this.planLabel(updated.planType ?? planType)} com sucesso!`
+          );
+        }
+      },
+      error: (err: HttpErrorResponse) => {
+        this.isChangingPlan.set(false);
+        const problem = err.error as ProblemDetail | undefined;
+        this.billingFeedback.set(problem?.detail || 'Não foi possível alterar o plano.');
+      },
+    });
+  }
+
+  planLabel(plan?: PlanType | null): string {
+    if (plan === 'PRO') return 'Pro';
+    if (plan === 'SCALE') return 'Scale';
+    return 'Comissão';
+  }
+
+  proProgressPercent(billing: RestaurantBillingResponse): number {
+    const count = billing.cycleOrderCount ?? 0;
+    const limit = billing.includedOrdersPerCycle ?? 200;
+    return Math.min(100, Math.round((count / Math.max(limit, 1)) * 100));
   }
 
   loadRestaurantSchedule(restaurantId: string): void {

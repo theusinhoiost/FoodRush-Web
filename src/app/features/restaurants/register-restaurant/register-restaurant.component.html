@@ -156,7 +156,28 @@
             />
             <span class="text-[11px] text-muted-foreground">0 = sem pedido mínimo.</span>
           </div>
+
+          <div class="space-y-1.5">
+            <label hlmLabel for="referralCode">Código de Indicação (Opcional)</label>
+            <input
+              hlmInput
+              id="referralCode"
+              type="text"
+              formControlName="referralCode"
+              placeholder="Ex: AB12CD34"
+              class="w-full uppercase font-mono"
+              (input)="referralApplied.set(!!restaurantForm.get('referralCode')?.value?.trim())"
+            />
+            <span class="text-[11px] text-muted-foreground">Com indicação válida, você ganha 14 dias grátis.</span>
+          </div>
         </div>
+
+        @if (referralApplied()) {
+          <div class="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs font-semibold text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
+            <ng-icon name="lucideSparkles" class="text-sm text-emerald-500 shrink-0" />
+            <span>Você ganhou 14 dias grátis pela indicação!</span>
+          </div>
+        }
 
         @if (isAdmin()) {
           <div class="space-y-1.5">

@@ -952,6 +952,7 @@ export async function setupApiMocks(page: Page, customState?: MockState): Promis
     const initBillingFields = (r: any, idx: number) => {
       if (r.billingModel === undefined) {
         r.billingModel = idx === 0 ? 'COMMISSION' : 'SUBSCRIPTION';
+        r.planType = idx === 0 ? 'COMMISSION' : 'PRO';
         r.commissionRate = r.commissionRate ?? 10;
         r.monthlyFee = idx === 0 ? 99.9 : 129.9;
         r.subscriptionStatus = idx === 0 ? 'TRIAL' : 'ACTIVE';
@@ -975,6 +976,7 @@ export async function setupApiMocks(page: Page, customState?: MockState): Promis
           ownerEmail: 'restaurante@foodrush.com',
           commissionRate: r.commissionRate,
           billingModel: r.billingModel,
+          planType: r.planType,
           monthlyFee: r.monthlyFee,
           subscriptionStatus: r.subscriptionStatus,
           subscriptionExpiresAt: r.subscriptionExpiresAt,
@@ -996,6 +998,15 @@ export async function setupApiMocks(page: Page, customState?: MockState): Promis
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify(state.users),
+      });
+      return;
+    }
+
+    if (path === '/admin/referrals' && method === 'GET') {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify([]),
       });
       return;
     }
@@ -1034,6 +1045,7 @@ export async function setupApiMocks(page: Page, customState?: MockState): Promis
         initBillingFields(rest, 0);
         const body = request.postDataJSON();
         rest.billingModel = body.billingModel ?? rest.billingModel;
+        rest.planType = body.planType ?? rest.planType;
         if (body.commissionRate !== undefined) rest.commissionRate = Number(body.commissionRate);
         if (body.monthlyFee !== undefined) rest.monthlyFee = Number(body.monthlyFee);
         if (body.subscriptionStatus) rest.subscriptionStatus = body.subscriptionStatus;
@@ -1050,6 +1062,7 @@ export async function setupApiMocks(page: Page, customState?: MockState): Promis
             ownerEmail: 'restaurante@foodrush.com',
             commissionRate: rest.commissionRate,
             billingModel: rest.billingModel,
+            planType: rest.planType,
             monthlyFee: rest.monthlyFee,
             subscriptionStatus: rest.subscriptionStatus,
             subscriptionExpiresAt: rest.subscriptionExpiresAt,
@@ -1091,6 +1104,7 @@ export async function setupApiMocks(page: Page, customState?: MockState): Promis
             ownerEmail: 'restaurante@foodrush.com',
             commissionRate: rest.commissionRate,
             billingModel: rest.billingModel,
+            planType: rest.planType,
             monthlyFee: rest.monthlyFee,
             subscriptionStatus: rest.subscriptionStatus,
             subscriptionExpiresAt: rest.subscriptionExpiresAt,
@@ -1119,6 +1133,7 @@ export async function setupApiMocks(page: Page, customState?: MockState): Promis
           restaurantId: rest.id,
           tradeName: rest.tradeName,
           billingModel: rest.billingModel,
+          planType: rest.planType,
           commissionRate: rest.commissionRate,
           monthlyFee: rest.monthlyFee,
           subscriptionStatus: rest.subscriptionStatus,
