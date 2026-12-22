@@ -893,7 +893,7 @@
                   </div>
                 </div>
 
-                @if (billing.planType !== 'COMMISSION') {
+                @if (billing.planType !== 'COMMISSION' || billing.inActiveTrial) {
                   <button
                     hlmBtn
                     size="sm"
