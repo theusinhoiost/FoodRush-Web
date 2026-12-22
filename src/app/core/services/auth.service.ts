@@ -141,8 +141,14 @@ export class AuthService {
     );
   }
 
-  requestPasswordReset(identifier: string): Observable<{ message: string }> {
-    return this.http.post<{ message: string }>(`${this.baseUrl}/forgot-password`, { identifier });
+  requestPasswordReset(
+    identifier: string,
+    channel: 'EMAIL' | 'WHATSAPP' = 'EMAIL'
+  ): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.baseUrl}/forgot-password`, {
+      identifier,
+      channel,
+    });
   }
 
   confirmPasswordReset(
