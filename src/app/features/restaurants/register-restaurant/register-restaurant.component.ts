@@ -20,6 +20,7 @@ import {
   getOpenStreetMapUrl,
 } from '../../../core/models';
 import { NgIcon } from '@ng-icons/core';
+import { formatTwoDecimalsInput } from '../../../core/utils/currency';
 
 @Component({
   selector: 'app-register-restaurant',
@@ -68,10 +69,10 @@ export class RegisterRestaurantComponent implements OnInit, OnDestroy {
     tradeName: ['', [Validators.required, Validators.maxLength(120)]],
     cnpj: ['', [Validators.required]],
     phone: ['', [Validators.required]],
-    baseDeliveryFee: [6.9, [Validators.required, Validators.min(0)]],
-    feePerKm: [1.5, [Validators.min(0)]],
-    maxDeliveryRadiusKm: [null as number | null, [Validators.min(0.5)]],
-    minOrderValue: [0, [Validators.min(0)]],
+    baseDeliveryFee: ['6.90' as string | number, [Validators.required, Validators.min(0)]],
+    feePerKm: ['1.50' as string | number, [Validators.min(0)]],
+    maxDeliveryRadiusKm: [10 as number | null, [Validators.min(0.5)]],
+    minOrderValue: ['0.00' as string | number, [Validators.min(0)]],
     referralCode: [''],
     address: this.fb.group({
       cep: [''],
@@ -102,6 +103,13 @@ export class RegisterRestaurantComponent implements OnInit, OnDestroy {
     if (refCode) {
       this.restaurantForm.patchValue({ referralCode: refCode });
       this.referralApplied.set(true);
+    }
+  }
+
+  onFormatMoneyBlur(controlName: 'baseDeliveryFee' | 'feePerKm' | 'minOrderValue', event: Event): void {
+    const formatted = formatTwoDecimalsInput(event);
+    if (formatted !== null) {
+      this.restaurantForm.get(controlName)?.setValue(formatted, { emitEvent: false });
     }
   }
 
