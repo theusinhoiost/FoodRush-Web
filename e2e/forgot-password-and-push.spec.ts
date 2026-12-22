@@ -12,11 +12,12 @@ test.describe('Recuperação de Senha via WhatsApp OTP & Web Push na Navbar', ()
     await page.getByRole('link', { name: 'Esqueci minha senha' }).click();
 
     await expect(page).toHaveURL(/\/forgot-password/);
-    await expect(page.getByText('Recuperar Senha via WhatsApp')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Recuperar Senha' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /WhatsApp/i })).toBeDisabled();
 
     // Etapa 1: Solicitar código
     await page.fill('#identifier', 'cliente@foodrush.com');
-    await page.getByRole('button', { name: 'Enviar código no WhatsApp' }).click();
+    await page.getByRole('button', { name: 'Enviar código por e-mail' }).click();
 
     // Etapa 2: Validar código inválido (retorna ProblemDetail 422)
     await expect(page.locator('#otp-code')).toBeVisible();
