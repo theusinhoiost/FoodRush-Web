@@ -3,6 +3,7 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../../core/services/admin.service';
 import { ReferralService } from '../../../core/services/referral.service';
+import { formatBrl } from '../../../core/utils/currency';
 import {
   AdminRestaurantResponse,
   AdminUserResponse,
@@ -171,7 +172,7 @@ export class AdminDashboardComponent implements OnInit {
       next: (updated) => {
         this.referrals.update((list) => list.map((r) => (r.id === updated.id ? updated : r)));
         this.isUpdatingReferral.set(null);
-        this.showFeedback(`Indicação de ${updated.referrerName} marcada como PAGA (R$ ${updated.rewardAmount.toFixed(2)}).`);
+        this.showFeedback(`Indicação de ${updated.referrerName} marcada como PAGA (${formatBrl(updated.rewardAmount)}).`);
       },
       error: () => {
         this.isUpdatingReferral.set(null);
@@ -251,9 +252,9 @@ export class AdminDashboardComponent implements OnInit {
           this.isSavingCommission.set(null);
           this.showFeedback(
             updated.planType === 'SCALE'
-              ? `Plano Scale (R$ ${updated.monthlyFee.toFixed(2)}/mês) salvo para "${updated.tradeName}".`
+              ? `Plano Scale (${formatBrl(updated.monthlyFee)}/mês) salvo para "${updated.tradeName}".`
               : updated.planType === 'PRO' || updated.billingModel === 'SUBSCRIPTION'
-                ? `Plano Pro (R$ ${updated.monthlyFee.toFixed(2)}/mês) salvo para "${updated.tradeName}".`
+                ? `Plano Pro (${formatBrl(updated.monthlyFee)}/mês) salvo para "${updated.tradeName}".`
                 : `Plano Comissão (${updated.commissionRate}%) salvo para "${updated.tradeName}".`
           );
           this.adminService.getMetrics().subscribe({ next: (m) => this.metrics.set(m) });
