@@ -2,12 +2,15 @@ import { Component, inject, signal, OnInit, computed } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../../core/services/admin.service';
+import { ReferralService } from '../../../core/services/referral.service';
 import {
   AdminRestaurantResponse,
   AdminUserResponse,
   AdminMetricsResponse,
   BillingModel,
+  PlanType,
 } from '../../../core/models';
+import { ReferralResponse, ReferralStatus } from '../../../core/models/referral.models';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -31,27 +34,33 @@ import { NgIcon } from '@ng-icons/core';
 })
 export class AdminDashboardComponent implements OnInit {
   private readonly adminService = inject(AdminService);
+  private readonly referralService = inject(ReferralService);
 
-  protected readonly activeTab = signal<'RESTAURANTS' | 'USERS'>('RESTAURANTS');
+  protected readonly activeTab = signal<'RESTAURANTS' | 'USERS' | 'REFERRALS'>('RESTAURANTS');
   protected readonly isLoading = signal(false);
   protected readonly isSavingCommission = signal<string | null>(null);
   protected readonly isExtendingTrial = signal<string | null>(null);
+  protected readonly isUpdatingSuspension = signal<string | null>(null);
   protected readonly isTogglingUser = signal<string | null>(null);
+  protected readonly isUpdatingReferral = signal<string | null>(null);
   protected readonly feedbackMessage = signal<string | null>(null);
 
   protected readonly metrics = signal<AdminMetricsResponse | null>(null);
   protected readonly restaurants = signal<AdminRestaurantResponse[]>([]);
   protected readonly users = signal<AdminUserResponse[]>([]);
+  protected readonly referrals = signal<ReferralResponse[]>([]);
 
   // Search & Filter state
   protected userSearch = '';
   protected userRoleFilter: string = 'ALL';
   protected restaurantSearch = '';
-  protected readonly restaurantBillingFilter = signal<'ALL' | 'TRIAL' | 'SUBSCRIPTION' | 'COMMISSION'>('ALL');
+  protected readonly restaurantBillingFilter = signal<'ALL' | 'TRIAL' | 'COMMISSION' | 'PRO' | 'SCALE'>('ALL');
+  protected referralStatusFilter: string = 'ALL';
 
   // Local billing edit values
   protected commissionEdits: { [restaurantId: string]: number } = {};
   protected billingModelEdits: { [restaurantId: string]: BillingModel } = {};
+  protected planTypeEdits: { [restaurantId: string]: PlanType } = {};
   protected monthlyFeeEdits: { [restaurantId: string]: number } = {};
 
   protected readonly filteredUsers = computed(() => {
@@ -76,10 +85,12 @@ export class AdminDashboardComponent implements OnInit {
     const billingFilter = this.restaurantBillingFilter();
     if (billingFilter === 'TRIAL') {
       list = list.filter((r) => r.inActiveTrial);
-    } else if (billingFilter === 'SUBSCRIPTION') {
-      list = list.filter((r) => r.billingModel === 'SUBSCRIPTION');
     } else if (billingFilter === 'COMMISSION') {
-      list = list.filter((r) => r.billingModel === 'COMMISSION');
+      list = list.filter((r) => (r.planType ?? (r.billingModel === 'SUBSCRIPTION' ? 'PRO' : 'COMMISSION')) === 'COMMISSION');
+    } else if (billingFilter === 'PRO') {
+      list = list.filter((r) => (r.planType ?? (r.billingModel === 'SUBSCRIPTION' ? 'PRO' : 'COMMISSION')) === 'PRO');
+    } else if (billingFilter === 'SCALE') {
+      list = list.filter((r) => r.planType === 'SCALE');
     }
     if (this.restaurantSearch.trim()) {
       const q = this.restaurantSearch.toLowerCase().trim();
@@ -112,9 +123,11 @@ export class AdminDashboardComponent implements OnInit {
       next: (rests) => {
         this.restaurants.set(rests);
         rests.forEach((r) => {
+          const plan: PlanType = r.planType ?? (r.billingModel === 'SUBSCRIPTION' ? 'PRO' : 'COMMISSION');
           this.commissionEdits[r.id] = r.commissionRate;
           this.billingModelEdits[r.id] = r.billingModel ?? 'COMMISSION';
-          this.monthlyFeeEdits[r.id] = r.monthlyFee ?? 99.9;
+          this.planTypeEdits[r.id] = plan;
+          this.monthlyFeeEdits[r.id] = r.monthlyFee ?? (plan === 'SCALE' ? 199.9 : 99.9);
         });
         this.isLoading.set(false);
       },
@@ -127,12 +140,93 @@ export class AdminDashboardComponent implements OnInit {
       next: (u) => this.users.set(u),
       error: () => {},
     });
+
+    this.loadReferrals();
+  }
+
+  loadReferrals(): void {
+    const status = this.referralStatusFilter === 'ALL' ? undefined : (this.referralStatusFilter as ReferralStatus);
+    this.referralService.listAdminReferrals(status).subscribe({
+      next: (list) => this.referrals.set(list),
+      error: () => {},
+    });
+  }
+
+  onPlanTypeChange(restaurantId: string, plan: PlanType): void {
+    this.planTypeEdits[restaurantId] = plan;
+    if (plan === 'COMMISSION') {
+      this.billingModelEdits[restaurantId] = 'COMMISSION';
+    } else if (plan === 'PRO') {
+      this.billingModelEdits[restaurantId] = 'SUBSCRIPTION';
+      this.monthlyFeeEdits[restaurantId] = 99.9;
+    } else if (plan === 'SCALE') {
+      this.billingModelEdits[restaurantId] = 'SUBSCRIPTION';
+      this.monthlyFeeEdits[restaurantId] = 199.9;
+    }
+  }
+
+  markReferralPaid(ref: ReferralResponse): void {
+    this.isUpdatingReferral.set(ref.id);
+    this.referralService.markAsPaid(ref.id).subscribe({
+      next: (updated) => {
+        this.referrals.update((list) => list.map((r) => (r.id === updated.id ? updated : r)));
+        this.isUpdatingReferral.set(null);
+        this.showFeedback(`Indicação de ${updated.referrerName} marcada como PAGA (R$ ${updated.rewardAmount.toFixed(2)}).`);
+      },
+      error: () => {
+        this.isUpdatingReferral.set(null);
+        this.showFeedback('Erro ao marcar indicação como paga.');
+      },
+    });
+  }
+
+  blockReferral(ref: ReferralResponse): void {
+    const input = window.prompt(`Motivo do bloqueio da indicação ${ref.code}:`, 'Suspeita de autoindicação');
+    if (input === null) return;
+    const reason = input.trim() || 'Bloqueada pelo administrador';
+
+    this.isUpdatingReferral.set(ref.id);
+    this.referralService.blockReferral(ref.id, reason).subscribe({
+      next: (updated) => {
+        this.referrals.update((list) => list.map((r) => (r.id === updated.id ? updated : r)));
+        this.isUpdatingReferral.set(null);
+        this.showFeedback(`Indicação ${updated.code} bloqueada.`);
+      },
+      error: () => {
+        this.isUpdatingReferral.set(null);
+        this.showFeedback('Erro ao bloquear indicação.');
+      },
+    });
+  }
+
+  unblockReferral(ref: ReferralResponse): void {
+    this.isUpdatingReferral.set(ref.id);
+    this.referralService.unblockReferral(ref.id).subscribe({
+      next: (updated) => {
+        this.referrals.update((list) => list.map((r) => (r.id === updated.id ? updated : r)));
+        this.isUpdatingReferral.set(null);
+        this.showFeedback(`Indicação ${updated.code} desbloqueada.`);
+      },
+      error: () => {
+        this.isUpdatingReferral.set(null);
+        this.showFeedback('Erro ao desbloquear indicação.');
+      },
+    });
   }
 
   saveBilling(restaurant: AdminRestaurantResponse): void {
-    const billingModel = this.billingModelEdits[restaurant.id] ?? restaurant.billingModel ?? 'COMMISSION';
+    const planType: PlanType =
+      this.planTypeEdits[restaurant.id] ??
+      restaurant.planType ??
+      (restaurant.billingModel === 'SUBSCRIPTION' ? 'PRO' : 'COMMISSION');
+    const billingModel: BillingModel = planType === 'COMMISSION' ? 'COMMISSION' : 'SUBSCRIPTION';
     const commissionRate = this.commissionEdits[restaurant.id] ?? restaurant.commissionRate ?? 10;
-    const monthlyFee = this.monthlyFeeEdits[restaurant.id] ?? restaurant.monthlyFee ?? 99.9;
+    const monthlyFee =
+      planType === 'SCALE'
+        ? 199.9
+        : planType === 'PRO'
+          ? (this.monthlyFeeEdits[restaurant.id] ?? restaurant.monthlyFee ?? 99.9)
+          : 0;
 
     if (commissionRate < 0 || commissionRate > 100) {
       this.showFeedback('A taxa de comissão deve estar entre 0% e 100%');
@@ -147,6 +241,7 @@ export class AdminDashboardComponent implements OnInit {
     this.adminService
       .updateBilling(restaurant.id, {
         billingModel,
+        planType,
         commissionRate,
         monthlyFee,
       })
@@ -155,9 +250,11 @@ export class AdminDashboardComponent implements OnInit {
           this.restaurants.update((list) => list.map((r) => (r.id === updated.id ? updated : r)));
           this.isSavingCommission.set(null);
           this.showFeedback(
-            updated.billingModel === 'SUBSCRIPTION'
-              ? `Plano Mensal (R$ ${updated.monthlyFee.toFixed(2)}/mês) salvo para "${updated.tradeName}".`
-              : `Plano Comissão (${updated.commissionRate}%) salvo para "${updated.tradeName}".`
+            updated.planType === 'SCALE'
+              ? `Plano Scale (R$ ${updated.monthlyFee.toFixed(2)}/mês) salvo para "${updated.tradeName}".`
+              : updated.planType === 'PRO' || updated.billingModel === 'SUBSCRIPTION'
+                ? `Plano Pro (R$ ${updated.monthlyFee.toFixed(2)}/mês) salvo para "${updated.tradeName}".`
+                : `Plano Comissão (${updated.commissionRate}%) salvo para "${updated.tradeName}".`
           );
           this.adminService.getMetrics().subscribe({ next: (m) => this.metrics.set(m) });
         },
@@ -182,6 +279,37 @@ export class AdminDashboardComponent implements OnInit {
       error: () => {
         this.isExtendingTrial.set(null);
         this.showFeedback('Erro ao estender o período grátis.');
+      },
+    });
+  }
+
+  toggleRestaurantSuspension(restaurant: AdminRestaurantResponse): void {
+    const willSuspend = !restaurant.suspended;
+    let reason: string | undefined;
+
+    if (willSuspend) {
+      const input = window.prompt(
+        `Motivo da suspensão de "${restaurant.tradeName}":`,
+        'Descumprimento dos Termos de Uso'
+      );
+      if (input === null) return;
+      reason = input.trim() || 'Descumprimento dos Termos de Uso';
+    }
+
+    this.isUpdatingSuspension.set(restaurant.id);
+    this.adminService.updateSuspension(restaurant.id, willSuspend, reason).subscribe({
+      next: (updated) => {
+        this.restaurants.update((list) => list.map((r) => (r.id === updated.id ? updated : r)));
+        this.isUpdatingSuspension.set(null);
+        this.showFeedback(
+          willSuspend
+            ? `Restaurante "${updated.tradeName}" suspenso e removido da vitrine.`
+            : `Restaurante "${updated.tradeName}" reativado com sucesso.`
+        );
+      },
+      error: () => {
+        this.isUpdatingSuspension.set(null);
+        this.showFeedback('Erro ao atualizar suspensão do restaurante.');
       },
     });
   }

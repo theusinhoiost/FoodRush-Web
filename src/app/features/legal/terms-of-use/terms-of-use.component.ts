@@ -63,10 +63,12 @@ import { NgIcon } from '@ng-icons/core';
           </section>
 
           <section class="space-y-2">
-            <h2 class="text-base font-bold text-foreground">4. Pagamentos e Split Automático (Mercado Pago)</h2>
+            <h2 class="text-base font-bold text-foreground">4. Pagamentos, Planos e Reajustes</h2>
             <ul class="list-disc pl-5 space-y-1">
               <li>Os pagamentos via <strong>Pix</strong> e <strong>Cartão de Crédito</strong> são processados de forma segura pelo <strong>Mercado Pago</strong>.</li>
-              <li>Restaurantes parceiros devem conectar sua conta Mercado Pago via OAuth oficial para abrir a loja e receber o repasse automático (split payment), descontada a taxa de intermediação da plataforma FoodRush (padrão de 10%, salvo acordo específico).</li>
+              <li>Novos restaurantes parceiros recebem <strong>7 dias grátis (trial)</strong> com 0% de comissão da plataforma. Após esse período, o restaurante escolhe entre o <strong>Plano Comissão</strong> (sem mensalidade, padrão de 10% sobre vendas online via split automático) ou o <strong>Plano Mensal Fixo</strong> (padrão de R$ 99,90/mês com validade de 30 dias via Pix e 0% de comissão), salvo acordo específico registrado no painel.</li>
+              <li>Pedidos pagos na entrega (dinheiro ou maquininha) não entram na comissão online. As taxas padrão do próprio Mercado Pago sobre transações online são descontadas diretamente pelo meio de pagamento.</li>
+              <li>O FoodRush poderá atualizar planos, faixas de uso ou valores mediante <strong>aviso prévio mínimo de 30 dias</strong>. Valores de mensalidades já pagas e condições promocionais acordadas serão respeitados até o fim do período vigente.</li>
               <li>Cancelamentos e estornos seguem as regras do meio de pagamento utilizado e o estágio de preparo do pedido.</li>
             </ul>
           </section>

@@ -5,6 +5,7 @@ import { environment } from '../../../environments/environment';
 import {
   DeliveryFeeEstimateResponse,
   PageResponse,
+  PlanType,
   RestaurantBillingResponse,
   RestaurantClosure,
   RestaurantClosureRequest,
@@ -114,5 +115,11 @@ export class RestaurantService {
 
   generateMonthlyPixInvoice(id: string): Observable<RestaurantInvoiceResponse> {
     return this.http.post<RestaurantInvoiceResponse>(`${this.baseUrl}/${id}/billing/pix-invoice`, {});
+  }
+
+  changePlan(id: string, planType: PlanType): Observable<RestaurantBillingResponse> {
+    return this.http.patch<RestaurantBillingResponse>(`${this.baseUrl}/${id}/billing/plan`, {
+      planType,
+    });
   }
 }
