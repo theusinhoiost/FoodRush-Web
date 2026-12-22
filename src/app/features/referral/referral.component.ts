@@ -118,7 +118,7 @@ import { ReferralResponse } from '../../core/models/referral.models';
               <input hlmInput id="ref-doc" formControlName="referrerDocument" placeholder="Apenas números (11 ou 14 dígitos)" class="w-full" />
             </div>
             <div class="space-y-1.5">
-              <label hlmLabel for="ref-addr">Seu Endereço (opcional, antifraude)</label>
+              <label hlmLabel for="ref-addr">Seu Endereço (opcional)</label>
               <input hlmInput id="ref-addr" formControlName="referrerAddress" placeholder="Rua, número e CEP" class="w-full" />
             </div>
           </div>

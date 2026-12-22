@@ -72,8 +72,8 @@ import { NgIcon } from '@ng-icons/core';
         </div>
 
         <!-- Pro -->
-        <div hlmCard class="rounded-2xl border-2 border-primary shadow-xl p-6 flex flex-col justify-between space-y-6 relative">
-          <span class="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-primary text-primary-foreground px-3 py-0.5 text-[11px] font-extrabold uppercase tracking-wider shadow">
+        <div hlmCard class="rounded-2xl border-2 border-primary shadow-xl p-6 flex flex-col justify-between space-y-6 relative overflow-visible">
+          <span class="absolute -top-3.5 left-1/2 -translate-x-1/2 z-10 whitespace-nowrap rounded-full bg-primary text-primary-foreground px-3.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider shadow-md">
             Mais Popular
           </span>
           <div class="space-y-4">
