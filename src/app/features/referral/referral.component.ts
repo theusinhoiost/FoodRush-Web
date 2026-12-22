@@ -114,8 +114,8 @@ import { ReferralResponse } from '../../core/models/referral.models';
               <input hlmInput id="ref-pix" formControlName="referrerPixKey" placeholder="CPF, e-mail, telefone ou aleatória" class="w-full" />
             </div>
             <div class="space-y-1.5">
-              <label hlmLabel for="ref-doc">Seu CPF/CNPJ (opcional, antifraude)</label>
-              <input hlmInput id="ref-doc" formControlName="referrerDocument" placeholder="Apenas números" class="w-full" />
+              <label hlmLabel for="ref-doc">Seu CPF/CNPJ *</label>
+              <input hlmInput id="ref-doc" formControlName="referrerDocument" placeholder="Apenas números (11 ou 14 dígitos)" class="w-full" />
             </div>
             <div class="space-y-1.5">
               <label hlmLabel for="ref-addr">Seu Endereço (opcional, antifraude)</label>
@@ -128,7 +128,7 @@ import { ReferralResponse } from '../../core/models/referral.models';
           </button>
 
           <p class="text-[11px] text-muted-foreground text-center">
-            Autoindicação (mesmo CPF/CNPJ, telefone ou endereço do restaurante) bloqueia a recompensa.
+            Autoindicação (mesmo CPF/CNPJ, e-mail, telefone, chave Pix ou endereço do restaurante) bloqueia a recompensa.
             Quer ver os planos antes? <a routerLink="/planos" class="text-primary font-semibold hover:underline">Ver planos</a>.
           </p>
         </form>
@@ -150,7 +150,7 @@ export class ReferralComponent {
     referrerEmail: ['', [Validators.required, Validators.email, Validators.maxLength(120)]],
     referrerPhone: ['', [Validators.required, Validators.maxLength(20)]],
     referrerPixKey: ['', [Validators.required, Validators.maxLength(150)]],
-    referrerDocument: [''],
+    referrerDocument: ['', [Validators.required, Validators.maxLength(20)]],
     referrerAddress: [''],
   });
 
@@ -170,7 +170,7 @@ export class ReferralComponent {
         referrerEmail: val.referrerEmail,
         referrerPhone: val.referrerPhone,
         referrerPixKey: val.referrerPixKey,
-        referrerDocument: val.referrerDocument || undefined,
+        referrerDocument: val.referrerDocument.trim(),
         referrerAddress: val.referrerAddress || undefined,
       })
       .subscribe({

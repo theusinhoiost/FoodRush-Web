@@ -11,7 +11,7 @@ export interface ReferralCreateRequest {
   referrerName: string;
   referrerEmail: string;
   referrerPhone: string;
-  referrerDocument?: string;
+  referrerDocument: string;
   referrerAddress?: string;
   referrerPixKey: string;
 }
