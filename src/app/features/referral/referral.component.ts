@@ -127,8 +127,12 @@ import { ReferralResponse } from '../../core/models/referral.models';
             {{ isSubmitting() ? 'Gerando link...' : 'Gerar Meu Link de Indicação' }}
           </button>
 
-          <p class="text-[11px] text-muted-foreground text-center">
-            Autoindicação (mesmo CPF/CNPJ, e-mail, telefone, chave Pix ou endereço do restaurante) bloqueia a recompensa.
+          <p class="text-[11px] text-muted-foreground text-center leading-relaxed">
+            Ao gerar seu link, você concorda com os
+            <a routerLink="/terms" class="text-primary font-semibold hover:underline">Termos de Uso</a>
+            e a
+            <a routerLink="/privacy" class="text-primary font-semibold hover:underline">Política de Privacidade</a>
+            (incluindo as regras de auditoria e bloqueio por autoindicação).
             Quer ver os planos antes? <a routerLink="/planos" class="text-primary font-semibold hover:underline">Ver planos</a>.
           </p>
         </form>
