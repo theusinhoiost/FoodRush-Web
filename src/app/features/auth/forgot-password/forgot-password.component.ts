@@ -33,13 +33,13 @@ import { NgIcon } from '@ng-icons/core';
               <ng-icon name="lucideShieldCheck" class="size-6 text-white" />
             </div>
             <h2 hlmCardTitle class="text-2xl font-extrabold tracking-tight">
-              Recuperar Senha via WhatsApp
+              Recuperar Senha
             </h2>
             <p hlmCardDescription class="text-xs text-muted-foreground">
               @if (step() === 'request') {
-                Informe seu e-mail ou celular cadastrado para receber um código de 6 dígitos no WhatsApp
+                Informe seu e-mail ou celular cadastrado para receber um código de 6 dígitos
               } @else if (step() === 'verify') {
-                Digite o código de 6 dígitos recebido no WhatsApp e escolha sua nova senha
+                Digite o código de 6 dígitos recebido no seu e-mail e escolha sua nova senha
               } @else {
                 Sua senha foi redefinida com sucesso!
               }
@@ -64,9 +64,28 @@ import { NgIcon } from '@ng-icons/core';
             }
 
             @if (step() === 'request') {
+              <div class="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  class="flex items-center justify-center gap-1.5 rounded-xl border-2 border-primary bg-primary/10 px-3 py-2 text-xs font-bold text-primary"
+                >
+                  <ng-icon name="lucideMail" class="size-3.5" />
+                  <span>E-mail</span>
+                </button>
+                <button
+                  type="button"
+                  disabled
+                  title="Envio por WhatsApp estará disponível em breve"
+                  class="flex items-center justify-center gap-1.5 rounded-xl border border-border bg-muted/40 px-3 py-2 text-xs font-semibold text-muted-foreground opacity-70 cursor-not-allowed"
+                >
+                  <span>WhatsApp</span>
+                  <span class="rounded-full bg-muted px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider">Em breve</span>
+                </button>
+              </div>
+
               <form [formGroup]="requestForm" (ngSubmit)="onRequestCode()" class="space-y-4">
                 <div class="space-y-1.5">
-                  <label hlmLabel for="identifier">E-mail ou Celular (WhatsApp)</label>
+                  <label hlmLabel for="identifier">E-mail ou Celular cadastrado</label>
                   <input
                     hlmInput
                     id="identifier"
@@ -92,7 +111,7 @@ import { NgIcon } from '@ng-icons/core';
                   @if (isLoading()) {
                     <span>Enviando código...</span>
                   } @else {
-                    <span>Enviar código no WhatsApp</span>
+                    <span>Enviar código por e-mail</span>
                   }
                 </button>
               </form>
@@ -193,7 +212,7 @@ import { NgIcon } from '@ng-icons/core';
                   [disabled]="isLoading()"
                   class="w-full text-center text-xs font-semibold text-primary hover:underline pt-1"
                 >
-                  Não recebeu? Reenviar código no WhatsApp
+                  Não recebeu? Reenviar código por e-mail
                 </button>
               </form>
             }
@@ -302,12 +321,12 @@ export class ForgotPasswordComponent {
     this.errorMessage.set(null);
     this.infoMessage.set(null);
 
-    this.authService.requestPasswordReset(identifier).subscribe({
+    this.authService.requestPasswordReset(identifier, 'EMAIL').subscribe({
       next: (res) => {
         this.isLoading.set(false);
         this.infoMessage.set(
           res.message ||
-            'Se existir uma conta vinculada, enviaremos um código de 6 dígitos no WhatsApp cadastrado.'
+            'Se existir uma conta vinculada, enviaremos um código de 6 dígitos para o seu e-mail cadastrado.'
         );
         this.step.set('verify');
       },

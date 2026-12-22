@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideIcons } from '@ng-icons/core';
-import { lucideArrowLeft, lucideCheckCircle2, lucideShieldCheck } from '@ng-icons/lucide';
+import { lucideArrowLeft, lucideCheckCircle2, lucideMail, lucideShieldCheck } from '@ng-icons/lucide';
 import { ForgotPasswordComponent } from './forgot-password.component';
 import { environment } from '../../../../environments/environment';
 
@@ -17,7 +17,7 @@ describe('ForgotPasswordComponent', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        provideIcons({ lucideShieldCheck, lucideCheckCircle2, lucideArrowLeft }),
+        provideIcons({ lucideShieldCheck, lucideCheckCircle2, lucideArrowLeft, lucideMail }),
       ],
     }).compileComponents();
 
@@ -38,11 +38,11 @@ describe('ForgotPasswordComponent', () => {
 
     const req = httpMock.expectOne(`${environment.apiUrl}/auth/forgot-password`);
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ identifier: 'cliente@foodrush.com' });
-    req.flush({ message: 'Código enviado no WhatsApp!' });
+    expect(req.request.body).toEqual({ identifier: 'cliente@foodrush.com', channel: 'EMAIL' });
+    req.flush({ message: 'Código enviado por e-mail!' });
 
     expect(component.step()).toBe('verify');
-    expect(component.infoMessage()).toBe('Código enviado no WhatsApp!');
+    expect(component.infoMessage()).toBe('Código enviado por e-mail!');
   });
 
   it('should show error when new passwords do not match', () => {
