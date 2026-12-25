@@ -112,7 +112,7 @@
               </p>
               <div class="mt-1 flex items-center gap-1.5">
                 <span hlmBadge variant="secondary" class="text-[10px]">
-                  {{ authService.currentUser()?.role }}
+                  {{ roleLabel(authService.currentUser()?.role) }}
                 </span>
                 <span class="text-[10px] text-muted-foreground font-mono">
                   ID: {{ authService.currentUser()?.id?.slice(0, 8) }}...
@@ -1206,7 +1206,7 @@
                   <div class="space-y-1.5">
                     <div class="flex items-center gap-2">
                       <span class="font-bold text-sm">{{ u.name }}</span>
-                      <span hlmBadge variant="secondary" class="text-[10px]">{{ u.role }}</span>
+                      <span hlmBadge variant="secondary" class="text-[10px]">{{ roleLabel(u.role) }}</span>
                       @if (u.active) {
                         <span class="rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 text-[10px] font-semibold">
                           Ativo

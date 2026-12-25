@@ -121,7 +121,7 @@ test.describe('Menu por perfil', () => {
   }
 });
 
-test('no login, as abas de outro perfil não piscam enquanto a conta carrega', async ({ page }) => {
+test('login mostra a tela de carregamento até a conta chegar, sem piscar o menu de outro perfil', async ({ page }) => {
   await setupApiMocks(page);
   let release!: () => void;
   const released = new Promise<void>((resolve) => (release = resolve));
@@ -137,6 +137,32 @@ test('no login, as abas de outro perfil não piscam enquanto a conta carrega', a
   const menu = page.locator('header nav a');
   await expect(page.getByRole('button', { name: 'Sair' })).toBeVisible();
   await expect(menu).toHaveText(['Restaurantes']);
+  const loading = page.getByTestId('login-loading');
+  await expect(loading).toContainText('Entrando na sua conta...');
+  expect(await loading.boundingBox()).toEqual({ x: 0, y: 0, ...page.viewportSize()! });
   release();
+  await expect(loading).toHaveCount(0);
+  await expect(page).toHaveURL(/\/restaurants/);
+  await expect(page.locator('header')).not.toContainText('RESTAURANT');
   await expect(menu).toHaveText(['Painel KDS', 'Restaurantes']);
+});
+
+test('a tela de carregamento some quando a senha está errada ou a conta não carrega', async ({ page }) => {
+  await setupApiMocks(page);
+  await page.goto('/login');
+  await page.fill('#email', 'entregador@foodrush.com');
+  await page.fill('#password', 'senha-errada');
+  await page.getByRole('button', { name: 'Entrar na Plataforma' }).click();
+  await expect(page.getByRole('button', { name: 'Entrar na Plataforma' })).toBeEnabled();
+  await expect(page.getByTestId('login-loading')).toHaveCount(0);
+
+  await page.route('**/api/v1/users/me', (route) => route.abort());
+  await page.fill('#password', '123456');
+  await page.getByRole('button', { name: 'Entrar na Plataforma' }).click();
+  await expect(page).not.toHaveURL(/\/login/);
+  await expect(page.getByTestId('login-loading')).toHaveCount(0);
+
+  await page.goto('/profile');
+  await expect(page.getByText('Entregador', { exact: true })).toBeVisible();
+  await expect(page.getByText('COURIER')).toHaveCount(0);
 });

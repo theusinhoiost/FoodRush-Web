@@ -10,6 +10,8 @@ import { RestaurantService } from '../../core/services/restaurant.service';
 import { PaymentService } from '../../core/services/payment.service';
 import {
   AddressRequest,
+  USER_ROLE_LABELS,
+  UserRole,
   AddressResponse,
   DayOfWeek,
   OperatingHour,
@@ -163,6 +165,10 @@ export class ProfileComponent implements OnInit, OnDestroy {
 
   protected readonly formatAddress = getFormattedAddress;
   protected readonly googleMapsUrl = getGoogleMapsUrl;
+
+  protected roleLabel(role?: UserRole): string {
+    return role ? USER_ROLE_LABELS[role] : '';
+  }
 
   protected readonly rightPanelTab = signal<'USERS' | 'ADDRESSES'>('USERS');
   protected readonly users = signal<UserResponse[]>([]);

@@ -282,9 +282,6 @@
             <span class="text-xs font-semibold leading-tight max-w-27.5 truncate">
               {{ authService.currentUser()?.name || 'Minha conta' }}
             </span>
-            <span class="text-[10px] text-muted-foreground leading-none">
-              {{ authService.currentUser()?.role }}
-            </span>
           </div>
         </a>
         <button hlmBtn variant="outline" size="sm" class="gap-1.5" (click)="onLogout()">
