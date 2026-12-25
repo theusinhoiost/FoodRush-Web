@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, PLATFORM_ID, effect, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
 import { CurrencyPipe, DecimalPipe, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -45,6 +45,7 @@ export class DeliveriesComponent implements OnInit, OnDestroy {
   protected readonly loadError = signal(false);
   protected readonly available = signal<Delivery[]>([]);
   protected readonly mine = signal<Delivery[]>([]);
+  protected readonly isDemo = computed(() => [...this.mine(), ...this.available()].some((d) => d.demo));
   protected readonly isLoading = signal(true);
   protected readonly isBusy = signal(false);
   protected readonly error = signal<string | null>(null);

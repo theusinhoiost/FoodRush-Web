@@ -930,6 +930,7 @@ export async function setupApiMocks(page: Page, customState?: MockState): Promis
       customerName: assigned ? o.customerName : null,
       customerPhone: assigned ? '11991112222' : null,
       items: assigned ? o.items.map((i: any) => `${i.quantity}x ${i.menuItemName}`) : null,
+      demo: !!state.demoCourier,
     });
     state.courierOnline ??= true;
     if (state.demoCourier && path.startsWith('/deliveries/') && method !== 'GET') {

@@ -54,6 +54,7 @@ test.describe('Entregador por convite', () => {
 
     const available = page.getByTestId('available-deliveries');
     await expect(available).toContainText('Bela Vista');
+    await expect(page.getByTestId('demo-deliveries')).toHaveCount(0);
     await expect(available).not.toContainText('Avenida Paulista');
     await expect(available).not.toContainText('Matheus Cliente');
     await available.getByRole('button', { name: 'Aceitar entrega' }).click();
@@ -115,6 +116,7 @@ test.describe('Entregador por convite', () => {
     state.demoCourier = true;
     await setupApiMocks(page, state);
     await login(page, 'entregador@foodrush.com');
+    await expect(page.getByTestId('demo-deliveries')).toContainText('Entregas de exemplo');
     await page.getByRole('switch').click();
     await expect(page.getByText(/desativada no modo demonstração/).first()).toBeVisible();
     await expect(page.getByRole('switch')).toBeChecked();

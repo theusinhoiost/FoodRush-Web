@@ -65,4 +65,6 @@ export interface Delivery {
   customerName: string | null;
   customerPhone: string | null;
   items: string[] | null;
+  /** Entrega de exemplo da conta de demonstração. */
+  demo?: boolean;
 }

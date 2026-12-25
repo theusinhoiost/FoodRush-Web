@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- **Área do entregador (`features/courier`):** botão online/offline, aba **Ganhos e histórico** (hoje, semana e mês) e rota no Waze além do Google Maps. A conta demo vê dados de exemplo identificados. O KDS indica entregadores offline.
+- **Área do entregador (`features/courier`):** botão online/offline, aba **Ganhos e histórico** (hoje, semana e mês) e rota no Waze além do Google Maps. A conta demo vê entregas, ganhos e histórico de exemplo identificados. O KDS indica entregadores offline.
 - **Mapa do endereço em `/profile` (`shared/address-map`):** o botão "Preview Mapa" virou **Ver no mapa** e mostra o OpenStreetMap na própria tela, com aviso para endereço incompleto ou não encontrado.
 - **Skeletons (`shared/skeleton`):** entregas, pedidos e endereços carregam com cards no formato do conteúdo final.
 

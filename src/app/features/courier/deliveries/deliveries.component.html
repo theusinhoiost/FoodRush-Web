@@ -62,6 +62,11 @@
   @if (isLoading()) {
     <app-skeleton-cards message="Carregando entregas..." />
   } @else if (online() !== null) {
+  @if (isDemo()) {
+    <p class="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-300" data-testid="demo-deliveries">
+      <strong>Dados de demonstração.</strong> Entregas de exemplo; nenhuma ação é salva.
+    </p>
+  }
   <section class="space-y-3" data-testid="my-deliveries">
     <h2 class="text-base font-bold">Minhas entregas ({{ mine().length }})</h2>
     @for (d of mine(); track d.orderId) {
