@@ -1,5 +1,5 @@
 import { Component, ElementRef, inject, PLATFORM_ID, signal, computed, viewChild } from '@angular/core';
-import { isPlatformBrowser, CurrencyPipe, DatePipe } from '@angular/common';
+import { isPlatformBrowser, CurrencyPipe, DatePipe, DOCUMENT } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { CartService } from '../../core/services/cart.service';
@@ -25,6 +25,7 @@ export class NavbarComponent {
   protected readonly notificationService = inject(NotificationService);
   protected readonly webPushService = inject(WebPushService);
   private readonly router = inject(Router);
+  private readonly document = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
   protected readonly isDark = signal(false);
   protected readonly showNotifications = signal(false);
@@ -49,6 +50,21 @@ export class NavbarComponent {
     const role = this.authService.currentUser()?.role;
     return !this.isProfilePending() && role !== 'RESTAURANT' && role !== 'ADMIN';
   });
+
+  /** Leva até a sacola, que fica na página do restaurante dos itens. */
+  protected async openCart(): Promise<void> {
+    const target = `/restaurants/${this.cartService.restaurantId()}`;
+    const current = this.router.url.split(/[?#]/)[0];
+    if (current === target) {
+      this.document.getElementById('checkout')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    // O Angular reaproveita a tela entre dois restaurantes; passar pela lista força carregar o certo.
+    if (current.startsWith('/restaurants/')) {
+      await this.router.navigateByUrl('/restaurants', { skipLocationChange: true });
+    }
+    await this.router.navigate([target], { fragment: 'checkout' });
+  }
 
   protected readonly canAccessKds = computed(() => {
     const role = this.authService.currentUser()?.role;

@@ -105,7 +105,7 @@ test.describe('Menu por perfil', () => {
         const dish = page.locator('[hlmCard]').filter({ hasText: 'Batata Rústica com Alecrim' }).first();
         await dish.getByRole('button', { name: 'Adicionar' }).click();
         await page.getByRole('button', { name: /Confirmar e Adicionar à Sacola/i }).click();
-        await expect(page.locator('header a[href="/restaurants/rest-001"]')).toBeVisible();
+        await expect(page.getByTestId('navbar-cart')).toBeVisible();
       }
       for (const width of [768, 1024, 1280]) {
         await page.setViewportSize({ width, height: 800 });
