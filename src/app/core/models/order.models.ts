@@ -85,5 +85,10 @@ export interface OrderResponse {
   changeFor?: number | null;
   couponCode?: string | null;
   discountAmount?: number;
+  /** Só é enviado ao cliente do pedido. */
+  deliveryCode?: string | null;
+  courierId?: string | null;
+  courierName?: string | null;
+  deliveryIssue?: string | null;
 }
 

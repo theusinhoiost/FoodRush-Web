@@ -44,6 +44,10 @@ export class NavbarComponent {
     return this.authService.currentUser()?.role === 'ADMIN';
   });
 
+  protected readonly isCourier = computed(() => {
+    return this.authService.currentUser()?.role === 'COURIER';
+  });
+
   constructor() {
     if (isPlatformBrowser(this.platformId)) {
       const saved = localStorage.getItem('foodrush_theme');
@@ -87,7 +91,9 @@ export class NavbarComponent {
   openNotification(item: NotificationEvent): void {
     this.notificationService.markAsRead(item.id);
     this.showNotifications.set(false);
-    if (item.audience === 'RESTAURANT' && item.type === 'NEW_PAID_ORDER') {
+    if (item.audience === 'COURIER') {
+      this.router.navigate(['/entregas']);
+    } else if (item.audience === 'RESTAURANT' && item.type === 'NEW_PAID_ORDER') {
       this.router.navigate(['/kds']);
     } else {
       this.router.navigate(['/orders', item.orderId]);

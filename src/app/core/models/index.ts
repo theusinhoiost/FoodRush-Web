@@ -4,6 +4,7 @@ export * from './user.models';
 export * from './restaurant.models';
 export * from './menu.models';
 export * from './order.models';
+export * from './courier.models';
 export * from './payment.models';
 export * from './admin.models';
 export * from './notification.models';

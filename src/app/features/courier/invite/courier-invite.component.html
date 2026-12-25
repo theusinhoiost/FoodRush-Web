@@ -1,0 +1,71 @@
+<div class="flex min-h-[calc(100vh-8rem)] items-center justify-center p-4">
+  <div hlmCard class="w-full max-w-md rounded-2xl border-border/80 p-6 shadow-xl space-y-5">
+    <div class="text-center space-y-1">
+      <h1 class="text-2xl font-extrabold tracking-tight">Convite de entregador</h1>
+      @if (invite(); as inv) {
+        <p class="text-sm text-muted-foreground">
+          <strong class="text-foreground">{{ inv.restaurantName }}</strong> convidou você para fazer entregas.
+        </p>
+      }
+    </div>
+
+    @if (error()) {
+      <div role="alert" class="rounded-xl border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">
+        {{ error() }}
+      </div>
+    }
+
+    @if (invite()) {
+      @if (authService.isAuthenticated()) {
+        @if (canAccept()) {
+          <p class="text-sm text-center">
+            Entrar na equipe com a conta <strong>{{ authService.currentUser()?.email }}</strong>?
+          </p>
+          <button hlmBtn type="button" class="w-full" [disabled]="isBusy()" (click)="accept()">Aceitar convite</button>
+        } @else {
+          <p class="text-sm text-center text-muted-foreground">
+            Você está em uma conta de restaurante ou administrador. Saia e abra o link com a conta do entregador.
+          </p>
+        }
+      } @else {
+        <form [formGroup]="form" (ngSubmit)="register()" class="space-y-3">
+          <div class="space-y-1.5">
+            <label hlmLabel for="name">Nome completo *</label>
+            <input hlmInput id="name" type="text" autocomplete="name" formControlName="name" class="w-full" />
+          </div>
+          <div class="space-y-1.5">
+            <label hlmLabel for="email">E-mail *</label>
+            <input hlmInput id="email" type="email" autocomplete="email" formControlName="email" class="w-full" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="space-y-1.5">
+              <label hlmLabel for="phone">Celular (DDD) *</label>
+              <input hlmInput id="phone" type="tel" autocomplete="tel" formControlName="phone" placeholder="11991112222" class="w-full" />
+            </div>
+            <div class="space-y-1.5">
+              <label hlmLabel for="cpf">CPF *</label>
+              <input hlmInput id="cpf" type="text" inputmode="numeric" formControlName="cpf" class="w-full" />
+            </div>
+          </div>
+          <div class="space-y-1.5">
+            <label hlmLabel for="password">Senha *</label>
+            <input hlmInput id="password" type="password" autocomplete="new-password" formControlName="password" class="w-full" />
+            <p class="text-[11px] text-muted-foreground">Mínimo de 8 caracteres, com 1 maiúscula e 1 caractere especial.</p>
+          </div>
+          <label class="flex items-start gap-2 text-xs">
+            <input type="checkbox" id="accept-terms" formControlName="acceptTerms" class="mt-0.5" />
+            <span>
+              Li e aceito os <a routerLink="/terms" target="_blank" class="text-primary underline">Termos de Uso</a> e a
+              <a routerLink="/privacy" target="_blank" class="text-primary underline">Política de Privacidade</a>.
+            </span>
+          </label>
+          <button hlmBtn type="submit" class="w-full" [disabled]="isBusy()">Criar conta e entrar na equipe</button>
+        </form>
+        <p class="text-center text-sm">
+          Já tem conta?
+          <a routerLink="/login" [queryParams]="{ returnUrl: inviteUrl }" class="font-semibold text-primary hover:underline">Entrar</a>
+        </p>
+      }
+    }
+  </div>
+</div>

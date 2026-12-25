@@ -77,7 +77,9 @@ O tipo `UserRole` possui 4 valores: `'CLIENT' | 'RESTAURANT' | 'COURIER' | 'ADMI
 | Abrir / Fechar loja na listagem de restaurantes | **Não** | **Não** | **Sim** | **Sim** |
 | Ver link/banner "Seja Parceiro" (`/register/restaurant`) | Sim | Sim | **Não** | Sim |
 | Acessar "Meus Pedidos" (`/orders`) | Sim | Sim | Sim | Sim |
-| Acessar "Painel KDS" (`/kds`) e avançar status de pedido | **Não** | **Sim** | **Sim** | **Sim** |
+| Acessar "Painel KDS" (`/kds`) e avançar status de pedido | **Não** | **Não** | **Sim** | **Sim** |
+| Acessar "Entregas" (`/entregas`) das lojas em que é da equipe | **Não** | **Sim** | **Não** | **Não** |
+| Convidar e remover entregadores (`/profile`) e escolher o entregador no KDS | **Não** | **Não** | **Sim** | **Sim** |
 | Editar próprio perfil e endereço principal (`/profile`) | Sim | Sim | Sim | Sim |
 | Ver lista de "Usuários Cadastrados" e console de endereços em `/profile` | **Não** | **Não** | **Não** | **Sim** |
 

@@ -69,7 +69,7 @@ import { NotificationEvent } from '../../core/models';
                 (click)="onOpenToast(toast)"
                 class="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline pt-0.5"
               >
-                <span>{{ toast.audience === 'RESTAURANT' ? 'Abrir Painel KDS' : 'Ver Pedido' }}</span>
+                <span>{{ targetLabel(toast) }}</span>
                 <ng-icon name="lucideChevronRight" class="text-xs" />
               </a>
             </div>
@@ -82,7 +82,15 @@ import { NotificationEvent } from '../../core/models';
 export class NotificationToastsComponent {
   protected readonly notificationService = inject(NotificationService);
 
+  protected targetLabel(toast: NotificationEvent): string {
+    if (toast.audience === 'COURIER') return 'Ver Entregas';
+    return this.targetRoute(toast)[0] === '/kds' ? 'Abrir Painel KDS' : 'Ver Pedido';
+  }
+
   protected targetRoute(toast: NotificationEvent): string[] {
+    if (toast.audience === 'COURIER') {
+      return ['/entregas'];
+    }
     if (toast.audience === 'RESTAURANT' && toast.type === 'NEW_PAID_ORDER') {
       return ['/kds'];
     }

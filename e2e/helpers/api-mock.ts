@@ -7,6 +7,9 @@ export interface MockState {
   orders: any[];
   sseNotifications?: any[];
   scheduleByRestaurant?: Record<string, any>;
+  couriers?: any[];
+  /** Sessão simulada; lojas começam sem entregadores, como na API. */
+  courierInviteToken?: string;
 }
 
 export function createInitialMockState(): MockState {
@@ -859,6 +862,123 @@ export async function setupApiMocks(page: Page, customState?: MockState): Promis
         body: JSON.stringify(order),
       });
       return;
+    }
+
+    // 18c. COURIERS: equipe, convite e entregas
+    const json = (status: number, body?: unknown) =>
+      route.fulfill({
+        status,
+        contentType: status >= 400 ? 'application/problem+json' : 'application/json',
+        body: body === undefined ? '' : JSON.stringify(body),
+      });
+    state.couriers ??= [];
+
+    const teamMatch = path.match(/^\/couriers\/restaurant\/([^/]+)(?:\/([^/]+))?$/);
+    if (teamMatch) {
+      if (method === 'GET') return json(200, state.couriers);
+      if (method === 'POST') {
+        state.courierInviteToken = 'convite-e2e';
+        return json(201, {
+          token: state.courierInviteToken,
+          restaurantName: state.restaurants[0].tradeName,
+          expiresAt: new Date(Date.now() + 7 * 86400000).toISOString(),
+        });
+      }
+      state.couriers = state.couriers.filter((c) => c.id !== teamMatch[2]);
+      return json(204);
+    }
+
+    const inviteMatch = path.match(/^\/courier-invites\/([^/]+)(?:\/(register|accept))?$/);
+    if (inviteMatch) {
+      if (inviteMatch[1] !== state.courierInviteToken) {
+        return json(422, { detail: 'Convite inválido, expirado ou já utilizado. Peça um novo link ao restaurante.' });
+      }
+      if (method === 'GET') {
+        return json(200, {
+          token: null,
+          restaurantName: state.restaurants[0].tradeName,
+          expiresAt: new Date(Date.now() + 7 * 86400000).toISOString(),
+        });
+      }
+      let member = resolveAuthUser();
+      if (inviteMatch[2] === 'register') {
+        member = { ...request.postDataJSON(), id: `courier-${Date.now()}`, active: true };
+        state.users.push(member);
+      }
+      member.role = 'COURIER';
+      state.couriers.push({ id: member.id, name: member.name, phone: member.phone });
+      state.courierInviteToken = undefined;
+      return json(inviteMatch[2] === 'register' ? 201 : 204);
+    }
+
+    const toDelivery = (o: any, assigned: boolean) => ({
+      orderId: o.id,
+      status: o.status,
+      restaurantName: o.restaurantName,
+      restaurantAddress: 'Rua da Loja, 10',
+      neighborhood: 'Bela Vista',
+      distanceKm: 2.4,
+      deliveryFee: o.deliveryFee,
+      total: o.total,
+      paymentMethod: o.paymentMethod ?? 'ONLINE',
+      changeFor: o.changeFor ?? null,
+      createdAt: o.createdAt,
+      deliveryAddress: assigned ? o.deliveryAddress : null,
+      customerName: assigned ? o.customerName : null,
+      customerPhone: assigned ? '11991112222' : null,
+      items: assigned ? o.items.map((i: any) => `${i.quantity}x ${i.menuItemName}`) : null,
+    });
+    if (path === '/deliveries/available') {
+      return json(
+        200,
+        state.orders
+          .filter((o) => o.status === 'READY' && !o.courierId && !o.deliveryIssue)
+          .map((o) => toDelivery(o, false))
+      );
+    }
+    if (path === '/deliveries/mine') {
+      const me = resolveAuthUser();
+      return json(
+        200,
+        state.orders
+          .filter((o) => o.courierId === me?.id && !['DELIVERED', 'CANCELED'].includes(o.status))
+          .map((o) => toDelivery(o, true))
+      );
+    }
+    const deliveryMatch = path.match(/^\/deliveries\/([^/]+)\/(claim|start|complete|return|courier)$/);
+    if (deliveryMatch) {
+      const order = state.orders.find((o) => o.id === deliveryMatch[1]);
+      const body = request.postDataJSON();
+      switch (deliveryMatch[2]) {
+        case 'claim': {
+          const me = resolveAuthUser();
+          order.courierId = me.id;
+          order.courierName = me.name;
+          return json(200, toDelivery(order, true));
+        }
+        case 'start':
+          order.status = 'IN_ROUTE';
+          return json(200, toDelivery(order, true));
+        case 'complete':
+          if (body.code !== order.deliveryCode) {
+            return json(422, { detail: 'Código incorreto. Confira com o cliente.' });
+          }
+          order.status = 'DELIVERED';
+          return json(204);
+        case 'return':
+          if (order.status === 'IN_ROUTE') {
+            order.status = 'READY';
+            order.deliveryIssue = body.reason;
+          }
+          order.courierId = null;
+          order.courierName = null;
+          return json(204);
+        default:
+          order.courierId = body.courierId;
+          order.courierName = state.couriers.find((c) => c.id === body.courierId)?.name ?? null;
+          order.deliveryIssue = null;
+          return json(200, order);
+      }
     }
 
     // 19. ORDERS: GET /orders/:id

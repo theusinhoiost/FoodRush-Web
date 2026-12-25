@@ -77,7 +77,7 @@
           </div>
         }
 
-        <!-- Order Actions (Operational status controls for Restaurant/Courier/Admin + Cancel for eligible users) -->
+        <!-- Order Actions (Operational status controls for Restaurant/Admin + Cancel for eligible users) -->
         <div class="pt-4 border-t border-border flex flex-wrap items-center justify-between gap-3">
           <div class="text-xs text-muted-foreground flex items-center gap-1.5">
             @if (notificationService.isConnected()) {
@@ -175,6 +175,25 @@
               Estorno automático solicitado no Mercado Pago com sucesso.
             </p>
           }
+        </div>
+      }
+
+      @if (ord.deliveryIssue) {
+        <div class="rounded-2xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
+          <strong>Entrega devolvida:</strong> {{ ord.deliveryIssue }}
+        </div>
+      }
+
+      <!-- Delivery code: only the customer receives it, and only orders with a courier need it -->
+      @if (ord.deliveryCode && ord.courierName && ord.status !== 'DELIVERED' && ord.status !== 'CANCELED') {
+        <div hlmCard class="rounded-2xl border border-primary/30 bg-primary/5 p-5 flex items-center justify-between gap-4" data-testid="delivery-code">
+          <div>
+            <h3 class="text-sm font-bold">Código de entrega</h3>
+            <p class="text-xs text-muted-foreground">
+              {{ ord.courierName }} fará sua entrega. Só informe o código depois de receber o pedido.
+            </p>
+          </div>
+          <span class="text-3xl font-extrabold tracking-widest text-primary shrink-0">{{ ord.deliveryCode }}</span>
         </div>
       }
 
