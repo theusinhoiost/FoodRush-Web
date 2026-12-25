@@ -1,10 +1,36 @@
 <div class="container mx-auto max-w-2xl px-4 py-6 space-y-6">
   <div class="flex items-center justify-between gap-3">
     <h1 class="text-2xl font-extrabold tracking-tight">Entregas</h1>
-    <button hlmBtn size="sm" variant="outline" type="button" class="gap-1.5" (click)="load()">
-      <ng-icon name="lucideRefreshCw" class="text-sm" />
-      <span>Atualizar</span>
-    </button>
+    @if (online() !== null) {
+      <button
+        type="button"
+        role="switch"
+        [attr.aria-checked]="online()"
+        aria-label="Disponível para entregas"
+        class="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-bold disabled:opacity-60"
+        [disabled]="isBusy()"
+        (click)="toggleOnline()"
+      >
+        <span class="relative h-5 w-9 rounded-full transition-colors" [class]="online() ? 'bg-emerald-500' : 'bg-muted-foreground/40'" aria-hidden="true">
+          <span class="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform" [class.translate-x-4]="online()"></span>
+        </span>
+        <span>{{ online() ? 'Online' : 'Offline' }}</span>
+      </button>
+    }
+  </div>
+
+  <div class="grid grid-cols-2 gap-1 rounded-xl bg-muted/60 p-1" role="group" aria-label="Seções da área do entregador">
+    @for (tab of tabs; track tab.id) {
+      <button
+        type="button"
+        class="rounded-lg px-3 py-2 text-sm font-semibold transition-colors"
+        [class]="activeTab() === tab.id ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'"
+        [attr.aria-pressed]="activeTab() === tab.id"
+        (click)="activeTab.set(tab.id)"
+      >
+        {{ tab.label }}
+      </button>
+    }
   </div>
 
   @if (error()) {
@@ -18,9 +44,29 @@
     </div>
   }
 
-  @if (isLoading()) {
-    <app-spinner message="Carregando entregas..." />
+  @if (activeTab() === 'EARNINGS') {
+    <app-courier-earnings />
   } @else {
+  @if (loadError()) {
+    <div role="alert" class="rounded-xl border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">
+      Não foi possível atualizar as entregas. Verifique sua conexão.
+    </div>
+  }
+  <div class="flex items-center justify-between gap-3">
+    <p class="text-xs text-muted-foreground">Novos pedidos aparecem automaticamente.</p>
+    <button hlmBtn size="sm" variant="outline" type="button" class="gap-1.5" (click)="load()">
+      <ng-icon name="lucideRefreshCw" class="text-sm" />
+      <span>Atualizar</span>
+    </button>
+  </div>
+  @if (isLoading()) {
+    <app-skeleton-cards message="Carregando entregas..." />
+  } @else if (online() !== null) {
+  @if (isDemo()) {
+    <p class="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-300" data-testid="demo-deliveries">
+      <strong>Dados de demonstração.</strong> Entregas de exemplo; nenhuma ação é salva.
+    </p>
+  }
   <section class="space-y-3" data-testid="my-deliveries">
     <h2 class="text-base font-bold">Minhas entregas ({{ mine().length }})</h2>
     @for (d of mine(); track d.orderId) {
@@ -60,10 +106,14 @@
           }
         </p>
 
-        <div class="grid grid-cols-2 gap-2">
-          <a hlmBtn variant="outline" class="gap-1.5" target="_blank" rel="noopener" [href]="mapsUrl(d.deliveryAddress!)">
+        <div class="grid grid-cols-3 gap-2">
+          <a hlmBtn variant="outline" class="gap-1.5 px-2" target="_blank" rel="noopener" aria-label="Abrir rota no Google Maps" [href]="mapsUrl(d.deliveryAddress!)">
             <ng-icon name="lucideNavigation" class="text-sm" />
-            <span>Abrir no Maps</span>
+            <span>Abrir rota</span>
+          </a>
+          <a hlmBtn variant="outline" class="gap-1.5 px-2" target="_blank" rel="noopener" aria-label="Abrir rota no Waze" [href]="wazeUrl(d.deliveryAddress!)">
+            <ng-icon name="lucideMap" class="text-sm" />
+            <span>Waze</span>
           </a>
           <a hlmBtn variant="outline" class="gap-1.5" [href]="'tel:' + d.customerPhone">
             <ng-icon name="lucidePhone" class="text-sm" />
@@ -150,9 +200,10 @@
       </div>
     } @empty {
       <p class="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-        Nenhum pedido pronto esperando entregador.
+        {{ online() ? 'Nenhum pedido pronto esperando entregador.' : 'Você está offline. Fique online para ver as entregas disponíveis.' }}
       </p>
     }
   </section>
+  }
   }
 </div>

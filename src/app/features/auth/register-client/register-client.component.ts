@@ -17,7 +17,6 @@ import {
   UserRole,
   getFormattedAddress,
   getGoogleMapsUrl,
-  getOpenStreetMapUrl,
 } from '../../../core/models';
 import { NgIcon } from '@ng-icons/core';
 
@@ -48,7 +47,6 @@ export class RegisterClientComponent {
   protected readonly passwordChecks = () =>
     getPasswordChecks(this.registerForm.get('password')?.value);
   protected readonly googleMapsUrl = getGoogleMapsUrl;
-  protected readonly openStreetMapUrl = getOpenStreetMapUrl;
 
   protected readonly isLoading = signal(false);
   protected readonly showPassword = signal(false);

@@ -1,13 +1,17 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   Courier,
+  CourierAvailability,
+  CourierEarnings,
+  CourierHistoryItem,
   CourierInvite,
   CourierRegistration,
   Delivery,
   OrderResponse,
+  PageResponse,
 } from '../models';
 
 @Injectable({
@@ -51,6 +55,23 @@ export class CourierService {
   }
 
   // Entregas do entregador
+  getAvailability(): Observable<CourierAvailability> {
+    return this.http.get<CourierAvailability>(`${this.deliveriesUrl}/availability`);
+  }
+
+  setAvailability(online: boolean): Observable<CourierAvailability> {
+    return this.http.put<CourierAvailability>(`${this.deliveriesUrl}/availability`, { online });
+  }
+
+  getEarnings(): Observable<CourierEarnings> {
+    return this.http.get<CourierEarnings>(`${this.deliveriesUrl}/earnings`);
+  }
+
+  getHistory(page: number, size = 20): Observable<PageResponse<CourierHistoryItem>> {
+    const params = new HttpParams().set('page', page).set('size', size);
+    return this.http.get<PageResponse<CourierHistoryItem>>(`${this.deliveriesUrl}/history`, { params });
+  }
+
   getAvailable(): Observable<Delivery[]> {
     return this.http.get<Delivery[]>(`${this.deliveriesUrl}/available`);
   }

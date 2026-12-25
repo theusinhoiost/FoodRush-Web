@@ -1,3 +1,15 @@
+<!-- Número ainda desconhecido: spinner durante a busca, traço se ela falhar -->
+<ng-template #pendingNumber>
+  @if (isLoading()) {
+    <span
+      class="inline-block h-5 w-5 rounded-full border-2 border-primary/15 border-t-primary animate-spin motion-reduce:animate-none"
+      aria-hidden="true"
+    ></span>
+  } @else {
+    <span aria-label="Indisponível">—</span>
+  }
+</ng-template>
+
 <!-- Modern Hero Banner -->
 <section class="relative overflow-hidden border-b border-border/60 bg-linear-to-br from-red-600/10 via-orange-500/5 to-background">
   <div class="container mx-auto max-w-7xl px-4 py-10 sm:px-6 md:py-14">
@@ -108,18 +120,6 @@
                       <ng-icon name="lucideExternalLink" class="text-[9px]" />
                     </a>
                   }
-                  @if (openStreetMapUrl(resolved); as osmUrl) {
-                    <a
-                      [href]="osmUrl"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="inline-flex items-center gap-1 rounded bg-background hover:bg-muted text-foreground px-2 py-0.5 text-[10px] font-medium border border-border transition-colors"
-                    >
-                      <ng-icon name="lucideCompass" class="text-[10px]" />
-                      <span>OpenStreetMap</span>
-                      <ng-icon name="lucideExternalLink" class="text-[9px]" />
-                    </a>
-                  }
                 </div>
               </div>
             }
@@ -165,12 +165,25 @@
       <div class="lg:col-span-5 hidden lg:grid grid-cols-2 gap-3.5">
         <div class="rounded-2xl border border-border/80 bg-card/80 backdrop-blur p-4 shadow-sm space-y-2">
           <ng-icon name="lucideUtensils" class="text-2xl text-primary" />
-          <div class="text-xl font-bold">{{ restaurants().length }}</div>
+          <div class="flex h-7 items-center text-xl font-bold" data-testid="partner-count">
+            @if (isLoading() || !hasLoaded()) {
+              <ng-container [ngTemplateOutlet]="pendingNumber" />
+            } @else {
+              {{ restaurants().length }}
+            }
+          </div>
           <p class="text-xs text-muted-foreground">Restaurantes parceiros prontos para atender</p>
         </div>
         <div class="rounded-2xl border border-border/80 bg-card/80 backdrop-blur p-4 shadow-sm space-y-2">
           <ng-icon name="lucideCheckCircle2" class="text-2xl text-emerald-500" />
-          <div class="text-xl font-bold">{{ openCount() }} Abertos</div>
+          <div class="flex h-7 items-center gap-1.5 text-xl font-bold" data-testid="open-count">
+            @if (isLoading() || !hasLoaded()) {
+              <ng-container [ngTemplateOutlet]="pendingNumber" />
+            } @else {
+              {{ openCount() }}
+            }
+            Abertos
+          </div>
           <p class="text-xs text-muted-foreground">Aceitando pedidos agora mesmo</p>
         </div>
         @if (authService.currentUser()?.role === 'RESTAURANT') {
@@ -242,9 +255,11 @@
           <span>Raio {{ nearbyRadius }}km ativo</span>
         </span>
       }
-      <span class="text-xs text-muted-foreground">
-        Exibindo <strong>{{ filteredRestaurants().length }}</strong> estabelecimento(s)
-      </span>
+      @if (!isLoading() && hasLoaded()) {
+        <span class="text-xs text-muted-foreground">
+          Exibindo <strong>{{ filteredRestaurants().length }}</strong> estabelecimento(s)
+        </span>
+      }
       <button hlmBtn variant="ghost" size="xs" class="gap-1.5" (click)="loadRestaurants()" [disabled]="isLoading()">
         <ng-icon name="lucideRefreshCw" class="text-xs" />
         <span>Atualizar</span>
@@ -254,14 +269,14 @@
 
   <!-- Error State -->
   @if (errorMessage()) {
-    <div class="rounded-2xl border border-destructive/40 bg-destructive/10 p-6 text-center mb-8">
+    <div role="alert" class="rounded-2xl border border-destructive/40 bg-destructive/10 p-6 text-center mb-8">
       <p class="text-destructive font-semibold mb-1">{{ errorMessage() }}</p>
-      <p class="text-xs text-muted-foreground mb-4">
-        Não foi possível conectar ao servidor no momento. Tente novamente em instantes.
-      </p>
+      @if (!hasLoaded()) {
+        <p class="text-xs text-muted-foreground mb-4">Verifique sua conexão e tente novamente em instantes.</p>
+      }
       <button hlmBtn variant="outline" size="sm" class="gap-1.5" (click)="loadRestaurants()">
         <ng-icon name="lucideRefreshCw" class="text-xs" />
-        <span>Tentar Novamente</span>
+        <span>Tentar novamente</span>
       </button>
     </div>
   }
@@ -398,7 +413,7 @@
                     <ng-icon name="lucideMapPin" class="text-xs text-primary shrink-0 mt-0.5" />
                     <span>{{ formatAddress(restaurant.address) }}</span>
                   </p>
-                  @if (googleMapsUrl(restaurant.address) || openStreetMapUrl(restaurant.address)) {
+                  @if (googleMapsUrl(restaurant.address)) {
                     <div class="flex flex-wrap items-center gap-2 pl-4 pt-0.5">
                       @if (googleMapsUrl(restaurant.address); as gUrl) {
                         <a
@@ -409,18 +424,6 @@
                         >
                           <ng-icon name="lucideMap" class="text-[11px]" />
                           <span>Google Maps</span>
-                          <ng-icon name="lucideExternalLink" class="text-[10px]" />
-                        </a>
-                      }
-                      @if (openStreetMapUrl(restaurant.address); as osmUrl) {
-                        <a
-                          [href]="osmUrl"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          class="inline-flex items-center gap-1 rounded-md bg-muted hover:bg-muted/80 text-foreground px-2 py-0.5 text-[10px] font-medium border border-border transition-colors"
-                        >
-                          <ng-icon name="lucideCompass" class="text-[11px]" />
-                          <span>OpenStreetMap</span>
                           <ng-icon name="lucideExternalLink" class="text-[10px]" />
                         </a>
                       }

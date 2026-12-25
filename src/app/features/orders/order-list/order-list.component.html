@@ -72,7 +72,7 @@
               <span>Restaurante:</span>
             </span>
             @if (isLoadingRestaurants()) {
-              <span class="text-xs text-muted-foreground">Carregando...</span>
+              <span class="h-8 w-44 rounded-lg bg-muted animate-pulse motion-reduce:animate-none"><span class="sr-only">Carregando lojas...</span></span>
             } @else if (restaurantsError()) {
               <span role="alert" class="text-xs text-destructive font-medium">Não foi possível carregar sua loja. Recarregue a página.</span>
             } @else if (availableRestaurants().length === 0) {
@@ -123,7 +123,7 @@
 
     <!-- Orders List -->
     @if ((isLoading() && orders().length === 0) || (activeTab() === 'RESTAURANT' && isLoadingRestaurants())) {
-      <app-spinner message="Carregando pedidos..." />
+      <app-skeleton-cards variant="order" [count]="4" message="Carregando pedidos..." />
     } @else if (orders().length === 0) {
       <div class="rounded-2xl border border-dashed border-border p-14 text-center bg-card/50">
         <div class="h-16 w-16 rounded-full bg-muted flex items-center justify-center text-muted-foreground text-2xl mx-auto mb-2">
@@ -232,7 +232,7 @@
                   >
                     <option [ngValue]="null">Primeiro que aceitar</option>
                     @for (courier of couriers(); track courier.id) {
-                      <option [ngValue]="courier.id">{{ courier.name }}</option>
+                      <option [ngValue]="courier.id">{{ courier.name }}{{ courier.online === false ? ' (offline)' : '' }}</option>
                     }
                   </select>
                   @if (order.deliveryIssue) {

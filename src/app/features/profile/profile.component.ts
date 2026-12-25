@@ -9,6 +9,7 @@ import { AddressService } from '../../core/services/address.service';
 import { RestaurantService } from '../../core/services/restaurant.service';
 import { PaymentService } from '../../core/services/payment.service';
 import {
+  AddressRequest,
   AddressResponse,
   DayOfWeek,
   OperatingHour,
@@ -23,7 +24,6 @@ import {
   UserResponse,
   getFormattedAddress,
   getGoogleMapsUrl,
-  getOpenStreetMapUrl,
 } from '../../core/models';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
@@ -38,6 +38,8 @@ import {
   MediaModalShape,
 } from '../../shared/media-action-modal/media-action-modal.component';
 import { SpinnerComponent } from '../../shared/spinner/spinner.component';
+import { SkeletonCardsComponent } from '../../shared/skeleton/skeleton-cards.component';
+import { AddressMapComponent } from '../../shared/address-map/address-map.component';
 
 interface ProfileMediaModalState {
   target: 'avatar' | 'logo' | 'banner';
@@ -69,6 +71,8 @@ interface ProfileMediaModalState {
     MediaActionModalComponent,
     CourierTeamCardComponent,
     SpinnerComponent,
+    SkeletonCardsComponent,
+    AddressMapComponent,
   ],
   templateUrl: './profile.component.html',
 })
@@ -159,7 +163,6 @@ export class ProfileComponent implements OnInit, OnDestroy {
 
   protected readonly formatAddress = getFormattedAddress;
   protected readonly googleMapsUrl = getGoogleMapsUrl;
-  protected readonly openStreetMapUrl = getOpenStreetMapUrl;
 
   protected readonly rightPanelTab = signal<'USERS' | 'ADDRESSES'>('USERS');
   protected readonly users = signal<UserResponse[]>([]);
@@ -184,6 +187,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
 
   protected readonly isPreviewingProfileAddress = signal(false);
   protected readonly profileAddressPreview = signal<AddressResponse | null>(null);
+  protected readonly profileAddressError = signal<string | null>(null);
   protected readonly useFullProfileAddress = signal(false);
 
   protected readonly isAddressActionLoading = signal(false);
@@ -913,30 +917,56 @@ export class ProfileComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Endereço do formulário, ou `null` se estiver incompleto. */
+  private profileAddressPayload(): AddressRequest | null {
+    const addr = this.profileForm.getRawValue().address;
+    const digits = (cep?: string | null) => (cep ?? '').replace(/\D/g, '');
+    const cep = addr.cep?.trim() || undefined;
+    // Com o CEP trocado no modo "só CEP", a rua e a cidade ocultas ainda são as do endereço antigo
+    const sameCep = digits(cep) === digits(this.authService.currentUser()?.address?.cep);
+    const useDetails = this.useFullProfileAddress() || sameCep;
+    const detail = (value?: string | null) => (useDetails && value?.trim()) || undefined;
+
+    const address: AddressRequest = {
+      cep,
+      number: addr.number?.trim() ?? '',
+      complement: addr.complement?.trim() || undefined,
+      street: detail(addr.street),
+      neighborhood: detail(addr.neighborhood),
+      city: detail(addr.city),
+      state: detail(addr.state)?.toUpperCase(),
+    };
+    const isComplete = cep || (address.street && address.city && address.state);
+    return address.number && isComplete ? address : null;
+  }
+
   onPreviewProfileAddress(): void {
-    const addr = this.profileForm.get('address')?.getRawValue();
-    const hasCep = Boolean(addr?.cep?.trim());
-    const hasFull = Boolean(addr?.street?.trim() && addr?.city?.trim() && addr?.state?.trim());
-    if (!addr?.number?.trim() || (!hasCep && !hasFull)) return;
+    this.profileAddressPreview.set(null);
+    this.profileAddressError.set(null);
+    const address = this.profileAddressPayload();
+    if (!address) {
+      this.profileAddressError.set(
+        this.useFullProfileAddress()
+          ? 'Preencha o número e o CEP, ou o número com rua, cidade e UF, para ver no mapa.'
+          : 'Preencha o CEP e o número para ver no mapa.'
+      );
+      return;
+    }
 
     this.isPreviewingProfileAddress.set(true);
     this.addressService
-      .geocodePreview({
-        cep: addr.cep?.trim() || undefined,
-        number: addr.number.trim(),
-        complement: addr.complement?.trim() || undefined,
-        street: addr.street?.trim() || undefined,
-        neighborhood: addr.neighborhood?.trim() || undefined,
-        city: addr.city?.trim() || undefined,
-        state: addr.state?.trim().toUpperCase() || undefined,
-      })
+      .geocodePreview(address)
       .subscribe({
         next: (res) => {
           this.isPreviewingProfileAddress.set(false);
           this.profileAddressPreview.set(res);
         },
-        error: () => {
+        error: (err: HttpErrorResponse) => {
           this.isPreviewingProfileAddress.set(false);
+          this.profileAddressError.set(
+            (err.error as ProblemDetail | undefined)?.detail ||
+              'Não foi possível localizar o endereço. Confira os dados e tente novamente.'
+          );
         },
       });
   }
@@ -1025,18 +1055,9 @@ export class ProfileComponent implements OnInit, OnDestroy {
       phone: val.phone || undefined,
     };
 
-    const hasCep = Boolean(val.address?.cep?.trim());
-    const hasFull = Boolean(val.address?.street?.trim() && val.address?.city?.trim() && val.address?.state?.trim());
-    if (val.address?.number?.trim() && (hasCep || hasFull)) {
-      payload.address = {
-        cep: val.address.cep?.trim() || undefined,
-        number: val.address.number.trim(),
-        complement: val.address.complement?.trim() || undefined,
-        street: val.address.street?.trim() || undefined,
-        neighborhood: val.address.neighborhood?.trim() || undefined,
-        city: val.address.city?.trim() || undefined,
-        state: val.address.state?.trim().toUpperCase() || undefined,
-      };
+    const address = this.profileAddressPayload();
+    if (address) {
+      payload.address = address;
     }
 
     this.userService.patch(current.id, payload).subscribe({

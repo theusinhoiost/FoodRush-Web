@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { Observable, Subject, of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { provideIcons } from '@ng-icons/core';
 import {
@@ -10,7 +10,6 @@ import {
   lucideCheckCircle2,
   lucideChevronRight,
   lucideClock,
-  lucideCompass,
   lucideExternalLink,
   lucideFlame,
   lucideMap,
@@ -83,10 +82,12 @@ describe('RestaurantListComponent (RBAC ownership)', () => {
   ];
 
   let currentUserSignal: ReturnType<typeof signal<UserResponse | null>>;
+  let findAll: () => Observable<RestaurantResponse[]>;
   let toggleOpenStatusSpy: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
     currentUserSignal = signal<UserResponse | null>(carlosOwner);
+    findAll = () => of(mockRestaurants);
     toggleOpenStatusSpy = vi.fn((id: string) => {
       const target = mockRestaurants.find((r) => r.id === id)!;
       return of({ ...target, isOpen: !target.isOpen });
@@ -102,7 +103,6 @@ describe('RestaurantListComponent (RBAC ownership)', () => {
           lucideCheckCircle2,
           lucideChevronRight,
           lucideClock,
-          lucideCompass,
           lucideExternalLink,
           lucideFlame,
           lucideMap,
@@ -122,7 +122,7 @@ describe('RestaurantListComponent (RBAC ownership)', () => {
         {
           provide: RestaurantService,
           useValue: {
-            findAll: () => of(mockRestaurants),
+            findAll: () => findAll(),
             findNearby: () => of(mockRestaurants),
             toggleOpenStatus: toggleOpenStatusSpy,
           },
@@ -220,5 +220,56 @@ describe('RestaurantListComponent (RBAC ownership)', () => {
     expect(cards[1].textContent).toContain('Ver Cardápio');
     expect(cards[1].className).toContain('opacity-65');
     expect(cards[0].className).not.toContain('opacity-65');
+  });
+
+  describe('carregando, vazio e erro', () => {
+    const EMPTY = 'Nenhum restaurante encontrado';
+
+    it('durante a busca mostra spinner, sem "0" nem estado vazio', () => {
+      const response = new Subject<RestaurantResponse[]>();
+      findAll = () => response;
+      const fixture = TestBed.createComponent(RestaurantListComponent);
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+      const openCount = el.querySelector('[data-testid="open-count"]')!;
+
+      expect(el.textContent).toContain('Buscando restaurantes...');
+      expect(el.textContent).not.toContain(EMPTY);
+      expect(el.textContent).not.toContain('estabelecimento(s)');
+      expect(openCount.querySelector('.animate-spin')).not.toBeNull();
+      expect(openCount.textContent).not.toContain('0');
+
+      response.next(mockRestaurants);
+      fixture.detectChanges();
+      expect(openCount.textContent).toContain('2');
+      expect(openCount.querySelector('.animate-spin')).toBeNull();
+      expect(el.textContent).toContain('estabelecimento(s)');
+    });
+
+    it('mostra o estado vazio só quando a API responde uma lista vazia', () => {
+      findAll = () => of([]);
+      const fixture = TestBed.createComponent(RestaurantListComponent);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain(EMPTY);
+      expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
+    });
+
+    it('erro de rede mostra aviso com nova tentativa, sem parecer lista vazia', () => {
+      findAll = () => throwError(() => new Error('offline'));
+      const fixture = TestBed.createComponent(RestaurantListComponent);
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+      const alert = el.querySelector('[role="alert"]')!;
+
+      expect(alert.textContent).toContain('Não foi possível conectar');
+      expect(el.textContent).not.toContain(EMPTY);
+      expect(el.querySelector('[data-testid="open-count"]')!.textContent).toContain('—');
+
+      findAll = () => of(mockRestaurants);
+      alert.querySelector('button')!.click();
+      fixture.detectChanges();
+      expect(el.querySelector('[role="alert"]')).toBeNull();
+      expect(el.textContent).toContain('Pizzaria Bella Napoli');
+    });
   });
 });
