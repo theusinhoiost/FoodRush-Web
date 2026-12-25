@@ -10,6 +10,7 @@ import { MenuService } from '../../../core/services/menu.service';
 import { OrderService } from '../../../core/services/order.service';
 import { CouponService } from '../../../core/services/coupon.service';
 import { CartService } from '../../../core/services/cart.service';
+import { CheckoutAttemptService } from '../../../core/services/checkout-attempt.service';
 import { AuthService } from '../../../core/services/auth.service';
 import {
   AddressRequest,
@@ -104,6 +105,7 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
   private readonly orderService = inject(OrderService);
   private readonly couponService = inject(CouponService);
   protected readonly cartService = inject(CartService);
+  private readonly checkoutAttempt = inject(CheckoutAttemptService);
   protected readonly authService = inject(AuthService);
 
   protected readonly canManageMenu = computed(() => {
@@ -1443,7 +1445,7 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
     this.isPlacingOrder.set(true);
     this.checkoutError.set(null);
 
-    const payload: OrderCreateRequest = {
+    const draft: OrderCreateRequest = {
       customerId,
       restaurantId: restId,
       deliveryAddress: this.deliveryAddress,
@@ -1455,7 +1457,6 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
           .slice(quote?.addressText.length ?? typedAddress.length)
           .replace(/^[\s,-]+/, '')
           .slice(0, 100) || undefined,
-      idempotencyKey: `foodrush-ord-${Date.now()}`,
       paymentMethod: orderPaymentMethod,
       changeFor:
         orderPaymentMethod === 'CASH_ON_DELIVERY' && this.changeForAmount && this.changeForAmount > 0
@@ -1474,8 +1475,14 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
       })),
     };
 
+    const payload: OrderCreateRequest = {
+      ...draft,
+      idempotencyKey: this.checkoutAttempt.keyFor(draft),
+    };
+
     this.orderService.createOrder(payload).subscribe({
       next: (order) => {
+        this.checkoutAttempt.complete();
         this.isPlacingOrder.set(false);
         this.appliedCoupon.set(null);
         this.couponCodeInput.set('');

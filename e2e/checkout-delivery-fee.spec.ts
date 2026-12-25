@@ -64,4 +64,24 @@ test.describe('Frete por distância no checkout', () => {
     await expect(page.getByText('O endereço excede o raio máximo de entrega.').first()).toBeVisible();
     await expect(page).toHaveURL(/\/restaurants\/rest-001/);
   });
+
+  test('reenvia o mesmo pedido com a mesma chave de idempotência após uma falha', async ({ page }) => {
+    await setupApiMocks(page);
+    const keys: string[] = [];
+    await page.route('**/api/v1/orders', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      keys.push(route.request().postDataJSON().idempotencyKey);
+      return keys.length === 1 ? route.abort('connectionreset') : route.fallback();
+    });
+    await openCheckoutAsClient(page);
+
+    const confirm = page.getByRole('button', { name: /Confirmar Pedido/i });
+    await confirm.click();
+    await expect(page.getByText(/Não foi possível finalizar o pedido/i)).toBeVisible();
+    await confirm.click();
+    await expect(page).toHaveURL(/\/orders\/ord-/);
+
+    expect(keys).toHaveLength(2);
+    expect(keys[1]).toBe(keys[0]);
+  });
 });
