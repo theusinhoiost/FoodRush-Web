@@ -5,8 +5,6 @@ export type OrderPaymentMethod = 'ONLINE' | 'CASH_ON_DELIVERY' | 'CARD_ON_DELIVE
 export type OrderStatus =
   | 'CREATED'
   | 'PAID'
-  /** Aceito pela API (CREATED -> CONFIRMED -> PREPARING); equivale a PAID na interface. */
-  | 'CONFIRMED'
   | 'PREPARING'
   | 'READY'
   | 'IN_ROUTE'

@@ -103,18 +103,9 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
     const ord = this.order();
     if (!ord || ord.status === 'DELIVERED' || ord.status === 'CANCELED') return false;
     if (this.isRestaurantOrAdmin()) return true;
-    return this.isClientCancelableStatus(ord.status) && this.clientCancelSecondsRemaining() > 0;
+    const allowedStatus = ord.status === 'CREATED' || ord.status === 'PAID' || ord.status === 'PREPARING';
+    return allowedStatus && this.clientCancelSecondsRemaining() > 0;
   });
-
-  /** Mesma regra do backend, que ainda limita o cancelamento aos 5 primeiros minutos. */
-  protected isClientCancelableStatus(status: OrderStatus): boolean {
-    return (
-      status === 'CREATED' ||
-      status === 'PAID' ||
-      status === 'CONFIRMED' ||
-      status === 'PREPARING'
-    );
-  }
 
   // Payment State
   protected readonly selectedPaymentMethod = signal<'PIX' | 'CREDIT_CARD'>('PIX');
@@ -436,9 +427,7 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
   }
 
   isStepCompleted(current: OrderStatus, target: OrderStatus): boolean {
-    // CONFIRMED não tem etapa própria: fica no mesmo ponto de PAID.
-    const currentStep = current === 'CONFIRMED' ? 'PAID' : current;
-    const orderIdx = this.steps.findIndex((s) => s.status === currentStep);
+    const orderIdx = this.steps.findIndex((s) => s.status === current);
     const targetIdx = this.steps.findIndex((s) => s.status === target);
     return orderIdx >= targetIdx && orderIdx !== -1;
   }
@@ -447,7 +436,6 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
     const map: Record<OrderStatus, string> = {
       CREATED: 'Aguardando Pagamento',
       PAID: 'Pagamento Confirmado',
-      CONFIRMED: 'Pedido Confirmado',
       PREPARING: 'Em Preparo na Cozinha',
       READY: 'Pronto para Coleta',
       IN_ROUTE: 'Saiu para Entrega',

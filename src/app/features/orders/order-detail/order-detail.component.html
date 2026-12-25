@@ -135,7 +135,7 @@
                     }}
                   </span>
                 </button>
-              } @else if (!isRestaurantOrAdmin() && isClientCancelableStatus(ord.status)) {
+              } @else if (!isRestaurantOrAdmin() && (ord.status === 'CREATED' || ord.status === 'PAID' || ord.status === 'PREPARING')) {
                 <span class="text-[11px] text-muted-foreground italic">
                   Prazo de 5 min para cancelamento expirado
                 </span>

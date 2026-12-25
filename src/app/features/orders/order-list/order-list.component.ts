@@ -218,10 +218,7 @@ export class OrderListComponent implements OnInit {
   canChooseCourier(order: OrderResponse): boolean {
     return (
       (this.couriers().length > 0 || !!order.deliveryIssue) &&
-      (order.status === 'PAID' ||
-        order.status === 'CONFIRMED' ||
-        order.status === 'PREPARING' ||
-        order.status === 'READY')
+      (order.status === 'PAID' || order.status === 'PREPARING' || order.status === 'READY')
     );
   }
 
@@ -255,7 +252,6 @@ export class OrderListComponent implements OnInit {
     const flow: Record<OrderStatus, OrderStatus | null> = {
       CREATED: 'PAID',
       PAID: 'PREPARING',
-      CONFIRMED: 'PREPARING',
       PREPARING: 'READY',
       READY: 'IN_ROUTE',
       IN_ROUTE: 'DELIVERED',
@@ -269,7 +265,6 @@ export class OrderListComponent implements OnInit {
     const labels: Record<OrderStatus, string> = {
       CREATED: 'Criado',
       PAID: 'Pago',
-      CONFIRMED: 'Confirmado',
       PREPARING: 'Em Preparo',
       READY: 'Pronto p/ Coleta',
       IN_ROUTE: 'Saiu p/ Entrega',

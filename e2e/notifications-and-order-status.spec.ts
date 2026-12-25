@@ -85,20 +85,4 @@ test.describe('Notificações em Tempo Real (SSE) e Remoção do Simulador Rabbi
     await expect(page.getByText(/Simulador RabbitMQ/i)).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Preparando', exact: true })).toBeVisible();
   });
-
-  test('deve tratar pedido CONFIRMED como pago para o Cliente em /orders/:id', async ({ page }) => {
-    const state = createInitialMockState();
-    state.orders[0].status = 'CONFIRMED';
-    await setupApiMocks(page, state);
-
-    await page.goto('/login');
-    await page.fill('#email', 'cliente@foodrush.com');
-    await page.fill('#password', '123456');
-    await page.getByRole('button', { name: 'Entrar na Plataforma' }).click();
-    await expect(page).toHaveURL(/\/restaurants/);
-
-    await page.goto('/orders/ord-10000001');
-    await expect(page.getByText('Pedido Confirmado', { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Cancelar \(/ })).toBeVisible();
-  });
 });
