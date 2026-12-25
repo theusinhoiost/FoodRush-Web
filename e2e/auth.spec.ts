@@ -85,7 +85,7 @@ test.describe('Autenticação e Criação de Contas (Spring Boot Localhost)', ()
   }) => {
     await page.goto('/login');
 
-    await page.getByRole('button', { name: /Restaurante restaurante@foodrush.com/i }).click();
+    await page.getByRole('button', { name: /restaurante@foodrush.com/i }).click();
 
     await expect(page).toHaveURL(/\/restaurants/);
     await expect(page.locator('header')).toContainText('Carlos Proprietário');
@@ -97,7 +97,7 @@ test.describe('Autenticação e Criação de Contas (Spring Boot Localhost)', ()
     page,
   }) => {
     await page.goto('/login');
-    await page.getByRole('button', { name: /Cliente cliente@foodrush.com/i }).click();
+    await page.getByRole('button', { name: /cliente@foodrush.com/i }).click();
     await expect(page).toHaveURL(/\/restaurants/);
 
     await page.locator('header').getByRole('link', { name: /Meu Perfil/i }).click();

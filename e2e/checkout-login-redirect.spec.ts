@@ -26,7 +26,7 @@ test.describe('Retorno ao Checkout após Login ou Cadastro', () => {
     await expect(page).toHaveURL(/\/login\?returnUrl=%2Frestaurants%2Frest-001%23checkout/);
 
     // Autenticar como Cliente
-    await page.getByRole('button', { name: /Cliente cliente@foodrush.com/i }).click();
+    await page.getByRole('button', { name: /cliente@foodrush.com/i }).click();
 
     // Deve retornar diretamente ao checkout do restaurante com a sacola preservada
     await expect(page).toHaveURL(/\/restaurants\/rest-001#checkout/);
@@ -56,7 +56,7 @@ test.describe('Retorno ao Checkout após Login ou Cadastro', () => {
     await page.locator('#email').fill(`lucas.checkout.${Date.now()}@foodrush.com`);
     await page.locator('#phone').fill(generateUniquePhone());
     await page.locator('#cpf').fill(generateValidCpf());
-    await page.locator('#password').fill('123456');
+    await page.locator('#password').fill('FoodRush@2026');
     await page.locator('#accept-terms-checkbox').check();
 
     await page.getByRole('button', { name: /Cadastrar como Cliente/i }).click();
