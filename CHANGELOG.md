@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **Pedido duplicado ao tentar de novo (`core/services/checkout-attempt.service.ts`):** a chave de idempotência agora é um UUID mantido enquanto o mesmo pedido é reenviado, inclusive após recarregar a página, e trocado quando o conteúdo do pedido muda ou ele é concluído. Adicionados testes em `checkout-attempt.service.spec.ts` e `e2e/checkout-delivery-fee.spec.ts`.
 - **Frete por distância no checkout (`features/restaurants/restaurant-detail`):**
   - O frete do endereço salvo selecionado é calculado automaticamente, e o pedido envia `deliveryAddressId` ou `deliveryDestination` para a API cobrar o mesmo valor exibido.
   - O pedido é bloqueado quando o endereço foi alterado sem recalcular o frete, está fora do raio de entrega ou a sacola é de outro restaurante. O texto digitado após o endereço calculado segue como complemento.
