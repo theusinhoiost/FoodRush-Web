@@ -37,6 +37,7 @@ import {
   MediaModalMode,
   MediaModalShape,
 } from '../../shared/media-action-modal/media-action-modal.component';
+import { SpinnerComponent } from '../../shared/spinner/spinner.component';
 
 interface ProfileMediaModalState {
   target: 'avatar' | 'logo' | 'banner';
@@ -67,6 +68,7 @@ interface ProfileMediaModalState {
     NgIcon,
     MediaActionModalComponent,
     CourierTeamCardComponent,
+    SpinnerComponent,
   ],
   templateUrl: './profile.component.html',
 })
@@ -94,6 +96,8 @@ export class ProfileComponent implements OnInit, OnDestroy {
   });
 
   protected readonly myRestaurant = signal<RestaurantResponse | null>(null);
+  protected readonly isLoadingRestaurant = signal(false);
+  protected readonly restaurantError = signal(false);
   protected readonly myRestaurantBilling = signal<RestaurantBillingResponse | null>(null);
   protected readonly isGeneratingInvoice = signal(false);
   protected readonly isChangingPlan = signal(false);
@@ -150,6 +154,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
   protected readonly users = signal<UserResponse[]>([]);
   protected readonly addresses = signal<AddressResponse[]>([]);
   protected readonly mySavedAddresses = signal<UserAddressResponse[]>([]);
+  protected readonly isLoadingSavedAddresses = signal(false);
   protected readonly showAddAddressForm = signal(false);
   protected readonly isSavingNewAddress = signal(false);
   protected readonly savedAddressesFeedback = signal<string | null>(null);
@@ -341,9 +346,13 @@ export class ProfileComponent implements OnInit, OnDestroy {
   }
 
   loadMySavedAddresses(): void {
+    this.isLoadingSavedAddresses.set(this.mySavedAddresses().length === 0);
     this.addressService.getMyAddresses().subscribe({
-      next: (list) => this.mySavedAddresses.set(list ?? []),
-      error: () => {},
+      next: (list) => {
+        this.mySavedAddresses.set(list ?? []);
+        this.isLoadingSavedAddresses.set(false);
+      },
+      error: () => this.isLoadingSavedAddresses.set(false),
     });
   }
 
@@ -418,8 +427,11 @@ export class ProfileComponent implements OnInit, OnDestroy {
   loadMyRestaurant(): void {
     const user = this.authService.currentUser();
     if (!user?.id) return;
+    this.isLoadingRestaurant.set(true);
+    this.restaurantError.set(false);
     this.restaurantService.findAll().subscribe({
       next: (list) => {
+        this.isLoadingRestaurant.set(false);
         const found = list.find((r) => r.ownerId === user.id);
         if (found) {
           this.myRestaurant.set(found);
@@ -430,6 +442,10 @@ export class ProfileComponent implements OnInit, OnDestroy {
           this.loadRestaurantSchedule(list[0].id);
           this.loadRestaurantBilling(list[0].id);
         }
+      },
+      error: () => {
+        this.isLoadingRestaurant.set(false);
+        this.restaurantError.set(true);
       },
     });
   }

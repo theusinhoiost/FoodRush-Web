@@ -7,10 +7,12 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { NgIcon } from '@ng-icons/core';
+import { SpinnerComponent } from '../../../shared/spinner/spinner.component';
 
 @Component({
   selector: 'app-courier-team-card',
-  imports: [DatePipe, HlmButtonImports, HlmCardImports, HlmInputImports, NgIcon],
+  host: { class: 'block' },
+  imports: [DatePipe, HlmButtonImports, HlmCardImports, HlmInputImports, NgIcon, SpinnerComponent],
   template: `
     <div hlmCard class="rounded-2xl border-border p-5 shadow-sm space-y-4" data-testid="courier-team">
       <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-border/60">
@@ -48,6 +50,9 @@ import { NgIcon } from '@ng-icons/core';
         </div>
       }
 
+      @if (isLoading()) {
+        <app-spinner message="Carregando equipe..." />
+      } @else {
       <ul class="divide-y divide-border/60">
         @for (courier of team(); track courier.id) {
           <li class="flex items-center justify-between gap-3 py-2.5">
@@ -68,6 +73,7 @@ import { NgIcon } from '@ng-icons/core';
           <li class="py-3 text-center text-xs text-muted-foreground">Nenhum entregador na equipe.</li>
         }
       </ul>
+      }
     </div>
   `,
 })
@@ -81,6 +87,7 @@ export class CourierTeamCardComponent {
   protected readonly invite = signal<CourierInvite | null>(null);
   protected readonly removingId = signal<string | null>(null);
   protected readonly isBusy = signal(false);
+  protected readonly isLoading = signal(true);
   protected readonly copied = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -98,6 +105,7 @@ export class CourierTeamCardComponent {
     effect(() => {
       const restaurantId = this.restaurantId();
       this.invite.set(null);
+      this.isLoading.set(true);
       this.loadTeam(restaurantId);
     });
   }
@@ -137,8 +145,14 @@ export class CourierTeamCardComponent {
 
   private loadTeam(restaurantId: string): void {
     this.courierService.getTeam(restaurantId).subscribe({
-      next: (team) => this.team.set(team),
-      error: (err) => this.fail(err),
+      next: (team) => {
+        this.team.set(team);
+        this.isLoading.set(false);
+      },
+      error: (err) => {
+        this.isLoading.set(false);
+        this.fail(err);
+      },
     });
   }
 

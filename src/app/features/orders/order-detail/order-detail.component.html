@@ -14,7 +14,7 @@
   </div>
 
   @if (isLoading()) {
-    <div hlmCard class="h-80 animate-pulse bg-muted/40 rounded-2xl"></div>
+    <app-spinner message="Carregando pedido..." />
   } @else if (order(); as ord) {
     <div class="space-y-6">
       <!-- Status Timeline Card -->

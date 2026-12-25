@@ -411,7 +411,9 @@
             </div>
           }
 
-          @if (mySavedAddresses().length === 0) {
+          @if (isLoadingSavedAddresses()) {
+            <app-spinner message="Carregando endereços..." />
+          } @else if (mySavedAddresses().length === 0) {
             <p class="text-xs text-muted-foreground text-center py-3">
               Nenhum endereço salvo ainda. Clique em "Novo Endereço" para adicionar.
             </p>
@@ -601,7 +603,16 @@
         }
 
         <!-- Restaurant Owner Mercado Pago Split Card -->
-        @if (canManageRestaurant()) {
+        @if (canManageRestaurant() && isLoadingRestaurant()) {
+          <div hlmCard class="rounded-2xl border-border shadow-sm">
+            <app-spinner message="Carregando sua loja..." />
+          </div>
+        } @else if (canManageRestaurant() && restaurantError()) {
+          <div hlmCard role="alert" class="rounded-2xl border-border p-6 shadow-sm text-center space-y-3">
+            <p class="text-sm">Não foi possível carregar os dados da sua loja.</p>
+            <button hlmBtn size="sm" variant="outline" type="button" (click)="loadMyRestaurant()">Tentar novamente</button>
+          </div>
+        } @else if (canManageRestaurant()) {
           <div
             hlmCard
             class="rounded-2xl p-6 shadow-sm transition-all space-y-5"

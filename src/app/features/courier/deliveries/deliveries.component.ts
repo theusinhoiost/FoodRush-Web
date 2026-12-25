@@ -10,12 +10,13 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { NgIcon } from '@ng-icons/core';
+import { SpinnerComponent } from '../../../shared/spinner/spinner.component';
 
 const REFRESH_MS = 20_000;
 
 @Component({
   selector: 'app-deliveries',
-  imports: [CurrencyPipe, DecimalPipe, FormsModule, HlmButtonImports, HlmCardImports, HlmInputImports, NgIcon],
+  imports: [CurrencyPipe, DecimalPipe, FormsModule, HlmButtonImports, HlmCardImports, HlmInputImports, NgIcon, SpinnerComponent],
   templateUrl: './deliveries.component.html',
 })
 export class DeliveriesComponent implements OnInit, OnDestroy {
