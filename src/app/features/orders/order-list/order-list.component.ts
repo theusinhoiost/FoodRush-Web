@@ -15,6 +15,7 @@ import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { NgIcon } from '@ng-icons/core';
+import { SpinnerComponent } from '../../../shared/spinner/spinner.component';
 
 @Component({
   selector: 'app-order-list',
@@ -28,6 +29,7 @@ import { NgIcon } from '@ng-icons/core';
     HlmButtonImports,
     HlmInputImports,
     NgIcon,
+    SpinnerComponent,
   ],
   templateUrl: './order-list.component.html',
 })
@@ -78,6 +80,8 @@ export class OrderListComponent implements OnInit {
   protected readonly orders = signal<OrderResponse[]>([]);
   protected readonly restaurants = signal<RestaurantResponse[]>([]);
   protected readonly isLoading = signal(false);
+  protected readonly isLoadingRestaurants = signal(true);
+  protected readonly restaurantsError = signal(false);
   /** Vazia para lojas sem entregadores: o KDS funciona normalmente sem equipe. */
   protected readonly couriers = signal<Courier[]>([]);
   protected readonly courierError = signal<string | null>(null);
@@ -112,6 +116,7 @@ export class OrderListComponent implements OnInit {
     this.restaurantService.findAll().subscribe({
       next: (list) => {
         this.restaurants.set(list);
+        this.isLoadingRestaurants.set(false);
         const myRestaurants = user?.role === 'RESTAURANT'
           ? list.filter((r) => r.ownerId === user.id)
           : list;
@@ -122,6 +127,10 @@ export class OrderListComponent implements OnInit {
             this.loadRestaurantOrders();
           }
         }
+      },
+      error: () => {
+        this.isLoadingRestaurants.set(false);
+        this.restaurantsError.set(true);
       },
     });
 
@@ -159,12 +168,14 @@ export class OrderListComponent implements OnInit {
 
   selectRestaurantForKds(restaurantId: string): void {
     this.selectedRestaurantId.set(restaurantId);
+    this.orders.set([]);
     this.loadCouriers();
     this.loadRestaurantOrders();
   }
 
   selectKdsStatus(status: OrderStatus): void {
     this.selectedStatus.set(status);
+    this.orders.set([]);
     this.loadRestaurantOrders();
   }
 

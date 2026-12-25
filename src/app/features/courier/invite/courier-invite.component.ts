@@ -12,10 +12,11 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
+import { SpinnerComponent } from '../../../shared/spinner/spinner.component';
 
 @Component({
   selector: 'app-courier-invite',
-  imports: [ReactiveFormsModule, RouterLink, HlmButtonImports, HlmCardImports, HlmInputImports, HlmLabelImports],
+  imports: [ReactiveFormsModule, RouterLink, HlmButtonImports, HlmCardImports, HlmInputImports, HlmLabelImports, SpinnerComponent],
   templateUrl: './courier-invite.component.html',
 })
 export class CourierInviteComponent implements OnInit {

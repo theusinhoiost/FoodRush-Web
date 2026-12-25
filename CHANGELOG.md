@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Perfil do restaurante em duas colunas:** em telas grandes, a conta fica à esquerda e a loja à direita (horário, entregadores, plano e Mercado Pago). Celular, tablet, cliente e entregador seguem em uma coluna.
+- **Spinner padrão (`shared/spinner/spinner.component.ts`):** anel na cor primária com a chama do logo, usado em KDS, Meus Pedidos, detalhe do pedido, restaurantes, cardápio, perfil, entregas, convite e admin.
+
+### Fixed
+- **Avisos falsos durante o carregamento:** o KDS não mostra mais "Nenhum restaurante vinculado" e o perfil não mostra mais "Mercado Pago Não Conectado" antes de a loja carregar. Se a busca falhar, aparece um aviso de erro. Teste em `e2e/loading-states.spec.ts`.
+- **Perfil:** espaço que faltava entre **Meus Entregadores** e o horário de funcionamento.
+
 ### Added
 - **Entregadores por convite (`features/courier`, `core/services/courier.service.ts`):**
   - Card **Meus Entregadores** em `/profile` para convidar por link (cópia ou WhatsApp) e remover. O uso é opcional.

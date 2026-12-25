@@ -17,6 +17,7 @@ import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { NgIcon } from '@ng-icons/core';
+import { SpinnerComponent } from '../../../shared/spinner/spinner.component';
 
 @Component({
   selector: 'app-restaurant-list',
@@ -30,6 +31,7 @@ import { NgIcon } from '@ng-icons/core';
     HlmButtonImports,
     HlmInputImports,
     NgIcon,
+    SpinnerComponent,
   ],
   templateUrl: './restaurant-list.component.html',
 })

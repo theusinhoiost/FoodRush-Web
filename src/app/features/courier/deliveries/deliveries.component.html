@@ -18,6 +18,9 @@
     </div>
   }
 
+  @if (isLoading()) {
+    <app-spinner message="Carregando entregas..." />
+  } @else {
   <section class="space-y-3" data-testid="my-deliveries">
     <h2 class="text-base font-bold">Minhas entregas ({{ mine().length }})</h2>
     @for (d of mine(); track d.orderId) {
@@ -119,7 +122,7 @@
       </div>
     } @empty {
       <p class="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-        {{ isLoading() ? 'Carregando...' : 'Nenhuma entrega com você agora.' }}
+        Nenhuma entrega com você agora.
       </p>
     }
   </section>
@@ -147,8 +150,9 @@
       </div>
     } @empty {
       <p class="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-        {{ isLoading() ? 'Carregando...' : 'Nenhum pedido pronto esperando entregador.' }}
+        Nenhum pedido pronto esperando entregador.
       </p>
     }
   </section>
+  }
 </div>

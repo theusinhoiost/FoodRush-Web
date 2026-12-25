@@ -58,9 +58,11 @@
       </a>
     </div>
   } @else {
-    <div [class]="isAdmin() ? 'grid grid-cols-1 lg:grid-cols-12 gap-8 items-start' : 'max-w-2xl mx-auto space-y-6'">
+    <div [class]="pageClass()">
       <!-- Left Column / Main Profile Card -->
-      <div [class]="isAdmin() ? 'lg:col-span-5 space-y-6' : 'w-full space-y-6'">
+      <div [class]="contentClass()">
+        <!-- Account column: personal data, addresses and store images -->
+        <div class="min-w-0 space-y-6" data-testid="profile-account">
         <div hlmCard class="rounded-2xl border-border p-6 shadow-sm space-y-5">
           <div class="flex items-center gap-4 pb-4 border-b border-border">
             <div class="flex flex-col items-center gap-1.5 shrink-0">
@@ -411,7 +413,9 @@
             </div>
           }
 
-          @if (mySavedAddresses().length === 0) {
+          @if (isLoadingSavedAddresses()) {
+            <app-spinner message="Carregando endereços..." />
+          } @else if (mySavedAddresses().length === 0) {
             <p class="text-xs text-muted-foreground text-center py-3">
               Nenhum endereço salvo ainda. Clique em "Novo Endereço" para adicionar.
             </p>
@@ -600,352 +604,22 @@
           </div>
         }
 
-        <!-- Restaurant Owner Mercado Pago Split Card -->
+        </div>
+
+        <!-- Store column: hours, couriers, plan and Mercado Pago -->
         @if (canManageRestaurant()) {
-          <div
-            hlmCard
-            class="rounded-2xl p-6 shadow-sm transition-all space-y-5"
-            [class.border-emerald-500/40]="myRestaurant()?.mpConnected"
-            [class.bg-emerald-500/5]="myRestaurant()?.mpConnected"
-            [class.border-amber-500/40]="!myRestaurant()?.mpConnected"
-            [class.bg-amber-500/5]="!myRestaurant()?.mpConnected"
-          >
-            <!-- Top Status & Commission Header -->
-            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border/60">
-              <span
-                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border"
-                [class]="
-                  myRestaurant()?.mpConnected
-                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
-                    : 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30'
-                "
-              >
-                <ng-icon [name]="myRestaurant()?.mpConnected ? 'lucideCheckCircle2' : 'lucideClock'" class="text-xs" />
-                <span>{{ myRestaurant()?.mpConnected ? 'Split Mercado Pago Ativo' : 'Mercado Pago Não Conectado' }}</span>
-              </span>
-
-              @if (myRestaurant(); as rest) {
-                <span class="inline-flex items-center gap-1 rounded-lg bg-background/80 border border-border px-2.5 py-1 text-xs text-muted-foreground">
-                  <span>Comissão FoodRush:</span>
-                  <strong class="text-foreground">{{ rest.commissionRate || 10 }}%</strong>
-                </span>
-              }
-            </div>
-
-            <!-- Split Description & Collector ID -->
-            <div class="space-y-2">
-              <h3 class="text-base font-bold text-foreground">
-                {{ myRestaurant()?.mpConnected ? 'Repasse Automático Habilitado' : 'Conecte sua Conta para Receber os Repasses' }}
-              </h3>
-              <p class="text-xs text-muted-foreground leading-relaxed">
-                @if (myRestaurant()?.mpConnected) {
-                  Os pagamentos dos pedidos deste restaurante são divididos instantaneamente pelo Mercado Pago (Split Payment).
-                } @else if (myRestaurant()) {
-                  Conecte a conta do Mercado Pago para receber o valor líquido dos pedidos diretamente no seu saldo, com a taxa de {{ myRestaurant()?.commissionRate || 10 }}% retida automaticamente pela plataforma.
-                } @else {
-                  Você ainda não possui um restaurante cadastrado neste perfil. Cadastre seu restaurante para ativar o recebimento automático via Mercado Pago.
-                }
-              </p>
-
-              @if (myRestaurant()?.mpConnected && myRestaurant()?.mpCollectorId) {
-                <div class="inline-flex items-center gap-2 rounded-lg bg-emerald-500/10 border border-emerald-500/25 px-3 py-1.5 text-xs">
-                  <span class="text-muted-foreground">ID do Vendedor (Collector):</span>
-                  <code class="font-mono text-emerald-700 dark:text-emerald-300 font-bold">
-                    {{ myRestaurant()?.mpCollectorId }}
-                  </code>
-                </div>
-              }
-
-              @if (mpFeedback()) {
-                <div class="rounded-xl border border-primary/30 bg-primary/10 px-3 py-2 text-xs font-semibold text-primary">
-                  {{ mpFeedback() }}
-                </div>
-              }
-            </div>
-
-            <!-- Action Buttons Footer -->
-            <div class="pt-3 border-t border-border/60">
-              @if (myRestaurant()) {
-                @if (!myRestaurant()?.mpConnected) {
-                  <div
-                    class="grid grid-cols-1 gap-2.5"
-                    [class.sm:grid-cols-2]="allowQuickConnect()"
-                  >
-                    @if (allowQuickConnect()) {
-                      <!-- Quick Connect (Test Mode 1-click — enabled only in sandbox/dev) -->
-                      <button
-                        hlmBtn
-                        size="sm"
-                        class="w-full gap-1.5 shadow-xs font-bold justify-center"
-                        [disabled]="isConnectingMp()"
-                        (click)="onQuickConnectMp()"
-                      >
-                        <ng-icon name="lucideSparkles" class="text-xs" />
-                        <span>{{ isConnectingMp() ? 'Conectando...' : 'Ativar Modo Teste (1 Clique)' }}</span>
-                      </button>
-                    }
-
-                    <!-- Official OAuth Connect -->
-                    <button
-                      hlmBtn
-                      [variant]="allowQuickConnect() ? 'outline' : 'default'"
-                      size="sm"
-                      class="w-full gap-1.5 justify-center font-bold"
-                      [class.bg-background]="allowQuickConnect()"
-                      [disabled]="isConnectingMp()"
-                      (click)="onOfficialConnectMp()"
-                    >
-                      <ng-icon name="lucideExternalLink" class="text-xs" />
-                      <span>Conectar via Mercado Pago</span>
-                    </button>
-                  </div>
-                } @else {
-                  <button
-                    hlmBtn
-                    variant="outline"
-                    size="sm"
-                    class="w-full gap-1.5 text-destructive hover:bg-destructive/10 hover:text-destructive justify-center"
-                    [disabled]="isConnectingMp()"
-                    (click)="onDisconnectMp()"
-                  >
-                    <ng-icon name="lucideX" class="text-xs" />
-                    <span>Desconectar Conta do Mercado Pago</span>
-                  </button>
-                }
-              } @else {
-                <a
-                  routerLink="/register/restaurant"
-                  hlmBtn
-                  size="sm"
-                  class="w-full gap-1.5 justify-center"
-                >
-                  <ng-icon name="lucidePlus" class="text-xs" />
-                  <span>Cadastrar Restaurante Parceiro</span>
-                </a>
-              }
-            </div>
+        <div class="min-w-0 space-y-6" data-testid="profile-store">
+        @if (isLoadingRestaurant()) {
+          <div hlmCard class="rounded-2xl border-border shadow-sm">
+            <app-spinner message="Carregando sua loja..." />
           </div>
-
+        } @else if (restaurantError()) {
+          <div hlmCard role="alert" class="rounded-2xl border-border p-6 shadow-sm text-center space-y-3">
+            <p class="text-sm">Não foi possível carregar os dados da sua loja.</p>
+            <button hlmBtn size="sm" variant="outline" type="button" (click)="loadMyRestaurant()">Tentar novamente</button>
+          </div>
+        } @else {
           @if (myRestaurant()) {
-            <!-- Restaurant Billing, 7-day Trial & Monthly Pix Card -->
-            @if (myRestaurantBilling(); as billing) {
-              <div hlmCard class="rounded-2xl border-border p-5 shadow-sm space-y-4" data-testid="restaurant-billing-card">
-                <div class="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-border/60">
-                  <div class="flex items-center gap-2.5">
-                    <div class="h-10 w-10 rounded-xl bg-emerald-500/15 text-emerald-600 flex items-center justify-center shrink-0">
-                      <ng-icon name="lucideSparkles" class="text-lg" />
-                    </div>
-                    <div>
-                      <h3 class="text-sm font-bold leading-tight">Plano & Assinatura FoodRush</h3>
-                      <p class="text-[11px] text-muted-foreground">
-                        @if (billing.inActiveTrial) {
-                          Período grátis ativo — 0% de comissão nos seus pedidos
-                        } @else if (billing.planType === 'SCALE') {
-                          Plano Scale (ilimitado, 0% comissão, suporte prioritário)
-                        } @else if (billing.planType === 'PRO' || billing.billingModel === 'SUBSCRIPTION') {
-                          Plano Pro (até 200 pedidos/ciclo, 0% comissão)
-                        } @else {
-                          Plano Comissão ({{ billing.commissionRate }}% só em venda online)
-                        }
-                      </p>
-                    </div>
-                  </div>
-
-                  @if (billing.inActiveTrial) {
-                    <span class="inline-flex items-center gap-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 px-2.5 py-1 text-[11px] font-bold">
-                      Trial: {{ billing.trialDaysRemaining }} {{ billing.trialDaysRemaining === 1 ? 'dia restante' : 'dias restantes' }}
-                    </span>
-                  } @else if (billing.planType === 'SCALE') {
-                    <span class="inline-flex items-center gap-1 rounded-full bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/30 px-2.5 py-1 text-[11px] font-bold">
-                      Scale Ativo
-                    </span>
-                  } @else if (billing.planType === 'PRO' || billing.billingModel === 'SUBSCRIPTION') {
-                    <span class="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 px-2.5 py-1 text-[11px] font-bold">
-                      Pro Ativo
-                    </span>
-                  } @else {
-                    <span class="inline-flex items-center gap-1 rounded-full bg-muted text-muted-foreground px-2.5 py-1 text-[11px] font-semibold">
-                      Comissão {{ billing.commissionRate }}%
-                    </span>
-                  }
-                </div>
-
-                @if (billingFeedback()) {
-                  <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs font-medium text-emerald-700 dark:text-emerald-300">
-                    {{ billingFeedback() }}
-                  </div>
-                }
-
-                @if (billing.pendingPlanType) {
-                  <div class="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-200">
-                    Downgrade agendado para <strong>{{ planLabel(billing.pendingPlanType) }}</strong> no próximo ciclo de renovação.
-                  </div>
-                }
-
-                @if (billing.limitAlertMessage) {
-                  <div
-                    class="rounded-xl border p-3 text-xs font-medium"
-                    [class]="
-                      billing.limitAlertLevel === 'SCALE_RECOMMENDED'
-                        ? 'border-purple-500/40 bg-purple-500/10 text-purple-800 dark:text-purple-200'
-                        : 'border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-200'
-                    "
-                  >
-                    {{ billing.limitAlertMessage }}
-                  </div>
-                }
-
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                  <div class="rounded-xl border border-border bg-muted/30 p-3 space-y-0.5">
-                    <div class="text-[11px] text-muted-foreground">Plano atual</div>
-                    <div class="font-bold text-foreground">
-                      @if (billing.planType === 'SCALE') {
-                        Scale ({{ billing.monthlyFee | currency:'BRL':'symbol':'1.2-2' }}/mês)
-                      } @else if (billing.planType === 'PRO' || billing.billingModel === 'SUBSCRIPTION') {
-                        Pro ({{ billing.monthlyFee | currency:'BRL':'symbol':'1.2-2' }}/mês)
-                      } @else {
-                        Comissão ({{ billing.commissionRate }}% online)
-                      }
-                    </div>
-                  </div>
-                  <div class="rounded-xl border border-border bg-muted/30 p-3 space-y-0.5">
-                    <div class="text-[11px] text-muted-foreground">Pedidos no ciclo</div>
-                    <div class="font-bold text-foreground">
-                      @if (billing.planType === 'PRO') {
-                        {{ billing.cycleOrderCount ?? 0 }} / {{ billing.includedOrdersPerCycle ?? 200 }}
-                      } @else {
-                        {{ billing.cycleOrderCount ?? 0 }} (ilimitado)
-                      }
-                    </div>
-                  </div>
-                  <div class="rounded-xl border border-border bg-muted/30 p-3 space-y-0.5">
-                    <div class="text-[11px] text-muted-foreground">Validade / Trial</div>
-                    <div class="font-bold text-foreground">
-                      @if (billing.subscriptionExpiresAt) {
-                        Até {{ billing.subscriptionExpiresAt | date:'dd/MM/yyyy' }}
-                      } @else {
-                        Sem vencimento fixo
-                      }
-                    </div>
-                  </div>
-                </div>
-
-                @if (billing.planType === 'PRO') {
-                  <div class="space-y-2 rounded-xl border border-border/80 bg-muted/20 p-3.5 text-xs">
-                    <div class="flex items-center justify-between">
-                      <span class="font-semibold text-foreground">Uso do ciclo ({{ billing.cycleOrderCount ?? 0 }}/200)</span>
-                      <span class="text-muted-foreground">{{ proProgressPercent(billing) }}%</span>
-                    </div>
-                    <div class="h-2 w-full rounded-full bg-muted overflow-hidden">
-                      <div
-                        class="h-full rounded-full transition-all"
-                        [class]="(billing.cycleOrderCount ?? 0) >= 200 ? 'bg-amber-500' : 'bg-emerald-500'"
-                        [style.width.%]="proProgressPercent(billing)"
-                      ></div>
-                    </div>
-                    @if ((billing.overageOrders ?? 0) > 0) {
-                      <div class="flex items-center justify-between text-[11px] text-amber-700 dark:text-amber-300 font-semibold pt-1">
-                        <span>Excedente: {{ billing.overageOrders }} pedidos × R$ 0,50</span>
-                        <span>+ {{ (billing.overageAmount ?? 0) | currency:'BRL':'symbol':'1.2-2' }}</span>
-                      </div>
-                    }
-                    <div class="flex items-center justify-between text-[11px] font-bold text-foreground pt-1 border-t border-border/60">
-                      <span>Próxima renovação estimada</span>
-                      <span>{{ (billing.nextInvoiceTotal ?? billing.monthlyFee) | currency:'BRL':'symbol':'1.2-2' }}</span>
-                    </div>
-                  </div>
-                }
-
-                <!-- Plan Switch Buttons -->
-                <div class="space-y-1.5">
-                  <div class="flex items-center justify-between text-[11px]">
-                    <span class="font-semibold text-muted-foreground">Trocar de plano</span>
-                    <a routerLink="/planos" class="text-primary hover:underline font-semibold">Comparar planos</a>
-                  </div>
-                  <div class="grid grid-cols-3 gap-2">
-                    <button
-                      hlmBtn
-                      size="xs"
-                      [variant]="billing.planType === 'COMMISSION' ? 'default' : 'outline'"
-                      [disabled]="isChangingPlan() || billing.planType === 'COMMISSION'"
-                      (click)="onChangePlan('COMMISSION')"
-                    >
-                      Comissão
-                    </button>
-                    <button
-                      hlmBtn
-                      size="xs"
-                      [variant]="billing.planType === 'PRO' ? 'default' : 'outline'"
-                      [disabled]="isChangingPlan() || billing.planType === 'PRO'"
-                      (click)="onChangePlan('PRO')"
-                    >
-                      Pro (R$ 99,90)
-                    </button>
-                    <button
-                      hlmBtn
-                      size="xs"
-                      [variant]="billing.planType === 'SCALE' ? 'default' : 'outline'"
-                      [disabled]="isChangingPlan() || billing.planType === 'SCALE'"
-                      (click)="onChangePlan('SCALE')"
-                    >
-                      Scale (R$ 199,90)
-                    </button>
-                  </div>
-                </div>
-
-                @if (billing.planType !== 'COMMISSION' || billing.inActiveTrial) {
-                  <button
-                    hlmBtn
-                    size="sm"
-                    class="w-full gap-1.5 justify-center"
-                    [disabled]="isGeneratingInvoice()"
-                    (click)="onGenerateMonthlyPix()"
-                  >
-                    <ng-icon name="lucideQrCode" class="text-sm" />
-                    @if (isGeneratingInvoice()) {
-                      <span>Gerando Pix da Mensalidade...</span>
-                    } @else {
-                      <span>Pagar / Renovar via Pix ({{ (billing.nextInvoiceTotal ?? billing.monthlyFee) | currency:'BRL':'symbol':'1.2-2' }})</span>
-                    }
-                  </button>
-                }
-
-                @if (activePixInvoice(); as inv) {
-                  @if (inv.qrCode) {
-                    <div class="rounded-xl border border-primary/30 bg-primary/5 p-3.5 space-y-2">
-                      <div class="flex items-center justify-between text-xs font-bold text-foreground">
-                        <span>Pix Copia e Cola ({{ inv.referenceMonth }})</span>
-                        <span>{{ inv.amount | currency:'BRL':'symbol':'1.2-2' }}</span>
-                      </div>
-                      <div class="flex items-center gap-2">
-                        <input
-                          hlmInput
-                          type="text"
-                          readonly
-                          [value]="inv.qrCode"
-                          class="w-full text-[11px] font-mono h-8"
-                        />
-                        <button
-                          hlmBtn
-                          variant="outline"
-                          size="xs"
-                          type="button"
-                          (click)="copyInvoicePix(inv.qrCode)"
-                        >
-                          <ng-icon name="lucideCopy" class="text-xs" />
-                          <span>Copiar</span>
-                        </button>
-                      </div>
-                    </div>
-                  }
-                }
-              </div>
-            }
-
-            @if (myRestaurant(); as rest) {
-              <app-courier-team-card [restaurantId]="rest.id" />
-            }
-
             <!-- Operating Hours & Scheduled Closures Card -->
             <div hlmCard class="rounded-2xl border-border p-5 shadow-sm space-y-5">
               <div class="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-border/60">
@@ -1175,7 +849,352 @@
                 }
               </div>
             </div>
+
+            @if (myRestaurant(); as rest) {
+              <app-courier-team-card [restaurantId]="rest.id" />
+            }
+
+            <!-- Restaurant Billing, 7-day Trial & Monthly Pix Card -->
+            @if (myRestaurantBilling(); as billing) {
+              <div hlmCard class="rounded-2xl border-border p-5 shadow-sm space-y-4" data-testid="restaurant-billing-card">
+                <div class="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-border/60">
+                  <div class="flex items-center gap-2.5">
+                    <div class="h-10 w-10 rounded-xl bg-emerald-500/15 text-emerald-600 flex items-center justify-center shrink-0">
+                      <ng-icon name="lucideSparkles" class="text-lg" />
+                    </div>
+                    <div>
+                      <h3 class="text-sm font-bold leading-tight">Plano & Assinatura FoodRush</h3>
+                      <p class="text-[11px] text-muted-foreground">
+                        @if (billing.inActiveTrial) {
+                          Período grátis ativo — 0% de comissão nos seus pedidos
+                        } @else if (billing.planType === 'SCALE') {
+                          Plano Scale (ilimitado, 0% comissão, suporte prioritário)
+                        } @else if (billing.planType === 'PRO' || billing.billingModel === 'SUBSCRIPTION') {
+                          Plano Pro (até 200 pedidos/ciclo, 0% comissão)
+                        } @else {
+                          Plano Comissão ({{ billing.commissionRate }}% só em venda online)
+                        }
+                      </p>
+                    </div>
+                  </div>
+
+                  @if (billing.inActiveTrial) {
+                    <span class="inline-flex items-center gap-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 px-2.5 py-1 text-[11px] font-bold">
+                      Trial: {{ billing.trialDaysRemaining }} {{ billing.trialDaysRemaining === 1 ? 'dia restante' : 'dias restantes' }}
+                    </span>
+                  } @else if (billing.planType === 'SCALE') {
+                    <span class="inline-flex items-center gap-1 rounded-full bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/30 px-2.5 py-1 text-[11px] font-bold">
+                      Scale Ativo
+                    </span>
+                  } @else if (billing.planType === 'PRO' || billing.billingModel === 'SUBSCRIPTION') {
+                    <span class="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 px-2.5 py-1 text-[11px] font-bold">
+                      Pro Ativo
+                    </span>
+                  } @else {
+                    <span class="inline-flex items-center gap-1 rounded-full bg-muted text-muted-foreground px-2.5 py-1 text-[11px] font-semibold">
+                      Comissão {{ billing.commissionRate }}%
+                    </span>
+                  }
+                </div>
+
+                @if (billingFeedback()) {
+                  <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                    {{ billingFeedback() }}
+                  </div>
+                }
+
+                @if (billing.pendingPlanType) {
+                  <div class="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-200">
+                    Downgrade agendado para <strong>{{ planLabel(billing.pendingPlanType) }}</strong> no próximo ciclo de renovação.
+                  </div>
+                }
+
+                @if (billing.limitAlertMessage) {
+                  <div
+                    class="rounded-xl border p-3 text-xs font-medium"
+                    [class]="
+                      billing.limitAlertLevel === 'SCALE_RECOMMENDED'
+                        ? 'border-purple-500/40 bg-purple-500/10 text-purple-800 dark:text-purple-200'
+                        : 'border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-200'
+                    "
+                  >
+                    {{ billing.limitAlertMessage }}
+                  </div>
+                }
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                  <div class="rounded-xl border border-border bg-muted/30 p-3 space-y-0.5">
+                    <div class="text-[11px] text-muted-foreground">Plano atual</div>
+                    <div class="font-bold text-foreground">
+                      @if (billing.planType === 'SCALE') {
+                        Scale ({{ billing.monthlyFee | currency:'BRL':'symbol':'1.2-2' }}/mês)
+                      } @else if (billing.planType === 'PRO' || billing.billingModel === 'SUBSCRIPTION') {
+                        Pro ({{ billing.monthlyFee | currency:'BRL':'symbol':'1.2-2' }}/mês)
+                      } @else {
+                        Comissão ({{ billing.commissionRate }}% online)
+                      }
+                    </div>
+                  </div>
+                  <div class="rounded-xl border border-border bg-muted/30 p-3 space-y-0.5">
+                    <div class="text-[11px] text-muted-foreground">Pedidos no ciclo</div>
+                    <div class="font-bold text-foreground">
+                      @if (billing.planType === 'PRO') {
+                        {{ billing.cycleOrderCount ?? 0 }} / {{ billing.includedOrdersPerCycle ?? 200 }}
+                      } @else {
+                        {{ billing.cycleOrderCount ?? 0 }} (ilimitado)
+                      }
+                    </div>
+                  </div>
+                  <div class="rounded-xl border border-border bg-muted/30 p-3 space-y-0.5">
+                    <div class="text-[11px] text-muted-foreground">Validade / Trial</div>
+                    <div class="font-bold text-foreground">
+                      @if (billing.subscriptionExpiresAt) {
+                        Até {{ billing.subscriptionExpiresAt | date:'dd/MM/yyyy' }}
+                      } @else {
+                        Sem vencimento fixo
+                      }
+                    </div>
+                  </div>
+                </div>
+
+                @if (billing.planType === 'PRO') {
+                  <div class="space-y-2 rounded-xl border border-border/80 bg-muted/20 p-3.5 text-xs">
+                    <div class="flex items-center justify-between">
+                      <span class="font-semibold text-foreground">Uso do ciclo ({{ billing.cycleOrderCount ?? 0 }}/200)</span>
+                      <span class="text-muted-foreground">{{ proProgressPercent(billing) }}%</span>
+                    </div>
+                    <div class="h-2 w-full rounded-full bg-muted overflow-hidden">
+                      <div
+                        class="h-full rounded-full transition-all"
+                        [class]="(billing.cycleOrderCount ?? 0) >= 200 ? 'bg-amber-500' : 'bg-emerald-500'"
+                        [style.width.%]="proProgressPercent(billing)"
+                      ></div>
+                    </div>
+                    @if ((billing.overageOrders ?? 0) > 0) {
+                      <div class="flex items-center justify-between text-[11px] text-amber-700 dark:text-amber-300 font-semibold pt-1">
+                        <span>Excedente: {{ billing.overageOrders }} pedidos × R$ 0,50</span>
+                        <span>+ {{ (billing.overageAmount ?? 0) | currency:'BRL':'symbol':'1.2-2' }}</span>
+                      </div>
+                    }
+                    <div class="flex items-center justify-between text-[11px] font-bold text-foreground pt-1 border-t border-border/60">
+                      <span>Próxima renovação estimada</span>
+                      <span>{{ (billing.nextInvoiceTotal ?? billing.monthlyFee) | currency:'BRL':'symbol':'1.2-2' }}</span>
+                    </div>
+                  </div>
+                }
+
+                <!-- Plan Switch Buttons -->
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between text-[11px]">
+                    <span class="font-semibold text-muted-foreground">Trocar de plano</span>
+                    <a routerLink="/planos" class="text-primary hover:underline font-semibold">Comparar planos</a>
+                  </div>
+                  <div class="grid grid-cols-3 gap-2">
+                    <button
+                      hlmBtn
+                      size="xs"
+                      [variant]="billing.planType === 'COMMISSION' ? 'default' : 'outline'"
+                      [disabled]="isChangingPlan() || billing.planType === 'COMMISSION'"
+                      (click)="onChangePlan('COMMISSION')"
+                    >
+                      Comissão
+                    </button>
+                    <button
+                      hlmBtn
+                      size="xs"
+                      [variant]="billing.planType === 'PRO' ? 'default' : 'outline'"
+                      [disabled]="isChangingPlan() || billing.planType === 'PRO'"
+                      (click)="onChangePlan('PRO')"
+                    >
+                      Pro (R$ 99,90)
+                    </button>
+                    <button
+                      hlmBtn
+                      size="xs"
+                      [variant]="billing.planType === 'SCALE' ? 'default' : 'outline'"
+                      [disabled]="isChangingPlan() || billing.planType === 'SCALE'"
+                      (click)="onChangePlan('SCALE')"
+                    >
+                      Scale (R$ 199,90)
+                    </button>
+                  </div>
+                </div>
+
+                @if (billing.planType !== 'COMMISSION' || billing.inActiveTrial) {
+                  <button
+                    hlmBtn
+                    size="sm"
+                    class="w-full gap-1.5 justify-center"
+                    [disabled]="isGeneratingInvoice()"
+                    (click)="onGenerateMonthlyPix()"
+                  >
+                    <ng-icon name="lucideQrCode" class="text-sm" />
+                    @if (isGeneratingInvoice()) {
+                      <span>Gerando Pix da Mensalidade...</span>
+                    } @else {
+                      <span>Pagar / Renovar via Pix ({{ (billing.nextInvoiceTotal ?? billing.monthlyFee) | currency:'BRL':'symbol':'1.2-2' }})</span>
+                    }
+                  </button>
+                }
+
+                @if (activePixInvoice(); as inv) {
+                  @if (inv.qrCode) {
+                    <div class="rounded-xl border border-primary/30 bg-primary/5 p-3.5 space-y-2">
+                      <div class="flex items-center justify-between text-xs font-bold text-foreground">
+                        <span>Pix Copia e Cola ({{ inv.referenceMonth }})</span>
+                        <span>{{ inv.amount | currency:'BRL':'symbol':'1.2-2' }}</span>
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <input
+                          hlmInput
+                          type="text"
+                          readonly
+                          [value]="inv.qrCode"
+                          class="w-full text-[11px] font-mono h-8"
+                        />
+                        <button
+                          hlmBtn
+                          variant="outline"
+                          size="xs"
+                          type="button"
+                          (click)="copyInvoicePix(inv.qrCode)"
+                        >
+                          <ng-icon name="lucideCopy" class="text-xs" />
+                          <span>Copiar</span>
+                        </button>
+                      </div>
+                    </div>
+                  }
+                }
+              </div>
+            }
           }
+
+          <div
+            hlmCard
+            class="rounded-2xl p-6 shadow-sm transition-all space-y-5"
+            [class.border-emerald-500/40]="myRestaurant()?.mpConnected"
+            [class.bg-emerald-500/5]="myRestaurant()?.mpConnected"
+            [class.border-amber-500/40]="!myRestaurant()?.mpConnected"
+            [class.bg-amber-500/5]="!myRestaurant()?.mpConnected"
+          >
+            <!-- Top Status & Commission Header -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border/60">
+              <span
+                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border"
+                [class]="
+                  myRestaurant()?.mpConnected
+                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+                    : 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30'
+                "
+              >
+                <ng-icon [name]="myRestaurant()?.mpConnected ? 'lucideCheckCircle2' : 'lucideClock'" class="text-xs" />
+                <span>{{ myRestaurant()?.mpConnected ? 'Split Mercado Pago Ativo' : 'Mercado Pago Não Conectado' }}</span>
+              </span>
+
+              @if (myRestaurant(); as rest) {
+                <span class="inline-flex items-center gap-1 rounded-lg bg-background/80 border border-border px-2.5 py-1 text-xs text-muted-foreground">
+                  <span>Comissão FoodRush:</span>
+                  <strong class="text-foreground">{{ rest.commissionRate || 10 }}%</strong>
+                </span>
+              }
+            </div>
+
+            <!-- Split Description & Collector ID -->
+            <div class="space-y-2">
+              <h3 class="text-base font-bold text-foreground">
+                {{ myRestaurant()?.mpConnected ? 'Repasse Automático Habilitado' : 'Conecte sua Conta para Receber os Repasses' }}
+              </h3>
+              <p class="text-xs text-muted-foreground leading-relaxed">
+                @if (myRestaurant()?.mpConnected) {
+                  Os pagamentos dos pedidos deste restaurante são divididos instantaneamente pelo Mercado Pago (Split Payment).
+                } @else if (myRestaurant()) {
+                  Conecte a conta do Mercado Pago para receber o valor líquido dos pedidos diretamente no seu saldo, com a taxa de {{ myRestaurant()?.commissionRate || 10 }}% retida automaticamente pela plataforma.
+                } @else {
+                  Você ainda não possui um restaurante cadastrado neste perfil. Cadastre seu restaurante para ativar o recebimento automático via Mercado Pago.
+                }
+              </p>
+
+              @if (myRestaurant()?.mpConnected && myRestaurant()?.mpCollectorId) {
+                <div class="inline-flex items-center gap-2 rounded-lg bg-emerald-500/10 border border-emerald-500/25 px-3 py-1.5 text-xs">
+                  <span class="text-muted-foreground">ID do Vendedor (Collector):</span>
+                  <code class="font-mono text-emerald-700 dark:text-emerald-300 font-bold">
+                    {{ myRestaurant()?.mpCollectorId }}
+                  </code>
+                </div>
+              }
+
+              @if (mpFeedback()) {
+                <div class="rounded-xl border border-primary/30 bg-primary/10 px-3 py-2 text-xs font-semibold text-primary">
+                  {{ mpFeedback() }}
+                </div>
+              }
+            </div>
+
+            <!-- Action Buttons Footer -->
+            <div class="pt-3 border-t border-border/60">
+              @if (myRestaurant()) {
+                @if (!myRestaurant()?.mpConnected) {
+                  <div
+                    class="grid grid-cols-1 gap-2.5"
+                    [class.sm:grid-cols-2]="allowQuickConnect()"
+                  >
+                    @if (allowQuickConnect()) {
+                      <!-- Quick Connect (Test Mode 1-click — enabled only in sandbox/dev) -->
+                      <button
+                        hlmBtn
+                        size="sm"
+                        class="w-full gap-1.5 shadow-xs font-bold justify-center"
+                        [disabled]="isConnectingMp()"
+                        (click)="onQuickConnectMp()"
+                      >
+                        <ng-icon name="lucideSparkles" class="text-xs" />
+                        <span>{{ isConnectingMp() ? 'Conectando...' : 'Ativar Modo Teste (1 Clique)' }}</span>
+                      </button>
+                    }
+
+                    <!-- Official OAuth Connect -->
+                    <button
+                      hlmBtn
+                      [variant]="allowQuickConnect() ? 'outline' : 'default'"
+                      size="sm"
+                      class="w-full gap-1.5 justify-center font-bold"
+                      [class.bg-background]="allowQuickConnect()"
+                      [disabled]="isConnectingMp()"
+                      (click)="onOfficialConnectMp()"
+                    >
+                      <ng-icon name="lucideExternalLink" class="text-xs" />
+                      <span>Conectar via Mercado Pago</span>
+                    </button>
+                  </div>
+                } @else {
+                  <button
+                    hlmBtn
+                    variant="outline"
+                    size="sm"
+                    class="w-full gap-1.5 text-destructive hover:bg-destructive/10 hover:text-destructive justify-center"
+                    [disabled]="isConnectingMp()"
+                    (click)="onDisconnectMp()"
+                  >
+                    <ng-icon name="lucideX" class="text-xs" />
+                    <span>Desconectar Conta do Mercado Pago</span>
+                  </button>
+                }
+              } @else {
+                <a
+                  routerLink="/register/restaurant"
+                  hlmBtn
+                  size="sm"
+                  class="w-full gap-1.5 justify-center"
+                >
+                  <ng-icon name="lucidePlus" class="text-xs" />
+                  <span>Cadastrar Restaurante Parceiro</span>
+                </a>
+              }
+            </div>
+          </div>
+        }
+        </div>
         }
       </div>
 

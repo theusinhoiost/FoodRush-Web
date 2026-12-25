@@ -48,3 +48,4 @@ jobs:
           e2e/strong-password.spec.ts
           e2e/checkout-delivery-fee.spec.ts
           e2e/courier-deliveries.spec.ts
+          e2e/loading-states.spec.ts
