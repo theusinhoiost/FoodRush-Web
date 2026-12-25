@@ -148,7 +148,7 @@
               </p>
               @if (currAddr.latitude != null && currAddr.longitude != null) {
                 <p class="text-[11px] font-mono text-muted-foreground">
-                  Lat/Lng: {{ currAddr.latitude | number:'1.6-6' }}, {{ currAddr.longitude | number:'1.6-6' }}
+                  Lat/Lng: {{ currAddr.latitude | number:'1.6-6':'en-US' }}, {{ currAddr.longitude | number:'1.6-6':'en-US' }}
                 </p>
               }
               <div class="flex flex-wrap items-center gap-2 pt-0.5">
@@ -274,7 +274,7 @@
                   @if (preview.latitude != null && preview.longitude != null) {
                     <app-address-map [latitude]="preview.latitude" [longitude]="preview.longitude" />
                     <p class="text-[10px] font-mono text-muted-foreground">
-                      Coords: {{ preview.latitude | number:'1.6-6' }}, {{ preview.longitude | number:'1.6-6' }}
+                      Coords: {{ preview.latitude | number:'1.6-6':'en-US' }}, {{ preview.longitude | number:'1.6-6':'en-US' }}
                     </p>
                   } @else {
                     <p class="text-muted-foreground">Encontramos o endereço, mas não a posição dele no mapa.</p>
@@ -1236,7 +1236,7 @@
                         <div class="flex flex-wrap items-center gap-2 pl-4">
                           @if (u.address.latitude != null && u.address.longitude != null) {
                             <span class="text-[10px] font-mono text-muted-foreground">
-                              ({{ u.address.latitude | number:'1.6-6' }}, {{ u.address.longitude | number:'1.6-6' }})
+                              ({{ u.address.latitude | number:'1.6-6':'en-US' }}, {{ u.address.longitude | number:'1.6-6':'en-US' }})
                             </span>
                           }
                           @if (googleMapsUrl(u.address); as gUrl) {
@@ -1381,7 +1381,7 @@
                     <p class="font-semibold text-foreground">{{ formatAddress(highlighted) }}</p>
                     @if (highlighted.latitude != null && highlighted.longitude != null) {
                       <p class="text-[11px] font-mono text-muted-foreground">
-                        Latitude: {{ highlighted.latitude | number:'1.6-6' }} | Longitude: {{ highlighted.longitude | number:'1.6-6' }}
+                        Latitude: {{ highlighted.latitude | number:'1.6-6':'en-US' }} | Longitude: {{ highlighted.longitude | number:'1.6-6':'en-US' }}
                       </p>
                     }
                     @if (highlighted.id) {
@@ -1422,8 +1422,8 @@
                     <div class="flex flex-wrap items-center justify-between gap-2 pl-5 text-[11px] text-muted-foreground">
                       <div class="space-x-3 font-mono">
                         @if (addr.latitude != null && addr.longitude != null) {
-                          <span>Lat: {{ addr.latitude | number:'1.6-6' }}</span>
-                          <span>Lng: {{ addr.longitude | number:'1.6-6' }}</span>
+                          <span>Lat: {{ addr.latitude | number:'1.6-6':'en-US' }}</span>
+                          <span>Lng: {{ addr.longitude | number:'1.6-6':'en-US' }}</span>
                         }
                         @if (addr.id) {
                           <span class="text-[10px]">UUID: {{ addr.id.slice(0, 8) }}...</span>
