@@ -8,7 +8,7 @@ test.describe('Builder de Tamanhos/Complementos, Alertas de Estoque e Cancelamen
     await setupApiMocks(page);
 
     await page.goto('/login');
-    await page.getByRole('button', { name: /Restaurante restaurante@foodrush.com/i }).click();
+    await page.getByRole('button', { name: /restaurante@foodrush.com/i }).click();
     await page.getByRole('link', { name: 'Burger Rush Artesanal' }).click();
     await expect(page.getByRole('heading', { name: 'Burger Rush Artesanal' })).toBeVisible();
 
@@ -61,7 +61,7 @@ test.describe('Builder de Tamanhos/Complementos, Alertas de Estoque e Cancelamen
     await setupApiMocks(page);
 
     await page.goto('/login');
-    await page.getByRole('button', { name: /Restaurante restaurante@foodrush.com/i }).click();
+    await page.getByRole('button', { name: /restaurante@foodrush.com/i }).click();
     await page.getByRole('link', { name: 'Burger Rush Artesanal' }).click();
 
     // No estado inicial mockado, "Smash Classic Burger (Monstro Triplo 270g)" tem 2/20 (10%) <= 20%
@@ -88,7 +88,7 @@ test.describe('Builder de Tamanhos/Complementos, Alertas de Estoque e Cancelamen
     await setupApiMocks(page);
 
     await page.goto('/login');
-    await page.getByRole('button', { name: /Cliente cliente@foodrush.com/i }).click();
+    await page.getByRole('button', { name: /cliente@foodrush.com/i }).click();
     await expect(page).toHaveURL(/\/restaurants/);
 
     // Abrir pedido mockado (status PAID, criado agora -> dentro do prazo de 5 min)
@@ -123,7 +123,7 @@ test.describe('Builder de Tamanhos/Complementos, Alertas de Estoque e Cancelamen
     await setupApiMocks(page);
 
     await page.goto('/login');
-    await page.getByRole('button', { name: /Restaurante restaurante@foodrush.com/i }).click();
+    await page.getByRole('button', { name: /restaurante@foodrush.com/i }).click();
     await expect(page).toHaveURL(/\/restaurants/);
 
     await page.goto('/orders/ord-10000001');

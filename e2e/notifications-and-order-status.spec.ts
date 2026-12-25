@@ -24,7 +24,7 @@ test.describe('Notificações em Tempo Real (SSE) e Remoção do Simulador Rabbi
     await setupApiMocks(page, state);
 
     await page.goto('/login');
-    await page.getByRole('button', { name: /Cliente cliente@foodrush.com/i }).click();
+    await page.getByRole('button', { name: /cliente@foodrush.com/i }).click();
     await expect(page).toHaveURL(/\/restaurants/);
 
     // Toast em tempo real deve aparecer na tela
@@ -71,7 +71,7 @@ test.describe('Notificações em Tempo Real (SSE) e Remoção do Simulador Rabbi
     await setupApiMocks(page, state);
 
     await page.goto('/login');
-    await page.getByRole('button', { name: /Restaurante restaurante@foodrush.com/i }).click();
+    await page.getByRole('button', { name: /restaurante@foodrush.com/i }).click();
     await expect(page).toHaveURL(/\/restaurants/);
 
     // Toast do restaurante com link direto para o KDS

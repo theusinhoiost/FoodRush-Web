@@ -9,7 +9,7 @@ test.describe('Gestão de Restaurante e Cardápio (Spring Boot Localhost)', () =
 
   test('deve permitir ao Restaurante adicionar um novo prato ao cardápio', async ({ page }) => {
     await page.goto('/login');
-    await page.getByRole('button', { name: /Restaurante restaurante@foodrush.com/i }).click();
+    await page.getByRole('button', { name: /restaurante@foodrush.com/i }).click();
     await expect(page).toHaveURL(/\/restaurants/);
 
     // Abrir o cardápio do FoodRush Burger Artesanal
@@ -50,7 +50,7 @@ test.describe('Gestão de Restaurante e Cardápio (Spring Boot Localhost)', () =
     page,
   }) => {
     await page.goto('/login');
-    await page.getByRole('button', { name: /Restaurante restaurante@foodrush.com/i }).click();
+    await page.getByRole('button', { name: /restaurante@foodrush.com/i }).click();
     await page.getByRole('link', { name: 'FoodRush Burger Artesanal' }).click();
 
     await expect(
@@ -70,7 +70,7 @@ test.describe('Gestão de Restaurante e Cardápio (Spring Boot Localhost)', () =
     page,
   }) => {
     await page.goto('/login');
-    await page.getByRole('button', { name: /Restaurante restaurante@foodrush.com/i }).click();
+    await page.getByRole('button', { name: /restaurante@foodrush.com/i }).click();
     await page.getByRole('link', { name: 'FoodRush Burger Artesanal' }).click();
 
     await expect(
@@ -93,7 +93,7 @@ test.describe('Gestão de Restaurante e Cardápio (Spring Boot Localhost)', () =
     page,
   }) => {
     await page.goto('/login');
-    await page.getByRole('button', { name: /Restaurante restaurante@foodrush.com/i }).click();
+    await page.getByRole('button', { name: /restaurante@foodrush.com/i }).click();
     await page.getByRole('link', { name: 'FoodRush Burger Artesanal' }).click();
 
     await expect(page.getByRole('heading', { name: initialDishName })).toBeVisible();
@@ -121,7 +121,7 @@ test.describe('Gestão de Restaurante e Cardápio (Spring Boot Localhost)', () =
 
   test('deve permitir ao Restaurante pausar e reativar o prato do cardápio', async ({ page }) => {
     await page.goto('/login');
-    await page.getByRole('button', { name: /Restaurante restaurante@foodrush.com/i }).click();
+    await page.getByRole('button', { name: /restaurante@foodrush.com/i }).click();
     await page.getByRole('link', { name: 'FoodRush Burger Artesanal' }).click();
 
     const dishCard = page.locator('[hlmCard]').filter({ hasText: editedDishName }).first();
@@ -140,7 +140,7 @@ test.describe('Gestão de Restaurante e Cardápio (Spring Boot Localhost)', () =
 
   test('deve permitir ao Restaurante remover (excluir) o prato do cardápio', async ({ page }) => {
     await page.goto('/login');
-    await page.getByRole('button', { name: /Restaurante restaurante@foodrush.com/i }).click();
+    await page.getByRole('button', { name: /restaurante@foodrush.com/i }).click();
     await page.getByRole('link', { name: 'FoodRush Burger Artesanal' }).click();
 
     const dishCard = page.locator('[hlmCard]').filter({ hasText: editedDishName }).first();
@@ -159,7 +159,7 @@ test.describe('Gestão de Restaurante e Cardápio (Spring Boot Localhost)', () =
     page,
   }) => {
     await page.goto('/login');
-    await page.getByRole('button', { name: /Cliente cliente@foodrush.com/i }).click();
+    await page.getByRole('button', { name: /cliente@foodrush.com/i }).click();
     await page.getByRole('link', { name: 'FoodRush Burger Artesanal' }).click();
 
     await expect(
@@ -175,7 +175,7 @@ test.describe('Gestão de Restaurante e Cardápio (Spring Boot Localhost)', () =
     page,
   }) => {
     await page.goto('/login');
-    await page.getByRole('button', { name: /Restaurante restaurante@foodrush.com/i }).click();
+    await page.getByRole('button', { name: /restaurante@foodrush.com/i }).click();
     await expect(page).toHaveURL(/\/restaurants/);
 
     // Carlos é dono da FoodRush Burger Artesanal -> vê o botão Fechar/Abrir Loja

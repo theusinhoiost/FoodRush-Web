@@ -52,3 +52,9 @@ jobs:
           e2e/mobile-cart-bar.spec.ts
           e2e/navbar-and-address-map.spec.ts
           e2e/slow-load-forms.spec.ts
+          e2e/checkout-login-redirect.spec.ts
+          e2e/legal-and-terms.spec.ts
+          e2e/media-modals-and-oauth.spec.ts
+          e2e/notifications-and-order-status.spec.ts
+          e2e/restaurant-schedule.spec.ts
+          e2e/stock-complements-and-cancellation.spec.ts

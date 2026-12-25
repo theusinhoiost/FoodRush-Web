@@ -5,7 +5,7 @@ test.describe('Fluxo de Compra (Sacola, Customização e Checkout) e Painel KDS 
     page,
   }) => {
     await page.goto('/login');
-    await page.getByRole('button', { name: /Cliente cliente@foodrush.com/i }).click();
+    await page.getByRole('button', { name: /cliente@foodrush.com/i }).click();
     await expect(page).toHaveURL(/\/restaurants/);
 
     // Abrir cardápio do restaurante FoodRush Burger Artesanal
@@ -38,7 +38,7 @@ test.describe('Fluxo de Compra (Sacola, Customização e Checkout) e Painel KDS 
 
   test('deve permitir ao Restaurante consultar e operar o Painel KDS', async ({ page }) => {
     await page.goto('/login');
-    await page.getByRole('button', { name: /Restaurante restaurante@foodrush.com/i }).click();
+    await page.getByRole('button', { name: /restaurante@foodrush.com/i }).click();
     await expect(page).toHaveURL(/\/restaurants/);
 
     // Acessar Painel KDS na Navbar

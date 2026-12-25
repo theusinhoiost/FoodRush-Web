@@ -8,7 +8,7 @@ test.describe('Modais de Pré-visualização/Exclusão de Mídia e Callback OAut
     await setupApiMocks(page);
 
     await page.goto('/login');
-    await page.getByRole('button', { name: /Cliente cliente@foodrush.com/i }).click();
+    await page.getByRole('button', { name: /cliente@foodrush.com/i }).click();
     await expect(page).toHaveURL(/\/restaurants/);
 
     await page.locator('header').getByRole('link', { name: /Meu Perfil/i }).click();
@@ -45,7 +45,7 @@ test.describe('Modais de Pré-visualização/Exclusão de Mídia e Callback OAut
     await setupApiMocks(page);
 
     await page.goto('/login');
-    await page.getByRole('button', { name: /Restaurante restaurante@foodrush.com/i }).click();
+    await page.getByRole('button', { name: /restaurante@foodrush.com/i }).click();
     await expect(page).toHaveURL(/\/restaurants/);
 
     await page.getByRole('link', { name: 'Burger Rush Artesanal' }).click();
@@ -84,7 +84,7 @@ test.describe('Modais de Pré-visualização/Exclusão de Mídia e Callback OAut
 
     // Autenticar como Restaurante primeiro
     await page.goto('/login');
-    await page.getByRole('button', { name: /Restaurante restaurante@foodrush.com/i }).click();
+    await page.getByRole('button', { name: /restaurante@foodrush.com/i }).click();
     await expect(page).toHaveURL(/\/restaurants/);
 
     // Simular redirecionamento de retorno do OAuth do Mercado Pago

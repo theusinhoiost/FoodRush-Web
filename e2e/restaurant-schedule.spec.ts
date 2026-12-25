@@ -8,7 +8,7 @@ test.describe('Horário de Funcionamento e Fechamentos Programados do Restaurant
     await setupApiMocks(page);
 
     await page.goto('/login');
-    await page.getByRole('button', { name: /Restaurante restaurante@foodrush.com/i }).click();
+    await page.getByRole('button', { name: /restaurante@foodrush.com/i }).click();
     await expect(page).toHaveURL(/\/restaurants/);
 
     await page.locator('header').getByRole('link', { name: /Meu Perfil/i }).click();
