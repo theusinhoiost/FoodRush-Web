@@ -116,4 +116,26 @@ describe('NavbarComponent (painel de notificações)', () => {
     fixture.detectChanges();
     expect(el.querySelector('nav a')!.textContent).toContain('Entregas');
   });
+
+  it('o carrinho leva à sacola do restaurante dos itens, mesmo vindo de outro restaurante', async () => {
+    const { fixture } = render();
+    const component = fixture.componentInstance as any;
+    component.cartService.restaurantId = () => 'r1';
+    const router = { url: '/restaurants/r2', navigateByUrl: vi.fn(), navigate: vi.fn() };
+    component.router = router;
+
+    await component.openCart();
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/restaurants', { skipLocationChange: true });
+    expect(router.navigate).toHaveBeenCalledWith(['/restaurants/r1'], { fragment: 'checkout' });
+
+    router.navigate.mockClear();
+    router.url = '/restaurants/r1#checkout';
+    const checkout = document.body.appendChild(document.createElement('div'));
+    checkout.id = 'checkout';
+    checkout.scrollIntoView = vi.fn();
+    await component.openCart();
+    expect(checkout.scrollIntoView).toHaveBeenCalled();
+    expect(router.navigate).not.toHaveBeenCalled();
+    checkout.remove();
+  });
 });

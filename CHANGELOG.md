@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Carrinho do menu (`layout/navbar`):** o clique agora leva até a sacola. Antes não fazia nada na página do próprio restaurante, abria no topo vindo de outra tela e não trocava de loja vindo de outro restaurante.
+
 ### Added
 - **Barra da sacola no celular (`restaurant-detail`):** com itens na sacola, uma barra fixa no rodapé do cardápio mostra a quantidade e o total e leva ao checkout, sem rolar a página inteira.
 
