@@ -3,6 +3,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
+import { Subscription } from 'rxjs';
 import { RestaurantService } from '../../../core/services/restaurant.service';
 import { AddressService } from '../../../core/services/address.service';
 import { MenuService } from '../../../core/services/menu.service';
@@ -11,6 +12,7 @@ import { CouponService } from '../../../core/services/coupon.service';
 import { CartService } from '../../../core/services/cart.service';
 import { AuthService } from '../../../core/services/auth.service';
 import {
+  AddressRequest,
   ComplementGroupDetail,
   ComplementGroupType,
   ComplementItemDetail,
@@ -55,6 +57,23 @@ interface RestaurantMediaModalState {
   file?: File;
   fileMeta?: string;
   dishItem?: MenuItemResponse;
+}
+
+interface DeliveryQuote {
+  addressText: string;
+  deliveryAddressId?: string;
+  deliveryDestination?: AddressRequest;
+}
+
+/** The API stores (0, 0) when it cannot locate an address, so that counts as missing. */
+function hasCoordinates(
+  place?: { latitude?: number | null; longitude?: number | null } | null
+): boolean {
+  return (
+    place?.latitude != null &&
+    place?.longitude != null &&
+    !(Number(place.latitude) === 0 && Number(place.longitude) === 0)
+  );
 }
 
 @Component({
@@ -187,6 +206,9 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
 
   // Checkout State
   protected deliveryAddress = '';
+  /** Address the current delivery fee was calculated for; null until a fee is calculated. */
+  private deliveryQuote: DeliveryQuote | null = null;
+  private quoteSubscription?: Subscription;
   protected readonly savedAddresses = signal<UserAddressResponse[]>([]);
   protected readonly selectedSavedAddressId = signal<string | null>(null);
   protected readonly selectedPaymentMethod = signal<
@@ -361,6 +383,50 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
     this.deliveryAddress = getFormattedAddress(addr);
     if (addr.cep) this.customerCep = addr.cep;
     if (addr.number) this.customerNumber = addr.number;
+    this.quoteSelectedAddress();
+  }
+
+  /** Keeps the fee shown at checkout equal to the distance-based fee the API charges. */
+  private quoteSelectedAddress(): void {
+    this.resetDeliveryQuote();
+    const addr = this.savedAddresses().find((a) => a.id === this.selectedSavedAddressId());
+    if (!addr || !this.canOrder() || !hasCoordinates(this.restaurant())) return;
+
+    if (!hasCoordinates(addr)) {
+      this.estimateError.set('Não localizamos este endereço no mapa. Calcule o frete em "Simular Frete".');
+      return;
+    }
+    this.requestDeliveryQuote(Number(addr.latitude), Number(addr.longitude), {
+      addressText: getFormattedAddress(addr),
+      deliveryAddressId: addr.id,
+    });
+  }
+
+  private resetDeliveryQuote(): void {
+    this.quoteSubscription?.unsubscribe();
+    this.deliveryQuote = null;
+    this.deliveryEstimate.set(null);
+    this.estimateError.set(null);
+  }
+
+  private requestDeliveryQuote(latitude: number, longitude: number, quote: DeliveryQuote): void {
+    const id = this.restaurantId();
+    this.quoteSubscription = this.restaurantService.estimateDelivery(id, latitude, longitude).subscribe({
+      next: (est) => {
+        this.deliveryQuote = quote;
+        this.deliveryEstimate.set(est);
+        this.checkoutError.set(null);
+        if (this.cartService.restaurantId() === id) {
+          this.cartService.setDeliveryFee(Number(est.totalDeliveryFee));
+          if (this.appliedCoupon()) this.applyCoupon();
+        }
+      },
+      error: (err) => {
+        this.estimateError.set(
+          err?.error?.detail || 'Não foi possível calcular o frete para esse endereço.'
+        );
+      },
+    });
   }
 
   loadRestaurantDetails(): void {
@@ -369,6 +435,7 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
       next: (data) => {
         this.restaurant.set(data);
         this.isLoadingRestaurant.set(false);
+        if (this.selectedSavedAddressId()) this.quoteSelectedAddress();
       },
       error: () => {
         this.isLoadingRestaurant.set(false);
@@ -420,29 +487,19 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this.estimateError.set(null);
-    this.addressService.geocodePreview(payload).subscribe({
+    this.resetDeliveryQuote();
+    this.selectedSavedAddressId.set(null);
+    this.quoteSubscription = this.addressService.geocodePreview(payload).subscribe({
       next: (resolved) => {
         this.deliveryAddress = getFormattedAddress(resolved);
-        if (resolved.latitude == null || resolved.longitude == null) {
+        if (!hasCoordinates(resolved)) {
           this.estimateError.set('Não foi possível localizar o endereço informado.');
           return;
         }
-        this.restaurantService
-          .estimateDelivery(id, Number(resolved.latitude), Number(resolved.longitude))
-          .subscribe({
-            next: (est) => {
-              this.deliveryEstimate.set(est);
-              if (this.cartService.restaurantId() === id) {
-                this.cartService.setDeliveryFee(Number(est.totalDeliveryFee));
-              }
-            },
-            error: (err) => {
-              this.estimateError.set(
-                err?.error?.detail || 'Não foi possível calcular o frete para esse endereço.'
-              );
-            },
-          });
+        this.requestDeliveryQuote(Number(resolved.latitude), Number(resolved.longitude), {
+          addressText: this.deliveryAddress,
+          deliveryDestination: payload,
+        });
       },
       error: () => {
         this.estimateError.set('Não foi possível localizar o endereço informado.');
@@ -882,6 +939,7 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.quoteSubscription?.unsubscribe();
     this.revokeObjectUrl(this.selectedDishImagePreviewUrl());
     this.closeMediaModal();
   }
@@ -1344,6 +1402,26 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
     const restId = this.cartService.restaurantId();
     if (!restId || this.cartService.items().length === 0) return;
 
+    if (restId !== this.restaurantId()) {
+      this.checkoutError.set(
+        `Sua sacola é de ${this.cartService.restaurantName() ?? 'outro restaurante'}. Abra a página dele para finalizar o pedido.`
+      );
+      return;
+    }
+
+    const typedAddress = this.deliveryAddress.trim();
+    const quote =
+      this.deliveryQuote && typedAddress.startsWith(this.deliveryQuote.addressText)
+        ? this.deliveryQuote
+        : null;
+    if (!quote && hasCoordinates(rest)) {
+      this.checkoutError.set(
+        this.estimateError() ||
+          'Selecione um endereço salvo ou calcule o frete deste endereço em "Simular Frete" antes de confirmar.'
+      );
+      return;
+    }
+
     const customerId = user?.id || '11111111-1111-1111-1111-111111111111';
 
     const selectedMethod = this.selectedPaymentMethod();
@@ -1369,6 +1447,14 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
       customerId,
       restaurantId: restId,
       deliveryAddress: this.deliveryAddress,
+      deliveryAddressId: quote?.deliveryAddressId,
+      deliveryDestination: quote?.deliveryDestination,
+      // Whatever the customer typed after the quoted address (apartment, reference point...)
+      deliveryComplement:
+        typedAddress
+          .slice(quote?.addressText.length ?? typedAddress.length)
+          .replace(/^[\s,-]+/, '')
+          .slice(0, 100) || undefined,
       idempotencyKey: `foodrush-ord-${Date.now()}`,
       paymentMethod: orderPaymentMethod,
       changeFor:

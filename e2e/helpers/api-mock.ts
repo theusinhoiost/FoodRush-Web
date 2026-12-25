@@ -74,6 +74,8 @@ export function createInitialMockState(): MockState {
       phone: '11988881111',
       isOpen: true,
       baseDeliveryFee: 6.9,
+      latitude: -23.561684,
+      longitude: -46.655981,
       ownerId: '22222222-2222-2222-2222-222222222222',
       address: defaultAddress,
     },

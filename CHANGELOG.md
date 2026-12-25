@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Frete por distância no checkout (`features/restaurants/restaurant-detail`):**
+  - O frete do endereço salvo selecionado é calculado automaticamente, e o pedido envia `deliveryAddressId` ou `deliveryDestination` para a API cobrar o mesmo valor exibido.
+  - O pedido é bloqueado quando o endereço foi alterado sem recalcular o frete, está fora do raio de entrega ou a sacola é de outro restaurante. O texto digitado após o endereço calculado segue como complemento.
+  - Adicionados testes unitários (`restaurant-detail.component.spec.ts`) e E2E (`e2e/checkout-delivery-fee.spec.ts`).
+- **Painel KDS (`features/orders/order-list`):** deixou de consultar a fila de um restaurante padrão antes de identificar os restaurantes do usuário.
+
 ### Added
 - **Política de Senha Forte + Checklist Visual ao Vivo (`core/validators/password.validator.ts`, `register-client`, `forgot-password`, `login`):**
   - Validação obrigatória de mínimo 8 caracteres, pelo menos 1 letra maiúscula e 1 caractere especial no cadastro e na recuperação de senha, com checklist interativo em tempo real.

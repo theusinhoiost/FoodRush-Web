@@ -118,12 +118,9 @@ export class OrderListComponent implements OnInit {
       },
     });
 
-    if (this.authService.isAuthenticated()) {
-      if (this.activeTab() === 'CUSTOMER') {
-        this.loadCustomerOrders();
-      } else {
-        this.loadRestaurantOrders();
-      }
+    // The restaurant queue is loaded above, once we know which restaurants the user may see
+    if (this.authService.isAuthenticated() && this.activeTab() === 'CUSTOMER') {
+      this.loadCustomerOrders();
     }
   }
 
