@@ -280,10 +280,10 @@
           </div>
           <div class="flex flex-col text-left md:max-xl:sr-only">
             <span class="text-xs font-semibold leading-tight max-w-27.5 truncate">
-              {{ authService.currentUser()?.name || 'Usuário' }}
+              {{ authService.currentUser()?.name || 'Minha conta' }}
             </span>
             <span class="text-[10px] text-muted-foreground leading-none">
-              {{ authService.currentUser()?.role || 'CLIENT' }}
+              {{ authService.currentUser()?.role }}
             </span>
           </div>
         </a>
