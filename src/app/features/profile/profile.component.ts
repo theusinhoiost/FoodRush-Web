@@ -31,6 +31,7 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { NgIcon } from '@ng-icons/core';
+import { CourierTeamCardComponent } from '../courier/team-card/courier-team-card.component';
 import {
   MediaActionModalComponent,
   MediaModalMode,
@@ -65,6 +66,7 @@ interface ProfileMediaModalState {
     HlmLabelImports,
     NgIcon,
     MediaActionModalComponent,
+    CourierTeamCardComponent,
   ],
   templateUrl: './profile.component.html',
 })
@@ -689,7 +691,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
       next: (updated) => {
         this.mergeRestaurantPreservingMedia(updated);
         this.isConnectingMp.set(false);
-        this.mpFeedback.set('Conta Mercado Pago desconectada.');
+        this.mpFeedback.set('Conta Mercado Pago desconectada. Sua loja continua aceitando pagamento na entrega.');
         setTimeout(() => this.mpFeedback.set(null), 5000);
       },
       error: () => {

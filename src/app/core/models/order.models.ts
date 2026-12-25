@@ -1,3 +1,5 @@
+import { AddressRequest } from './address.models';
+
 export type OrderPaymentMethod = 'ONLINE' | 'CASH_ON_DELIVERY' | 'CARD_ON_DELIVERY';
 
 export type OrderStatus =
@@ -26,6 +28,9 @@ export interface OrderCreateRequest {
   customerId: string;
   restaurantId: string;
   deliveryAddress?: string;
+  deliveryAddressId?: string;
+  deliveryDestination?: AddressRequest;
+  deliveryComplement?: string;
   idempotencyKey?: string;
   paymentMethod?: OrderPaymentMethod;
   changeFor?: number | null;
@@ -80,5 +85,10 @@ export interface OrderResponse {
   changeFor?: number | null;
   couponCode?: string | null;
   discountAmount?: number;
+  /** Só é enviado ao cliente do pedido. */
+  deliveryCode?: string | null;
+  courierId?: string | null;
+  courierName?: string | null;
+  deliveryIssue?: string | null;
 }
 

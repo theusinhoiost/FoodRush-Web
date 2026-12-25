@@ -1,0 +1,122 @@
+import { Component, OnDestroy, OnInit, PLATFORM_ID, effect, inject, signal } from '@angular/core';
+import { CurrencyPipe, DecimalPipe, isPlatformBrowser } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Observable, forkJoin } from 'rxjs';
+import { CourierService } from '../../../core/services/courier.service';
+import { NotificationService } from '../../../core/services/notification.service';
+import { Delivery, ProblemDetail } from '../../../core/models';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmCardImports } from '@spartan-ng/helm/card';
+import { HlmInputImports } from '@spartan-ng/helm/input';
+import { NgIcon } from '@ng-icons/core';
+
+const REFRESH_MS = 20_000;
+
+@Component({
+  selector: 'app-deliveries',
+  imports: [CurrencyPipe, DecimalPipe, FormsModule, HlmButtonImports, HlmCardImports, HlmInputImports, NgIcon],
+  templateUrl: './deliveries.component.html',
+})
+export class DeliveriesComponent implements OnInit, OnDestroy {
+  private readonly courierService = inject(CourierService);
+  private readonly notificationService = inject(NotificationService);
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+
+  protected readonly available = signal<Delivery[]>([]);
+  protected readonly mine = signal<Delivery[]>([]);
+  protected readonly isLoading = signal(true);
+  protected readonly isBusy = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly feedback = signal<string | null>(null);
+
+  /** Entrega com o formulário de devolução aberto. */
+  protected readonly returningId = signal<string | null>(null);
+  protected readonly returnReasons = ['Cliente ausente', 'Endereço não encontrado', 'Cliente recusou o pedido'];
+  protected codes: Record<string, string> = {};
+
+  private refreshTimer: ReturnType<typeof setInterval> | null = null;
+
+  constructor() {
+    effect(() => {
+      if (this.notificationService.lastEvent()?.audience === 'COURIER') {
+        this.load();
+      }
+    });
+  }
+
+  ngOnInit(): void {
+    this.load();
+    if (this.isBrowser) {
+      this.refreshTimer = setInterval(() => {
+        if (!document.hidden) this.load();
+      }, REFRESH_MS);
+    }
+  }
+
+  ngOnDestroy(): void {
+    if (this.refreshTimer) clearInterval(this.refreshTimer);
+  }
+
+  load(): void {
+    forkJoin([this.courierService.getMine(), this.courierService.getAvailable()]).subscribe({
+      next: ([mine, available]) => {
+        this.mine.set(mine);
+        this.available.set(available);
+        this.isLoading.set(false);
+      },
+      error: () => {
+        this.isLoading.set(false);
+        this.error.set('Não foi possível atualizar as entregas. Verifique sua conexão.');
+      },
+    });
+  }
+
+  claim(delivery: Delivery): void {
+    this.run(this.courierService.claim(delivery.orderId), 'Entrega aceita! Retire o pedido no restaurante.');
+  }
+
+  start(delivery: Delivery): void {
+    this.run(this.courierService.start(delivery.orderId), 'Boa entrega! O cliente foi avisado.');
+  }
+
+  complete(delivery: Delivery): void {
+    const code = (this.codes[delivery.orderId] ?? '').trim();
+    if (!/^\d{4}$/.test(code)) {
+      this.error.set('Digite os 4 números do código que o cliente informar.');
+      return;
+    }
+    this.run(this.courierService.complete(delivery.orderId, code), 'Entrega concluída!');
+  }
+
+  giveBack(delivery: Delivery, reason?: string): void {
+    this.run(
+      this.courierService.giveBack(delivery.orderId, reason),
+      reason ? 'Leve o pedido de volta ao restaurante.' : 'Você desistiu desta entrega.'
+    );
+  }
+
+  mapsUrl(address: string): string {
+    return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`;
+  }
+
+  private run(action: Observable<unknown>, success: string): void {
+    if (this.isBusy()) return;
+    this.isBusy.set(true);
+    this.error.set(null);
+    this.feedback.set(null);
+    action.subscribe({
+      next: () => {
+        this.isBusy.set(false);
+        this.returningId.set(null);
+        this.feedback.set(success);
+        this.load();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.isBusy.set(false);
+        this.error.set((err.error as ProblemDetail | undefined)?.detail || 'Não foi possível concluir. Tente novamente.');
+        this.load();
+      },
+    });
+  }
+}

@@ -39,37 +39,14 @@ test.describe('Autenticação e Criação de Contas (Spring Boot Localhost)', ()
     await expect(page.locator('header')).toContainText('João E2E Silva');
   });
 
-  test('deve permitir alternar perfil para Restaurante ou Entregador na criação de conta', async ({
-    page,
-  }) => {
-    const uniqueEmail = `courier.e2e.${Date.now()}@foodrush.com`;
-    const validCpf = generateValidCpf();
-    const uniquePhone = generateUniquePhone();
-
+  test('cadastro público oferece Cliente e Restaurante, mas não Entregador', async ({ page }) => {
     await page.goto('/register/client');
 
-    // Selecionar perfil Restaurante
     await page.getByRole('button', { name: 'Restaurante' }).click();
     await expect(
       page.getByRole('button', { name: /Cadastrar como Restaurante/i })
     ).toBeVisible();
-
-    // Selecionar perfil Entregador
-    await page.getByRole('button', { name: 'Entregador' }).click();
-    await expect(
-      page.getByRole('button', { name: /Cadastrar como Entregador/i })
-    ).toBeVisible();
-
-    await page.locator('#name').fill('Pedro Courier E2E');
-    await page.locator('#email').fill(uniqueEmail);
-    await page.locator('#phone').fill(uniquePhone);
-    await page.locator('#cpf').fill(validCpf);
-    await page.locator('#password').fill('123456');
-
-    await page.locator('#accept-terms-checkbox').check();
-    await page.getByRole('button', { name: /Cadastrar como Entregador/i }).click();
-    await expect(page).toHaveURL(/\/restaurants/, { timeout: 10000 });
-    await expect(page.locator('header')).toContainText('Pedro Courier E2E');
+    await expect(page.getByRole('button', { name: 'Entregador' })).toHaveCount(0);
   });
 
   test('deve exibir mensagem de erro ao tentar login com credenciais inválidas', async ({

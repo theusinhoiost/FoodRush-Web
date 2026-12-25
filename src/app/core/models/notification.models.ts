@@ -4,7 +4,9 @@ export type NotificationType =
   | 'ORDER_STATUS_CHANGED'
   | 'NEW_PAID_ORDER'
   | 'ORDER_CANCELED'
-  | 'ORDER_READY';
+  | 'ORDER_READY'
+  | 'DELIVERY_ASSIGNED'
+  | 'DELIVERY_RETURNED';
 
 export type NotificationAudience = 'CLIENT' | 'RESTAURANT' | 'COURIER';
 
@@ -14,7 +16,7 @@ export interface NotificationEvent {
   audience: NotificationAudience;
   orderId: string;
   restaurantId: string;
-  customerId: string;
+  customerId: string | null;
   previousStatus?: OrderStatus;
   newStatus: OrderStatus;
   title: string;

@@ -1,4 +1,7 @@
 import { Routes } from '@angular/router';
+import { adminGuard } from './core/guards/admin.guard';
+import { courierGuard } from './core/guards/courier.guard';
+import { kdsGuard } from './core/guards/kds.guard';
 
 export const routes: Routes = [
   {
@@ -29,11 +32,22 @@ export const routes: Routes = [
   },
   {
     path: 'kds',
-    canActivate: [() => import('./core/guards/kds.guard').then((m) => m.kdsGuard)],
+    canActivate: [kdsGuard],
     loadComponent: () =>
       import('./features/orders/order-list/order-list.component').then(
         (m) => m.OrderListComponent
       ),
+  },
+  {
+    path: 'entregas',
+    canActivate: [courierGuard],
+    loadComponent: () =>
+      import('./features/courier/deliveries/deliveries.component').then((m) => m.DeliveriesComponent),
+  },
+  {
+    path: 'entregador/convite/:token',
+    loadComponent: () =>
+      import('./features/courier/invite/courier-invite.component').then((m) => m.CourierInviteComponent),
   },
   {
     path: 'orders/:id',
@@ -75,7 +89,7 @@ export const routes: Routes = [
   },
   {
     path: 'admin',
-    canActivate: [() => import('./core/guards/admin.guard').then((m) => m.adminGuard)],
+    canActivate: [adminGuard],
     loadComponent: () =>
       import('./features/admin/admin-dashboard/admin-dashboard.component').then(
         (m) => m.AdminDashboardComponent

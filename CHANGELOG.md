@@ -8,6 +8,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Entregadores por convite (`features/courier`, `core/services/courier.service.ts`):**
+  - Card **Meus Entregadores** em `/profile` para convidar por link (cópia ou WhatsApp) e remover. O uso é opcional.
+  - Tela **Entregas** (`/entregas`) com pedidos disponíveis e em andamento, rota no Maps, ligação, conclusão com o código do cliente e devolução com motivo.
+  - Escolha do entregador e aviso de entrega devolvida no KDS; código de entrega em `/orders/:id` para o cliente.
+  - Adicionados testes unitários (`courier.service.spec.ts`, `deliveries.component.spec.ts`) e E2E (`e2e/courier-deliveries.spec.ts`).
+
+### Security
+- **Entregador fora do cadastro público:** `/register/client` oferece somente Cliente e Restaurante.
+- **Proteção de rotas (`app.routes.ts`):** os guards de `/kds` e `/admin` eram importados, mas não executados, e a tela abria para qualquer perfil. A API já recusava os dados.
+
+### Fixed
+- **Pedido duplicado ao tentar de novo (`core/services/checkout-attempt.service.ts`):** a chave de idempotência agora é um UUID mantido enquanto o mesmo pedido é reenviado, inclusive após recarregar a página, e trocado quando o conteúdo do pedido muda ou ele é concluído. Adicionados testes em `checkout-attempt.service.spec.ts` e `e2e/checkout-delivery-fee.spec.ts`.
+- **Frete por distância no checkout (`features/restaurants/restaurant-detail`):**
+  - O frete do endereço salvo selecionado é calculado automaticamente, e o pedido envia `deliveryAddressId` ou `deliveryDestination` para a API cobrar o mesmo valor exibido.
+  - O pedido é bloqueado quando o endereço foi alterado sem recalcular o frete, está fora do raio de entrega ou a sacola é de outro restaurante. O texto digitado após o endereço calculado segue como complemento.
+  - Adicionados testes unitários (`restaurant-detail.component.spec.ts`) e E2E (`e2e/checkout-delivery-fee.spec.ts`).
+- **Painel KDS (`features/orders/order-list`):** deixou de consultar a fila de um restaurante padrão antes de identificar os restaurantes do usuário.
+
+### Added
 - **Política de Senha Forte + Checklist Visual ao Vivo (`core/validators/password.validator.ts`, `register-client`, `forgot-password`, `login`):**
   - Validação obrigatória de mínimo 8 caracteres, pelo menos 1 letra maiúscula e 1 caractere especial no cadastro e na recuperação de senha, com checklist interativo em tempo real.
   - Atualizada senha padrão das contas demo/seed para `FoodRush@2026`.

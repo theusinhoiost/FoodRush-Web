@@ -72,7 +72,7 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
 
   protected readonly canAdvanceOrderStatus = computed(() => {
     const role = this.authService.currentUser()?.role;
-    return role === 'RESTAURANT' || role === 'COURIER' || role === 'ADMIN';
+    return role === 'RESTAURANT' || role === 'ADMIN';
   });
 
   private readonly liveOrderSyncEffect = effect(() => {

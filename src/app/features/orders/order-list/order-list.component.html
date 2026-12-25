@@ -112,6 +112,10 @@
       </div>
     }
 
+    @if (courierError()) {
+      <p role="alert" class="mb-4 text-sm text-destructive">{{ courierError() }}</p>
+    }
+
     <!-- Orders List -->
     @if (isLoading()) {
       <div class="space-y-4">
@@ -209,6 +213,35 @@
                 }
               </div>
             </div>
+
+            @if (activeTab() === 'RESTAURANT') {
+              @if (order.deliveryIssue) {
+                <div class="mb-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                  <strong>Entrega devolvida:</strong> {{ order.deliveryIssue }}. Escolha um entregador, libere para a equipe ou cancele o pedido.
+                </div>
+              }
+              @if (canChooseCourier(order)) {
+                <div class="mb-2 flex flex-wrap items-center gap-2 text-xs">
+                  <label [for]="'courier-' + order.id" class="font-semibold">Entregador:</label>
+                  <select
+                    [id]="'courier-' + order.id"
+                    [ngModel]="order.courierId ?? null"
+                    (ngModelChange)="assignCourier(order, $event)"
+                    class="h-8 rounded-lg border border-input bg-background px-2 text-xs"
+                  >
+                    <option [ngValue]="null">Primeiro que aceitar</option>
+                    @for (courier of couriers(); track courier.id) {
+                      <option [ngValue]="courier.id">{{ courier.name }}</option>
+                    }
+                  </select>
+                  @if (order.deliveryIssue) {
+                    <button hlmBtn size="xs" variant="outline" type="button" (click)="assignCourier(order, null)">Liberar para a equipe</button>
+                  }
+                </div>
+              } @else if (order.courierName) {
+                <p class="mb-2 text-xs"><strong>Entregador:</strong> {{ order.courierName }}</p>
+              }
+            }
 
             <!-- Order Footer & Status Actions -->
             <div class="pt-3 border-t border-border/60 flex flex-wrap items-center justify-between gap-2">

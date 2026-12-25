@@ -2,12 +2,14 @@ import { Component, inject, signal, OnInit, computed, effect } from '@angular/co
 import { RouterLink, ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CurrencyPipe, DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { OrderService } from '../../../core/services/order.service';
+import { CourierService } from '../../../core/services/courier.service';
 import { RestaurantService } from '../../../core/services/restaurant.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ThermalReceiptService } from '../../../core/services/thermal-receipt.service';
-import { OrderResponse, OrderStatus, RestaurantResponse } from '../../../core/models';
+import { Courier, OrderResponse, OrderStatus, ProblemDetail, RestaurantResponse } from '../../../core/models';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -32,6 +34,7 @@ import { NgIcon } from '@ng-icons/core';
 export class OrderListComponent implements OnInit {
   private readonly orderService = inject(OrderService);
   private readonly restaurantService = inject(RestaurantService);
+  private readonly courierService = inject(CourierService);
   private readonly route = inject(ActivatedRoute);
   protected readonly authService = inject(AuthService);
   protected readonly notificationService = inject(NotificationService);
@@ -75,6 +78,9 @@ export class OrderListComponent implements OnInit {
   protected readonly orders = signal<OrderResponse[]>([]);
   protected readonly restaurants = signal<RestaurantResponse[]>([]);
   protected readonly isLoading = signal(false);
+  /** Vazia para lojas sem entregadores: o KDS funciona normalmente sem equipe. */
+  protected readonly couriers = signal<Courier[]>([]);
+  protected readonly courierError = signal<string | null>(null);
 
   protected customerIdInput = '';
   protected readonly selectedRestaurantId = signal<string>('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb1');
@@ -112,18 +118,16 @@ export class OrderListComponent implements OnInit {
         if (myRestaurants.length > 0) {
           this.selectedRestaurantId.set(myRestaurants[0].id);
           if (this.activeTab() === 'RESTAURANT') {
+            this.loadCouriers();
             this.loadRestaurantOrders();
           }
         }
       },
     });
 
-    if (this.authService.isAuthenticated()) {
-      if (this.activeTab() === 'CUSTOMER') {
-        this.loadCustomerOrders();
-      } else {
-        this.loadRestaurantOrders();
-      }
+    // The restaurant queue is loaded above, once we know which restaurants the user may see
+    if (this.authService.isAuthenticated() && this.activeTab() === 'CUSTOMER') {
+      this.loadCustomerOrders();
     }
   }
 
@@ -155,6 +159,7 @@ export class OrderListComponent implements OnInit {
 
   selectRestaurantForKds(restaurantId: string): void {
     this.selectedRestaurantId.set(restaurantId);
+    this.loadCouriers();
     this.loadRestaurantOrders();
   }
 
@@ -175,6 +180,35 @@ export class OrderListComponent implements OnInit {
       error: () => {
         this.orders.set([]);
         this.isLoading.set(false);
+      },
+    });
+  }
+
+  private loadCouriers(): void {
+    this.couriers.set([]);
+    this.courierService.getTeam(this.selectedRestaurantId()).subscribe({
+      next: (team) => this.couriers.set(team),
+      error: () => this.couriers.set([]),
+    });
+  }
+
+  canChooseCourier(order: OrderResponse): boolean {
+    return (
+      (this.couriers().length > 0 || !!order.deliveryIssue) &&
+      (order.status === 'PAID' || order.status === 'PREPARING' || order.status === 'READY')
+    );
+  }
+
+  assignCourier(order: OrderResponse, courierId: string | null): void {
+    this.courierError.set(null);
+    this.courierService.assignCourier(order.id, courierId).subscribe({
+      next: (updated) =>
+        this.orders.update((list) => list.map((o) => (o.id === updated.id ? updated : o))),
+      error: (err: HttpErrorResponse) => {
+        this.courierError.set(
+          (err.error as ProblemDetail | undefined)?.detail || 'Não foi possível escolher o entregador.'
+        );
+        this.loadRestaurantOrders();
       },
     });
   }

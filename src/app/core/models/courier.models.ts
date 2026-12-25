@@ -1,0 +1,41 @@
+import { OrderPaymentMethod, OrderStatus } from './order.models';
+
+export interface Courier {
+  id: string;
+  name: string;
+  phone: string;
+}
+
+export interface CourierInvite {
+  /** Só vem preenchido na criação do convite. */
+  token: string | null;
+  restaurantName: string;
+  expiresAt: string;
+}
+
+export interface CourierRegistration {
+  name: string;
+  email: string;
+  password: string;
+  phone: string;
+  cpf: string;
+}
+
+/** Os dados do cliente são nulos até o entregador aceitar a entrega. */
+export interface Delivery {
+  orderId: string;
+  status: OrderStatus;
+  restaurantName: string;
+  restaurantAddress: string | null;
+  neighborhood: string | null;
+  distanceKm: number | null;
+  deliveryFee: number;
+  total: number;
+  paymentMethod: OrderPaymentMethod;
+  changeFor: number | null;
+  createdAt: string;
+  deliveryAddress: string | null;
+  customerName: string | null;
+  customerPhone: string | null;
+  items: string[] | null;
+}
