@@ -32,17 +32,22 @@ export class NavbarComponent {
   private readonly notificationArea = viewChild<ElementRef<HTMLElement>>('notificationArea');
   private readonly notificationBell = viewChild('notificationBell', { read: ElementRef<HTMLElement> });
 
+  /** Logo após o login, o perfil ainda não chegou: as abas de cada perfil esperam por ele. */
+  private readonly isProfilePending = computed(
+    () => this.authService.isAuthenticated() && !this.authService.currentUser()
+  );
+
   /** Só na barra do celular, onde o card de parceiros da home não aparece. */
   protected readonly canSeePartnerLink = computed(() => {
     const role = this.authService.currentUser()?.role;
-    return role !== 'RESTAURANT' && role !== 'ADMIN' && role !== 'COURIER';
+    return !this.isProfilePending() && role !== 'RESTAURANT' && role !== 'ADMIN' && role !== 'COURIER';
   });
 
   protected readonly isClient = computed(() => this.authService.currentUser()?.role === 'CLIENT');
 
   protected readonly canOrder = computed(() => {
     const role = this.authService.currentUser()?.role;
-    return role !== 'RESTAURANT' && role !== 'ADMIN';
+    return !this.isProfilePending() && role !== 'RESTAURANT' && role !== 'ADMIN';
   });
 
   protected readonly canAccessKds = computed(() => {

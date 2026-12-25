@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Formato brasileiro (`app.config.ts`):** valores e distâncias usam vírgula (R$ 39,80). Coordenadas mantêm o ponto.
 
 ### Fixed
+- **Menu no login:** as abas de cada perfil esperam a conta carregar, em vez de mostrar por um instante as do cliente.
 - **Pedidos e KDS:** erro de rede mostra aviso com "Tentar novamente", em vez de "Nenhum pedido encontrado", e não apaga os pedidos já exibidos.
 
 ### Added
