@@ -152,4 +152,17 @@ describe('RestaurantDetailComponent (frete no checkout)', () => {
     expect(estimateDelivery).not.toHaveBeenCalled();
     expect(createOrder).toHaveBeenCalled();
   });
+
+  it('leva até a sacola ao tocar na barra do celular', () => {
+    const { component } = setup();
+    const checkout = document.createElement('div');
+    checkout.id = 'checkout';
+    checkout.scrollIntoView = vi.fn();
+    document.body.appendChild(checkout);
+
+    component.scrollToCheckout();
+
+    expect(checkout.scrollIntoView).toHaveBeenCalled();
+    checkout.remove();
+  });
 });
