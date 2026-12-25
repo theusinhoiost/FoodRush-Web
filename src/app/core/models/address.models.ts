@@ -21,7 +21,6 @@ export interface AddressResponse {
   latitude?: number;
   longitude?: number;
   mapUrl?: string;
-  openStreetMapUrl?: string;
 }
 
 export interface UserAddressRequest extends AddressRequest {
@@ -51,15 +50,6 @@ export function getGoogleMapsUrl(address?: AddressResponse | null): string | nul
   if (address.mapUrl) return address.mapUrl;
   if (address.latitude != null && address.longitude != null) {
     return `https://www.google.com/maps?q=${address.latitude},${address.longitude}`;
-  }
-  return null;
-}
-
-export function getOpenStreetMapUrl(address?: AddressResponse | null): string | null {
-  if (!address) return null;
-  if (address.openStreetMapUrl) return address.openStreetMapUrl;
-  if (address.latitude != null && address.longitude != null) {
-    return `https://www.openstreetmap.org/?mlat=${address.latitude}&mlon=${address.longitude}#map=17/${address.latitude}/${address.longitude}`;
   }
   return null;
 }

@@ -32,7 +32,6 @@ import {
   UserAddressResponse,
   getFormattedAddress,
   getGoogleMapsUrl,
-  getOpenStreetMapUrl,
 } from '../../../core/models';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
@@ -188,7 +187,6 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
 
   protected readonly formatAddress = getFormattedAddress;
   protected readonly googleMapsUrl = getGoogleMapsUrl;
-  protected readonly openStreetMapUrl = getOpenStreetMapUrl;
 
   protected customerCep = '';
   protected customerNumber = '';

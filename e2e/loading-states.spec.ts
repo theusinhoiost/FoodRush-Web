@@ -92,4 +92,28 @@ test.describe('Carregamento sem avisos falsos', () => {
     expect(narrow.store.y).toBeGreaterThan(narrow.account.y + narrow.account.height);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
+
+  test('home mostra spinner nos totais, nunca "0", e separa erro de lista vazia', async ({ page }) => {
+    await setupApiMocks(page);
+    const release = await holdRestaurants(page);
+    await page.goto('/restaurants');
+
+    await expect(page.getByText('Buscando restaurantes...')).toBeVisible();
+    await expect(page.getByTestId('open-count').locator('.animate-spin')).toBeVisible();
+    await expect(page.getByTestId('open-count')).not.toContainText('0');
+    await expect(page.getByText('estabelecimento(s)')).toHaveCount(0);
+    release();
+    await expect(page.getByTestId('open-count')).toContainText(/[1-9]\d*\s+Abertos/);
+    await expect(page.getByText('estabelecimento(s)')).toBeVisible();
+
+    await page.unroute(RESTAURANTS_URL);
+    await page.route(RESTAURANTS_URL, (route) => route.abort());
+    await page.reload();
+    await expect(page.getByRole('alert')).toContainText('Não foi possível conectar');
+    await expect(page.getByText('Nenhum restaurante encontrado')).toHaveCount(0);
+
+    await page.unroute(RESTAURANTS_URL);
+    await page.getByRole('button', { name: 'Tentar novamente' }).click();
+    await expect(page.getByTestId('open-count')).toContainText(/[1-9]\d*\s+Abertos/);
+  });
 });

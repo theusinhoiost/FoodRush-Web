@@ -1,0 +1,80 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import * as lucide from '@ng-icons/lucide';
+import { provideIcons } from '@ng-icons/core';
+import { vi } from 'vitest';
+import { NavbarComponent } from './navbar.component';
+import { AuthService } from '../../core/services/auth.service';
+import { CartService } from '../../core/services/cart.service';
+import { NotificationService } from '../../core/services/notification.service';
+import { WebPushService } from '../../core/services/web-push.service';
+
+describe('NavbarComponent (painel de notificações)', () => {
+  const unread = signal(1);
+
+  function render() {
+    unread.set(1);
+    TestBed.configureTestingModule({
+      imports: [NavbarComponent],
+      providers: [
+        provideRouter([]),
+        provideIcons(lucide as unknown as Record<string, string>),
+        { provide: AuthService, useValue: { isAuthenticated: () => true, currentUser: () => ({ name: 'Lucas', role: 'COURIER' }) } },
+        { provide: CartService, useValue: { itemCount: () => 0, totalItems: () => 0, total: () => 0, subtotal: () => 0 } },
+        {
+          provide: NotificationService,
+          useValue: {
+            unreadCount: unread,
+            isConnected: () => true,
+            notifications: () => [],
+            markAllAsRead: () => unread.set(0),
+          },
+        },
+        {
+          provide: WebPushService,
+          useValue: { refreshStatus: vi.fn(), isSupported: () => false, feedback: () => null },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(NavbarComponent);
+    document.body.appendChild(fixture.nativeElement);
+    fixture.detectChanges();
+    const bell = fixture.nativeElement.querySelector('[aria-label="Notificações"]') as HTMLButtonElement;
+    bell.click();
+    fixture.detectChanges();
+    const panel = () => fixture.nativeElement.querySelector('#notification-panel') as HTMLElement | null;
+    expect(panel()).not.toBeNull();
+    expect(bell.getAttribute('aria-expanded')).toBe('true');
+    return { fixture, bell, panel };
+  }
+
+  it('fecha com Esc e devolve o foco ao sino', () => {
+    const { fixture, bell, panel } = render();
+    panel()!.querySelector('button')!.focus();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(panel()).toBeNull();
+    expect(document.activeElement).toBe(bell);
+    expect(bell.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('fecha ao clicar fora sem roubar o foco de outro campo', () => {
+    const { fixture, panel } = render();
+    const outside = document.body.appendChild(document.createElement('input'));
+    outside.focus();
+    outside.click();
+    fixture.detectChanges();
+    expect(panel()).toBeNull();
+    expect(document.activeElement).toBe(outside);
+    outside.remove();
+  });
+
+  it('continua aberto ao usar um botão do próprio painel', () => {
+    const { fixture, panel } = render();
+    panel()!.querySelector('button')!.click();
+    fixture.detectChanges();
+    expect(unread()).toBe(0);
+    expect(panel()).not.toBeNull();
+  });
+});

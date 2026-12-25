@@ -218,18 +218,6 @@
                       <ng-icon name="lucideExternalLink" class="text-[10px]" />
                     </a>
                   }
-                  @if (openStreetMapUrl(rest.address); as osmUrl) {
-                    <a
-                      [href]="osmUrl"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="inline-flex items-center gap-1 rounded-md bg-background/90 hover:bg-muted text-foreground px-2.5 py-0.5 text-xs font-medium border border-border transition-colors"
-                    >
-                      <ng-icon name="lucideCompass" class="text-xs" />
-                      <span>OpenStreetMap</span>
-                      <ng-icon name="lucideExternalLink" class="text-[10px]" />
-                    </a>
-                  }
                 </div>
               </div>
             }

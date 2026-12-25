@@ -17,7 +17,6 @@ import {
   RestaurantRequest,
   getFormattedAddress,
   getGoogleMapsUrl,
-  getOpenStreetMapUrl,
 } from '../../../core/models';
 import { NgIcon } from '@ng-icons/core';
 import { formatTwoDecimalsInput } from '../../../core/utils/currency';
@@ -46,7 +45,6 @@ export class RegisterRestaurantComponent implements OnInit, OnDestroy {
 
   protected readonly formatAddress = getFormattedAddress;
   protected readonly googleMapsUrl = getGoogleMapsUrl;
-  protected readonly openStreetMapUrl = getOpenStreetMapUrl;
 
   protected readonly isLoading = signal(false);
   protected readonly isGeocoding = signal(false);

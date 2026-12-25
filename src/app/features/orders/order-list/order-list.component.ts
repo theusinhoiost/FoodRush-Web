@@ -15,7 +15,7 @@ import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { NgIcon } from '@ng-icons/core';
-import { SpinnerComponent } from '../../../shared/spinner/spinner.component';
+import { SkeletonCardsComponent } from '../../../shared/skeleton/skeleton-cards.component';
 
 @Component({
   selector: 'app-order-list',
@@ -29,7 +29,7 @@ import { SpinnerComponent } from '../../../shared/spinner/spinner.component';
     HlmButtonImports,
     HlmInputImports,
     NgIcon,
-    SpinnerComponent,
+    SkeletonCardsComponent,
   ],
   templateUrl: './order-list.component.html',
 })

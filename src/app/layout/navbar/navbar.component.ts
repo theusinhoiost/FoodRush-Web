@@ -1,4 +1,4 @@
-import { Component, inject, PLATFORM_ID, signal, computed } from '@angular/core';
+import { Component, ElementRef, inject, PLATFORM_ID, signal, computed, viewChild } from '@angular/core';
 import { isPlatformBrowser, CurrencyPipe, DatePipe } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
@@ -14,6 +14,10 @@ import { NgIcon } from '@ng-icons/core';
   selector: 'app-navbar',
   imports: [RouterLink, RouterLinkActive, CurrencyPipe, DatePipe, HlmButtonImports, HlmBadgeImports, NgIcon],
   templateUrl: './navbar.component.html',
+  host: {
+    '(document:keydown.escape)': 'closeNotifications()',
+    '(document:click)': 'onDocumentClick($event)',
+  },
 })
 export class NavbarComponent {
   protected readonly authService = inject(AuthService);
@@ -24,6 +28,9 @@ export class NavbarComponent {
   private readonly platformId = inject(PLATFORM_ID);
   protected readonly isDark = signal(false);
   protected readonly showNotifications = signal(false);
+
+  private readonly notificationArea = viewChild<ElementRef<HTMLElement>>('notificationArea');
+  private readonly notificationBell = viewChild('notificationBell', { read: ElementRef<HTMLElement> });
 
   protected readonly canSeePartnerLink = computed(() => {
     const role = this.authService.currentUser()?.role;
@@ -77,6 +84,25 @@ export class NavbarComponent {
     this.showNotifications.set(next);
     if (next) {
       void this.webPushService.refreshStatus();
+    }
+  }
+
+  /** Fecha o painel e devolve o foco ao sino, sem tirá-lo de outro campo que o usuário escolheu. */
+  closeNotifications(): void {
+    if (!this.showNotifications()) return;
+    const focused = document.activeElement;
+    const area = this.notificationArea()?.nativeElement;
+    this.showNotifications.set(false);
+    if (!focused || focused === document.body || area?.contains(focused)) {
+      this.notificationBell()?.nativeElement.focus({ preventScroll: true });
+    }
+  }
+
+  onDocumentClick(event: Event): void {
+    const area = this.notificationArea()?.nativeElement;
+    // composedPath: o botão clicado pode já ter saído da tela (ex.: "Marcar lidas")
+    if (area && !event.composedPath().includes(area)) {
+      this.closeNotifications();
     }
   }
 

@@ -164,18 +164,6 @@
                     <ng-icon name="lucideExternalLink" class="text-[10px]" />
                   </a>
                 }
-                @if (openStreetMapUrl(currAddr); as osmUrl) {
-                  <a
-                    [href]="osmUrl"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="inline-flex items-center gap-1 rounded-md bg-background hover:bg-muted text-foreground px-2 py-0.5 text-[11px] font-medium border border-border transition-colors"
-                  >
-                    <ng-icon name="lucideCompass" class="text-xs" />
-                    <span>OpenStreetMap</span>
-                    <ng-icon name="lucideExternalLink" class="text-[10px]" />
-                  </a>
-                }
               </div>
             </div>
           }
@@ -226,7 +214,7 @@
                     (click)="onPreviewProfileAddress()"
                   >
                     <ng-icon name="lucideEye" class="text-xs" />
-                    <span>{{ isPreviewingProfileAddress() ? 'Resolvendo...' : 'Preview Mapa' }}</span>
+                    <span>{{ isPreviewingProfileAddress() ? 'Buscando...' : 'Ver no mapa' }}</span>
                   </button>
                 </div>
               </div>
@@ -268,19 +256,28 @@
                 </div>
               }
 
+              @if (profileAddressError()) {
+                <p role="alert" class="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-xs font-medium text-destructive">
+                  {{ profileAddressError() }}
+                </p>
+              }
+
               @if (profileAddressPreview(); as preview) {
                 <div class="rounded-xl border border-primary/30 bg-primary/5 p-3 space-y-1.5 text-xs">
                   <div class="flex items-center justify-between">
-                    <span class="font-bold text-primary">Preview do Endereço</span>
-                    <button type="button" (click)="profileAddressPreview.set(null)">
+                    <span class="font-bold text-primary">Prévia do endereço</span>
+                    <button type="button" aria-label="Fechar prévia" (click)="profileAddressPreview.set(null)">
                       <ng-icon name="lucideX" class="text-xs text-muted-foreground" />
                     </button>
                   </div>
                   <p class="text-foreground font-medium">{{ formatAddress(preview) }}</p>
                   @if (preview.latitude != null && preview.longitude != null) {
+                    <app-address-map [latitude]="preview.latitude" [longitude]="preview.longitude" />
                     <p class="text-[10px] font-mono text-muted-foreground">
                       Coords: {{ preview.latitude | number:'1.6-6' }}, {{ preview.longitude | number:'1.6-6' }}
                     </p>
+                  } @else {
+                    <p class="text-muted-foreground">Encontramos o endereço, mas não a posição dele no mapa.</p>
                   }
                   <div class="flex flex-wrap gap-2 pt-1">
                     @if (googleMapsUrl(preview); as gUrl) {
@@ -292,18 +289,6 @@
                       >
                         <ng-icon name="lucideMap" class="text-[10px]" />
                         <span>Google Maps</span>
-                        <ng-icon name="lucideExternalLink" class="text-[9px]" />
-                      </a>
-                    }
-                    @if (openStreetMapUrl(preview); as osmUrl) {
-                      <a
-                        [href]="osmUrl"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="inline-flex items-center gap-1 rounded bg-background border border-border px-2 py-0.5 text-[10px] font-medium"
-                      >
-                        <ng-icon name="lucideCompass" class="text-[10px]" />
-                        <span>OpenStreetMap</span>
                         <ng-icon name="lucideExternalLink" class="text-[9px]" />
                       </a>
                     }
@@ -414,7 +399,7 @@
           }
 
           @if (isLoadingSavedAddresses()) {
-            <app-spinner message="Carregando endereços..." />
+            <app-skeleton-cards variant="row" message="Carregando endereços..." />
           } @else if (mySavedAddresses().length === 0) {
             <p class="text-xs text-muted-foreground text-center py-3">
               Nenhum endereço salvo ainda. Clique em "Novo Endereço" para adicionar.
@@ -1265,17 +1250,6 @@
                               <span>Google Maps</span>
                             </a>
                           }
-                          @if (openStreetMapUrl(u.address); as osmUrl) {
-                            <a
-                              [href]="osmUrl"
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              class="inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground hover:text-foreground hover:underline"
-                            >
-                              <ng-icon name="lucideCompass" class="text-[10px]" />
-                              <span>OpenStreetMap</span>
-                            </a>
-                          }
                         </div>
                       </div>
                     }
@@ -1426,18 +1400,6 @@
                           <ng-icon name="lucideExternalLink" class="text-[10px]" />
                         </a>
                       }
-                      @if (openStreetMapUrl(highlighted); as osmUrl) {
-                        <a
-                          [href]="osmUrl"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          class="inline-flex items-center gap-1 rounded-md bg-background border border-border text-foreground px-2.5 py-1 text-[11px] font-medium"
-                        >
-                          <ng-icon name="lucideCompass" class="text-xs" />
-                          <span>Pino no OpenStreetMap</span>
-                          <ng-icon name="lucideExternalLink" class="text-[10px]" />
-                        </a>
-                      }
                     </div>
                   </div>
                 }
@@ -1478,18 +1440,6 @@
                           >
                             <ng-icon name="lucideMap" class="text-xs" />
                             <span>Google Maps</span>
-                            <ng-icon name="lucideExternalLink" class="text-[10px]" />
-                          </a>
-                        }
-                        @if (openStreetMapUrl(addr); as osmUrl) {
-                          <a
-                            [href]="osmUrl"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="inline-flex items-center gap-1 rounded-md bg-muted hover:bg-muted/80 text-foreground px-2 py-0.5 text-[11px] font-medium border border-border transition-colors"
-                          >
-                            <ng-icon name="lucideCompass" class="text-xs" />
-                            <span>OpenStreetMap</span>
                             <ng-icon name="lucideExternalLink" class="text-[10px]" />
                           </a>
                         }

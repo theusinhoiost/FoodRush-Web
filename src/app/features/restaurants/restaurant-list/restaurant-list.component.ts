@@ -1,7 +1,7 @@
 import { Component, inject, signal, OnInit, computed } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { CurrencyPipe, DecimalPipe } from '@angular/common';
+import { CurrencyPipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { RestaurantService } from '../../../core/services/restaurant.service';
 import { AddressService } from '../../../core/services/address.service';
 import { AuthService } from '../../../core/services/auth.service';
@@ -10,7 +10,6 @@ import {
   RestaurantResponse,
   getFormattedAddress,
   getGoogleMapsUrl,
-  getOpenStreetMapUrl,
 } from '../../../core/models';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
@@ -26,6 +25,7 @@ import { SpinnerComponent } from '../../../shared/spinner/spinner.component';
     FormsModule,
     CurrencyPipe,
     DecimalPipe,
+    NgTemplateOutlet,
     HlmCardImports,
     HlmBadgeImports,
     HlmButtonImports,
@@ -58,7 +58,9 @@ export class RestaurantListComponent implements OnInit {
   }
 
   protected readonly restaurants = signal<RestaurantResponse[]>([]);
-  protected readonly isLoading = signal(false);
+  protected readonly isLoading = signal(true);
+  /** Só depois da primeira resposta os totais são reais; antes disso, "0" seria falso. */
+  protected readonly hasLoaded = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly searchQuery = signal('');
   protected readonly selectedCategory = signal<'ALL' | 'OPEN' | 'BURGER' | 'PIZZA'>('ALL');
@@ -81,7 +83,6 @@ export class RestaurantListComponent implements OnInit {
 
   protected readonly formatAddress = getFormattedAddress;
   protected readonly googleMapsUrl = getGoogleMapsUrl;
-  protected readonly openStreetMapUrl = getOpenStreetMapUrl;
 
   protected readonly openCount = computed(
     () => this.restaurants().filter((r) => r.isOpen).length
@@ -140,6 +141,7 @@ export class RestaurantListComponent implements OnInit {
     this.restaurantService.findAll().subscribe({
       next: (data) => {
         this.restaurants.set(data);
+        this.hasLoaded.set(true);
         this.isLoading.set(false);
       },
       error: () => {
@@ -174,6 +176,7 @@ export class RestaurantListComponent implements OnInit {
         this.restaurantService.findNearby(lat, lon, this.nearbyRadius).subscribe({
           next: (data) => {
             this.restaurants.set(data);
+            this.hasLoaded.set(true);
             this.isNearbyActive.set(true);
             this.isLoading.set(false);
             this.isLocatingGps.set(false);
@@ -220,6 +223,7 @@ export class RestaurantListComponent implements OnInit {
           .subscribe({
             next: (data) => {
               this.restaurants.set(data);
+              this.hasLoaded.set(true);
               this.isNearbyActive.set(true);
               this.isLoading.set(false);
             },

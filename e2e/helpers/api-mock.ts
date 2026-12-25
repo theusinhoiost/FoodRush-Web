@@ -10,6 +10,9 @@ export interface MockState {
   couriers?: any[];
   /** Sessão simulada; lojas começam sem entregadores, como na API. */
   courierInviteToken?: string;
+  courierOnline?: boolean;
+  /** Conta demo: a API recusa alterações e devolve dados de exemplo. */
+  demoCourier?: boolean;
 }
 
 export function createInitialMockState(): MockState {
@@ -927,12 +930,52 @@ export async function setupApiMocks(page: Page, customState?: MockState): Promis
       customerName: assigned ? o.customerName : null,
       customerPhone: assigned ? '11991112222' : null,
       items: assigned ? o.items.map((i: any) => `${i.quantity}x ${i.menuItemName}`) : null,
+      demo: !!state.demoCourier,
     });
+    state.courierOnline ??= true;
+    if (state.demoCourier && path.startsWith('/deliveries/') && method !== 'GET') {
+      return json(403, {
+        type: 'https://api.foodrush.com/errors/demo-mode',
+        detail: 'Esta ação está desativada no modo demonstração. Nenhuma alteração foi salva.',
+      });
+    }
+    if (path === '/deliveries/availability') {
+      if (method === 'PUT') state.courierOnline = request.postDataJSON().online;
+      return json(200, { online: state.courierOnline });
+    }
+    const delivered = state.orders.filter(
+      (o) => o.status === 'DELIVERED' && o.courierId && o.courierId === resolveAuthUser()?.id
+    );
+    if (path === '/deliveries/earnings') {
+      const total = {
+        deliveries: delivered.length,
+        fees: delivered.reduce((sum, o) => sum + o.deliveryFee, 0),
+      };
+      return json(200, { today: total, week: total, month: total, demo: !!state.demoCourier });
+    }
+    if (path === '/deliveries/history') {
+      return json(200, {
+        content: delivered.map((o) => ({
+          orderId: o.id,
+          deliveredAt: new Date().toISOString(),
+          restaurantName: o.restaurantName,
+          neighborhood: 'Bela Vista',
+          deliveryFee: o.deliveryFee,
+          demo: !!state.demoCourier,
+        })),
+        page: 0,
+        size: 20,
+        totalElements: delivered.length,
+        totalPages: 1,
+        first: true,
+        last: true,
+      });
+    }
     if (path === '/deliveries/available') {
       return json(
         200,
         state.orders
-          .filter((o) => o.status === 'READY' && !o.courierId && !o.deliveryIssue)
+          .filter((o) => state.courierOnline && o.status === 'READY' && !o.courierId && !o.deliveryIssue)
           .map((o) => toDelivery(o, false))
       );
     }
