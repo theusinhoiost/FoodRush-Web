@@ -75,7 +75,7 @@ O tipo `UserRole` possui 4 valores: `'CLIENT' | 'RESTAURANT' | 'COURIER' | 'ADMI
 | Explorar restaurantes, ver cardápio e comprar | Sim | Sim | Sim | Sim |
 | Adicionar, pausar/ativar ou excluir prato do cardápio | **Não** | **Não** | **Sim** | **Sim** |
 | Abrir / Fechar loja na listagem de restaurantes | **Não** | **Não** | **Sim** | **Sim** |
-| Ver link/banner "Seja Parceiro" (`/register/restaurant`) | Sim | Sim | **Não** | Sim |
+| Ver "Indique" no menu ("Planos" e "Seja Parceiro" aparecem só para visitantes) | Sim | **Não** | **Não** | **Não** |
 | Acessar "Meus Pedidos" (`/orders`) | Sim | Sim | Sim | Sim |
 | Acessar "Painel KDS" (`/kds`) e avançar status de pedido | **Não** | **Não** | **Sim** | **Sim** |
 | Acessar "Entregas" (`/entregas`) das lojas em que é da equipe | **Não** | **Sim** | **Não** | **Não** |

@@ -312,7 +312,7 @@
               <p class="font-medium text-foreground">{{ formatAddress(preview) }}</p>
               @if (preview.latitude != null && preview.longitude != null) {
                 <p class="text-[11px] font-mono text-muted-foreground">
-                  Coordenadas: {{ preview.latitude | number:'1.6-6' }}, {{ preview.longitude | number:'1.6-6' }}
+                  Coordenadas: {{ preview.latitude | number:'1.6-6':'en-US' }}, {{ preview.longitude | number:'1.6-6':'en-US' }}
                 </p>
               }
               <div class="flex flex-wrap items-center gap-2 pt-1">
