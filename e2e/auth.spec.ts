@@ -70,7 +70,7 @@ test.describe('Autenticação e Criação de Contas (Spring Boot Localhost)', ()
 
     await expect(page).toHaveURL(/\/restaurants/);
     await expect(page.locator('header')).toContainText('Matheus Cliente');
-    await expect(page.locator('header')).toContainText('CLIENT');
+    await expect(page.locator('header')).toContainText('Meus Pedidos');
 
     // Cliente não deve ver "Painel KDS"
     await expect(page.locator('header').getByText('Painel KDS')).toHaveCount(0);
@@ -89,7 +89,7 @@ test.describe('Autenticação e Criação de Contas (Spring Boot Localhost)', ()
 
     await expect(page).toHaveURL(/\/restaurants/);
     await expect(page.locator('header')).toContainText('Carlos Proprietário');
-    await expect(page.locator('header')).toContainText('RESTAURANT');
+    await expect(page.locator('header')).toContainText('Painel KDS');
     await expect(page.locator('header').getByRole('link', { name: /Painel KDS/i })).toBeVisible();
   });
 

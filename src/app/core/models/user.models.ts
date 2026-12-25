@@ -2,6 +2,14 @@ import { AddressRequest, AddressResponse } from './address.models';
 
 export type UserRole = 'CLIENT' | 'RESTAURANT' | 'COURIER' | 'ADMIN';
 
+/** Nome do perfil para exibir na tela; o código da API nunca deve aparecer para o usuário. */
+export const USER_ROLE_LABELS: Record<UserRole, string> = {
+  CLIENT: 'Cliente',
+  RESTAURANT: 'Restaurante',
+  COURIER: 'Entregador',
+  ADMIN: 'Administrador',
+};
+
 export interface UserRequest {
   name: string;
   email: string;
