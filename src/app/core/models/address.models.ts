@@ -21,6 +21,7 @@ export interface AddressResponse {
   latitude?: number;
   longitude?: number;
   mapUrl?: string;
+  openStreetMapUrl?: string;
 }
 
 export interface UserAddressRequest extends AddressRequest {

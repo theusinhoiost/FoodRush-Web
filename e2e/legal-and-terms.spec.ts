@@ -11,7 +11,7 @@ test.describe('Páginas Legais (Termos de Uso / LGPD) e Aceite Obrigatório no C
     await page.goto('/terms');
     await expect(page.getByRole('heading', { name: 'Termos de Uso' })).toBeVisible();
     await expect(page.getByText('Documento Legal • FoodRush')).toBeVisible();
-    await expect(page.getByRole('heading', { name: /Pagamentos e Split Automático/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Pagamentos, Planos e Reajustes/i })).toBeVisible();
 
     // Navegar para Política de Privacidade
     await page.getByRole('link', { name: 'Ver Política de Privacidade' }).click();
@@ -37,7 +37,7 @@ test.describe('Páginas Legais (Termos de Uso / LGPD) e Aceite Obrigatório no C
     await page.locator('#email').fill(`maria.termos.${Date.now()}@foodrush.com`);
     await page.locator('#phone').fill(generateUniquePhone());
     await page.locator('#cpf').fill(generateValidCpf());
-    await page.locator('#password').fill('123456');
+    await page.locator('#password').fill('FoodRush@2026');
 
     const submitBtn = page.getByRole('button', { name: /Cadastrar como Cliente/i });
     const termsCheckbox = page.locator('#accept-terms-checkbox');

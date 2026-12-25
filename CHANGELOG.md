@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **Contratos da API (`core/models`):** `OrderStatus` ganhou `CONFIRMED`, que o backend já aceitava. A linha do tempo, o cancelamento pelo cliente, o avanço no KDS e a escolha do entregador tratam esse status como `PAID`. `AddressResponse` ganhou `openStreetMapUrl`.
 - **Carrinho do menu (`layout/navbar`):** o clique agora leva até a sacola. Antes não fazia nada na página do próprio restaurante, abria no topo vindo de outra tela e não trocava de loja vindo de outro restaurante.
 
 ### Added
