@@ -579,7 +579,18 @@ export async function setupApiMocks(page: Page, customState?: MockState): Promis
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify(state.menuByRestaurant[restId] || []),
+        body: JSON.stringify((state.menuByRestaurant[restId] || []).filter((item) => item.available)),
+      });
+      return;
+    }
+
+    // 9b. MENU: GET /restaurants/:id/menu-items (management, paused dishes included)
+    const managedMenuMatch = path.match(/^\/restaurants\/([^/]+)\/menu-items$/);
+    if (managedMenuMatch && method === 'GET') {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(state.menuByRestaurant[managedMenuMatch[1]] || []),
       });
       return;
     }

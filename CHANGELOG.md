@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **Pratos pausados (`restaurant-detail`):** continuam visíveis para quem gerencia a loja, que pode reativá-los. Antes sumiam ao recarregar a página.
 - **Edição do perfil (`features/profile`):** salvar nome e celular volta a funcionar, agora em `PATCH /users/me`. A rota anterior não existia na API e a falha não aparecia na tela. O e-mail passou a ser só leitura.
 - **Contratos da API (`core/models`):** `AddressResponse` ganhou `openStreetMapUrl`, que o backend já enviava.
 - **Testes E2E:** seletores e dados desatualizados corrigidos, e seis specs com API mockada passaram a rodar no CI.

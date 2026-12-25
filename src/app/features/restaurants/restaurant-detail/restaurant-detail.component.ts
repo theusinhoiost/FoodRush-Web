@@ -1,4 +1,15 @@
-import { afterNextRender, Component, inject, Injector, signal, OnInit, OnDestroy, computed } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  effect,
+  inject,
+  Injector,
+  OnDestroy,
+  OnInit,
+  signal,
+  untracked,
+} from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { CurrencyPipe, DecimalPipe, DOCUMENT } from '@angular/common';
@@ -127,6 +138,7 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
   protected readonly restaurantId = signal<string>('');
   protected readonly restaurant = signal<RestaurantResponse | null>(null);
   protected readonly menuItems = signal<MenuItemResponse[]>([]);
+  private menuRequest?: Subscription;
   protected readonly selectedCategoryFilter = signal<'ALL' | MenuCategory>('ALL');
   protected readonly isLoadingRestaurant = signal(false);
   protected readonly isLoadingMenu = signal(false);
@@ -355,6 +367,14 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
   /** True when the page was opened by a link to the cart (#checkout) and has not scrolled yet. */
   private pendingCheckoutScroll = false;
 
+  constructor() {
+    // A conta e o restaurante chegam depois do primeiro carregamento: só então dá para saber
+    // que a pessoa gerencia a loja e precisa ver também os pratos pausados.
+    effect(() => {
+      if (this.canManageMenu() && this.restaurantId()) untracked(() => this.loadMenu());
+    });
+  }
+
   ngOnInit(): void {
     this.pendingCheckoutScroll = this.route.snapshot.fragment === 'checkout';
     const id = this.route.snapshot.paramMap.get('id') ?? '';
@@ -455,7 +475,12 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
 
   loadMenu(): void {
     this.isLoadingMenu.set(this.menuItems().length === 0);
-    this.menuService.getMenuByRestaurant(this.restaurantId()).subscribe({
+    // A resposta pública não pode chegar depois e esconder os pratos pausados.
+    this.menuRequest?.unsubscribe();
+    const menu = this.canManageMenu()
+      ? this.menuService.getManagedMenu(this.restaurantId())
+      : this.menuService.getMenuByRestaurant(this.restaurantId());
+    this.menuRequest = menu.subscribe({
       next: (items) => {
         this.menuItems.set(items);
         this.isLoadingMenu.set(false);
