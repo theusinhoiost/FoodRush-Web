@@ -174,6 +174,12 @@
             </div>
           }
 
+          @if (saveError()) {
+            <div role="alert" class="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
+              {{ saveError() }}
+            </div>
+          }
+
           <form [formGroup]="profileForm" (ngSubmit)="onUpdateProfile()" class="space-y-4">
             <div class="space-y-1">
               <label hlmLabel class="text-xs">Nome Completo</label>
@@ -181,13 +187,13 @@
             </div>
 
             <div class="space-y-1">
-              <label hlmLabel class="text-xs">E-mail</label>
-              <input hlmInput type="email" formControlName="email" class="w-full" />
+              <label hlmLabel for="profile-email" class="text-xs">E-mail (usado para entrar)</label>
+              <input hlmInput id="profile-email" type="email" formControlName="email" readonly class="w-full opacity-70" />
             </div>
 
             <div class="space-y-1">
-              <label hlmLabel class="text-xs">Celular (DDD)</label>
-              <input hlmInput formControlName="phone" class="w-full" />
+              <label hlmLabel for="profile-phone" class="text-xs">Celular (DDD)</label>
+              <input hlmInput id="profile-phone" formControlName="phone" class="w-full" />
             </div>
 
             <div formGroupName="address" class="pt-3 border-t border-border space-y-3">
