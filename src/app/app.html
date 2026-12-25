@@ -8,6 +8,12 @@
   </footer>
   <app-notification-toasts />
 
+  @if (isEntering()) {
+    <div class="fixed inset-0 z-[60] flex items-center justify-center bg-background" data-testid="login-loading">
+      <app-spinner message="Entrando na sua conta..." />
+    </div>
+  }
+
   @if (demoNotice.message(); as msg) {
     <div
       role="alert"

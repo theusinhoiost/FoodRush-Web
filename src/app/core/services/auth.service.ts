@@ -1,7 +1,7 @@
 import { Injectable, inject, PLATFORM_ID, signal, computed } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Observable, tap, switchMap, catchError, of, map } from 'rxjs';
+import { Observable, tap, switchMap, catchError, finalize, of, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { CartService } from './cart.service';
 import {
@@ -91,14 +91,20 @@ export class AuthService {
   private readonly _refreshToken = signal<string | null>(this.getStoredToken(REFRESH_TOKEN_KEY));
   private readonly _currentUser = signal<UserResponse | null>(this.getStoredUser());
 
+  private readonly _isSigningIn = signal(false);
+
   readonly accessToken = this._accessToken.asReadonly();
   readonly refreshToken = this._refreshToken.asReadonly();
   readonly currentUser = this._currentUser.asReadonly();
   readonly isAuthenticated = computed(() => !!this._accessToken());
 
+  /** Senha aceita, mas os dados da conta ainda estão chegando. */
+  readonly isSigningIn = this._isSigningIn.asReadonly();
+
   login(credentials: LoginRequest): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.baseUrl}/login`, credentials).pipe(
       tap((res) => {
+        this._isSigningIn.set(true);
         this.setTokens(res.accessToken, res.refreshToken);
       }),
       switchMap((res) =>
@@ -119,7 +125,8 @@ export class AuthService {
             return of(res);
           })
         )
-      )
+      ),
+      finalize(() => this._isSigningIn.set(false))
     );
   }
 
