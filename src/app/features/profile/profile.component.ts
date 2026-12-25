@@ -190,6 +190,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
   protected readonly isSaving = signal(false);
   protected readonly isUploadingAvatar = signal(false);
   protected readonly saveMessage = signal<string | null>(null);
+  protected readonly saveError = signal<string | null>(null);
 
   protected readonly isPreviewingProfileAddress = signal(false);
   protected readonly profileAddressPreview = signal<AddressResponse | null>(null);
@@ -1053,11 +1054,11 @@ export class ProfileComponent implements OnInit, OnDestroy {
 
     this.isSaving.set(true);
     this.saveMessage.set(null);
+    this.saveError.set(null);
 
     const val = this.profileForm.getRawValue();
     const payload: UserPatchRequest = {
       name: val.name || undefined,
-      email: val.email || undefined,
       phone: val.phone || undefined,
     };
 
@@ -1066,7 +1067,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
       payload.address = address;
     }
 
-    this.userService.patch(current.id, payload).subscribe({
+    this.userService.updateProfile(payload).subscribe({
       next: (updated) => {
         this.isSaving.set(false);
         this.authService.setCurrentUser(updated);
@@ -1075,8 +1076,10 @@ export class ProfileComponent implements OnInit, OnDestroy {
           this.loadUsers();
         }
       },
-      error: () => {
+      error: (err: HttpErrorResponse) => {
         this.isSaving.set(false);
+        const problem = err.error as ProblemDetail | undefined;
+        this.saveError.set(problem?.detail || 'Não foi possível salvar o perfil. Tente novamente.');
       },
     });
   }

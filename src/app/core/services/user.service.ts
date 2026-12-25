@@ -24,8 +24,8 @@ export class UserService {
     return this.http.put<UserResponse>(`${this.baseUrl}/${id}`, dto);
   }
 
-  patch(id: string, dto: UserPatchRequest): Observable<UserResponse> {
-    return this.http.patch<UserResponse>(`${this.baseUrl}/${id}`, dto);
+  updateProfile(dto: UserPatchRequest): Observable<UserResponse> {
+    return this.http.patch<UserResponse>(`${this.baseUrl}/me`, dto);
   }
 
   toggleActive(id: string): Observable<UserResponse> {
