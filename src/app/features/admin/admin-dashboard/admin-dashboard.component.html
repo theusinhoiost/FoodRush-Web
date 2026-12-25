@@ -150,7 +150,9 @@
   </div>
 
   <!-- TAB 1: RESTAURANTES & TAXA DE COMISSÃO -->
-  @if (activeTab() === 'RESTAURANTS') {
+  @if (isLoading() && restaurants().length === 0) {
+    <app-spinner message="Carregando dados da plataforma..." />
+  } @else if (activeTab() === 'RESTAURANTS') {
     <div class="space-y-4">
       <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2 flex-1">

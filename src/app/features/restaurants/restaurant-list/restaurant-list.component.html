@@ -266,13 +266,8 @@
     </div>
   }
 
-  <!-- Loading Skeletons -->
   @if (isLoading()) {
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      @for (i of [1, 2, 3, 4, 5, 6]; track i) {
-        <div hlmCard class="h-64 animate-pulse bg-muted/40 rounded-2xl"></div>
-      }
-    </div>
+    <app-spinner message="Buscando restaurantes..." />
   } @else if (filteredRestaurants().length === 0 && !errorMessage()) {
     <!-- Empty State -->
     <div class="flex flex-col items-center justify-center py-16 px-4 text-center rounded-2xl border border-dashed border-border bg-card/50">

@@ -45,6 +45,7 @@ import {
   MediaModalMode,
   MediaModalShape,
 } from '../../../shared/media-action-modal/media-action-modal.component';
+import { SpinnerComponent } from '../../../shared/spinner/spinner.component';
 
 interface RestaurantMediaModalState {
   target: 'logo' | 'banner' | 'dish' | 'menu-item';
@@ -92,6 +93,7 @@ function hasCoordinates(
     HlmLabelImports,
     NgIcon,
     MediaActionModalComponent,
+    SpinnerComponent,
   ],
   templateUrl: './restaurant-detail.component.html',
 })
@@ -126,6 +128,7 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
   protected readonly menuItems = signal<MenuItemResponse[]>([]);
   protected readonly selectedCategoryFilter = signal<'ALL' | MenuCategory>('ALL');
   protected readonly isLoadingRestaurant = signal(false);
+  protected readonly isLoadingMenu = signal(false);
   protected readonly deliveryEstimate = signal<DeliveryFeeEstimateResponse | null>(null);
 
   protected readonly menuCategoryOrder: MenuCategory[] = [
@@ -446,10 +449,13 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
   }
 
   loadMenu(): void {
+    this.isLoadingMenu.set(this.menuItems().length === 0);
     this.menuService.getMenuByRestaurant(this.restaurantId()).subscribe({
       next: (items) => {
         this.menuItems.set(items);
+        this.isLoadingMenu.set(false);
       },
+      error: () => this.isLoadingMenu.set(false),
     });
   }
 

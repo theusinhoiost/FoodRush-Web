@@ -15,6 +15,10 @@
       </div>
     }
 
+    @if (!invite() && !error()) {
+      <app-spinner message="Carregando convite..." />
+    }
+
     @if (invite()) {
       @if (authService.isAuthenticated()) {
         @if (canAccept()) {

@@ -16,6 +16,7 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { NgIcon } from '@ng-icons/core';
+import { SpinnerComponent } from '../../../shared/spinner/spinner.component';
 
 declare const MercadoPago: any;
 
@@ -33,6 +34,7 @@ declare const MercadoPago: any;
     HlmInputImports,
     HlmLabelImports,
     NgIcon,
+    SpinnerComponent,
   ],
   templateUrl: './order-detail.component.html',
 })
