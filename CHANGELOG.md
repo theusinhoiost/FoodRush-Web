@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Área do entregador (`features/courier`):** botão online/offline, aba **Ganhos e histórico** (hoje, semana e mês) e rota no Waze além do Google Maps. A conta demo vê dados de exemplo identificados. O KDS indica entregadores offline.
+- **Mapa do endereço em `/profile` (`shared/address-map`):** o botão "Preview Mapa" virou **Ver no mapa** e mostra o OpenStreetMap na própria tela, com aviso para endereço incompleto ou não encontrado.
+- **Skeletons (`shared/skeleton`):** entregas, pedidos e endereços carregam com cards no formato do conteúdo final.
+
+### Removed
+- **Botões "OpenStreetMap":** os links externos de endereço agora abrem só o Google Maps. O OpenStreetMap segue no mapa incorporado do perfil.
+
+### Fixed
+- **Home:** os totais de restaurantes e de lojas abertas mostram spinner durante a busca, em vez de "0". Erro de rede não aparece mais como lista vazia.
+- **Notificações (`layout/navbar`):** o painel fecha com Esc ou clique fora, devolve o foco ao sino e não cobre mais a navegação no celular.
+- **Endereço do perfil:** trocar o CEP no modo "só CEP" não envia mais a rua e a cidade do endereço anterior.
+
 ### Changed
 - **Perfil do restaurante em duas colunas:** em telas grandes, a conta fica à esquerda e a loja à direita (horário, entregadores, plano e Mercado Pago). Celular, tablet, cliente e entregador seguem em uma coluna.
 - **Spinner padrão (`shared/spinner/spinner.component.ts`):** anel na cor primária com a chama do logo, usado em KDS, Meus Pedidos, detalhe do pedido, restaurantes, cardápio, perfil, entregas, convite e admin.

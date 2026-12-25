@@ -2,7 +2,7 @@ import { Component, OnDestroy, OnInit, PLATFORM_ID, effect, inject, signal } fro
 import { CurrencyPipe, DecimalPipe, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Observable, forkJoin } from 'rxjs';
+import { Observable, Subscription, forkJoin } from 'rxjs';
 import { CourierService } from '../../../core/services/courier.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { Delivery, ProblemDetail } from '../../../core/models';
@@ -10,13 +10,24 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { NgIcon } from '@ng-icons/core';
-import { SpinnerComponent } from '../../../shared/spinner/spinner.component';
+import { SkeletonCardsComponent } from '../../../shared/skeleton/skeleton-cards.component';
+import { CourierEarningsComponent } from '../earnings/courier-earnings.component';
 
 const REFRESH_MS = 20_000;
 
 @Component({
   selector: 'app-deliveries',
-  imports: [CurrencyPipe, DecimalPipe, FormsModule, HlmButtonImports, HlmCardImports, HlmInputImports, NgIcon, SpinnerComponent],
+  imports: [
+    CurrencyPipe,
+    DecimalPipe,
+    FormsModule,
+    HlmButtonImports,
+    HlmCardImports,
+    HlmInputImports,
+    NgIcon,
+    SkeletonCardsComponent,
+    CourierEarningsComponent,
+  ],
   templateUrl: './deliveries.component.html',
 })
 export class DeliveriesComponent implements OnInit, OnDestroy {
@@ -24,6 +35,14 @@ export class DeliveriesComponent implements OnInit, OnDestroy {
   private readonly notificationService = inject(NotificationService);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
+  protected readonly activeTab = signal<'DELIVERIES' | 'EARNINGS'>('DELIVERIES');
+  protected readonly tabs = [
+    { id: 'DELIVERIES' as const, label: 'Entregas' },
+    { id: 'EARNINGS' as const, label: 'Ganhos e histórico' },
+  ];
+  /** `null` até a primeira resposta da API. */
+  protected readonly online = signal<boolean | null>(null);
+  protected readonly loadError = signal(false);
   protected readonly available = signal<Delivery[]>([]);
   protected readonly mine = signal<Delivery[]>([]);
   protected readonly isLoading = signal(true);
@@ -36,6 +55,7 @@ export class DeliveriesComponent implements OnInit, OnDestroy {
   protected readonly returnReasons = ['Cliente ausente', 'Endereço não encontrado', 'Cliente recusou o pedido'];
   protected codes: Record<string, string> = {};
 
+  private loadRequest: Subscription | null = null;
   private refreshTimer: ReturnType<typeof setInterval> | null = null;
 
   constructor() {
@@ -57,20 +77,37 @@ export class DeliveriesComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     if (this.refreshTimer) clearInterval(this.refreshTimer);
+    this.loadRequest?.unsubscribe();
   }
 
   load(): void {
-    forkJoin([this.courierService.getMine(), this.courierService.getAvailable()]).subscribe({
-      next: ([mine, available]) => {
+    // Uma resposta antiga não pode sobrescrever o resultado de uma ação mais recente
+    this.loadRequest?.unsubscribe();
+    this.loadRequest = forkJoin([
+      this.courierService.getMine(),
+      this.courierService.getAvailable(),
+      this.courierService.getAvailability(),
+    ]).subscribe({
+      next: ([mine, available, availability]) => {
         this.mine.set(mine);
         this.available.set(available);
+        this.online.set(availability.online);
+        this.loadError.set(false);
         this.isLoading.set(false);
       },
       error: () => {
         this.isLoading.set(false);
-        this.error.set('Não foi possível atualizar as entregas. Verifique sua conexão.');
+        this.loadError.set(true);
       },
     });
+  }
+
+  toggleOnline(): void {
+    const next = !this.online();
+    this.run(
+      this.courierService.setAvailability(next),
+      next ? 'Você está online e vai receber novas entregas.' : 'Você está offline. Suas entregas aceitas continuam com você.'
+    );
   }
 
   claim(delivery: Delivery): void {
@@ -99,6 +136,10 @@ export class DeliveriesComponent implements OnInit, OnDestroy {
 
   mapsUrl(address: string): string {
     return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`;
+  }
+
+  wazeUrl(address: string): string {
+    return `https://waze.com/ul?q=${encodeURIComponent(address)}&navigate=yes`;
   }
 
   private run(action: Observable<unknown>, success: string): void {

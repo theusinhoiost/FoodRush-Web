@@ -39,7 +39,7 @@ A aplicação integra-se com a API RESTful do ecossistema FoodRush (`http://loca
 - **Catálogo e Busca de Restaurantes**:
   - Filtro por nome, CNPJ, categoria (Hambúrgueres, Pizzarias) e status (Abertos Agora).
   - Busca geográfica por proximidade (**Perto de Mim**) resolvendo CEP + número em coordenadas (`latitude`/`longitude`) e raio em quilômetros.
-  - Links diretos de localização no **Google Maps** e **OpenStreetMap**.
+  - Links de localização no **Google Maps** e prévia do endereço com mapa do **OpenStreetMap** em `/profile`.
 - **Cardápio Interativo e Carrinho de Compras**:
   - Seleção de tamanhos com controle de estoque e grupos de complementos (mínimo, máximo e obrigatoriedade).
   - Simulação de taxa de entrega e tempo estimado em tempo real por CEP.
@@ -74,6 +74,7 @@ A interface adapta menus, ações e formulários automaticamente conforme o pape
 - **`COURIER` (Entregador)**:
   - Entra somente pelo link de convite de um restaurante (`/entregador/convite/:token`); não há cadastro público.
   - Em **Entregas** (`/entregas`), aceita pedidos prontos da equipe e conclui com o código de 4 dígitos do cliente. Endereço e telefone só aparecem depois do aceite.
+  - Fica online ou offline, abre a rota no Google Maps ou Waze e acompanha ganhos e histórico na mesma tela. Novos pedidos aparecem automaticamente.
   - Não visualiza ações de edição/exclusão de pratos no cardápio.
 - **`ADMIN` (Administrador)**:
   - Acesso completo a todas as funcionalidades, incluindo gerenciamento de usuários cadastrados (ativar/desativar contas) e console de geocodificação/endereços em `/profile`.
@@ -111,7 +112,7 @@ src/
 | `/restaurants/:id` | `RestaurantDetailComponent` | Cardápio, carrinho, checkout e gestão de pratos | Público (Gestão: `RESTAURANT` / `ADMIN`) |
 | `/orders` | `OrderListComponent` | Histórico de pedidos do cliente autenticado | Autenticado |
 | `/kds` | `OrderListComponent` | Painel KDS para fila de cozinha e entregas | `RESTAURANT`, `ADMIN` |
-| `/entregas` | `DeliveriesComponent` | Entregas disponíveis e em andamento | `COURIER` |
+| `/entregas` | `DeliveriesComponent` | Entregas disponíveis e em andamento, ganhos e histórico | `COURIER` |
 | `/entregador/convite/:token` | `CourierInviteComponent` | Entrada na equipe por convite | Público |
 | `/orders/:id` | `OrderDetailComponent` | Rastreamento detalhado e linha do tempo do pedido | Autenticado |
 | `/register/restaurant` | `RegisterRestaurantComponent` | Cadastro de novo restaurante parceiro | Autenticado (Oculto no menu para `RESTAURANT`) |

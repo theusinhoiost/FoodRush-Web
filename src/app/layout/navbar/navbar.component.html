@@ -123,12 +123,17 @@
 
       <!-- Notifications Bell (Authenticated Users) -->
       @if (authService.isAuthenticated()) {
-        <div class="relative">
+        <!-- No celular o painel se alinha ao cabeçalho inteiro, para ficar abaixo da navegação -->
+        <div class="md:relative" #notificationArea>
           <button
+            #notificationBell
             hlmBtn
             variant="ghost"
             size="icon-sm"
+            type="button"
             (click)="toggleNotifications()"
+            [attr.aria-expanded]="showNotifications()"
+            aria-controls="notification-panel"
             title="Notificações em tempo real"
             aria-label="Notificações"
             class="rounded-full relative"
@@ -149,7 +154,10 @@
 
           @if (showNotifications()) {
             <div
-              class="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-border bg-card text-card-foreground shadow-xl overflow-hidden z-50"
+              id="notification-panel"
+              role="region"
+              aria-label="Painel de notificações"
+              class="absolute right-4 top-full mt-2 md:right-0 md:mt-5 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-border bg-card text-card-foreground shadow-xl overflow-hidden z-50"
             >
               <div class="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/30">
                 <div class="flex items-center gap-2">

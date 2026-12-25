@@ -4,6 +4,33 @@ export interface Courier {
   id: string;
   name: string;
   phone: string;
+  online?: boolean;
+}
+
+export interface CourierAvailability {
+  online: boolean;
+}
+
+export interface CourierEarningsPeriod {
+  deliveries: number;
+  fees: number;
+}
+
+export interface CourierEarnings {
+  today: CourierEarningsPeriod;
+  week: CourierEarningsPeriod;
+  month: CourierEarningsPeriod;
+  /** Dados de exemplo da conta de demonstração. */
+  demo: boolean;
+}
+
+export interface CourierHistoryItem {
+  orderId: string;
+  deliveredAt: string;
+  restaurantName: string;
+  neighborhood: string | null;
+  deliveryFee: number;
+  demo: boolean;
 }
 
 export interface CourierInvite {

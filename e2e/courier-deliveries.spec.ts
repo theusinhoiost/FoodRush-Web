@@ -61,6 +61,8 @@ test.describe('Entregador por convite', () => {
     const mine = page.getByTestId('my-deliveries');
     await expect(mine).toContainText('Avenida Paulista, 1000');
     await expect(mine).toContainText(/Receber R\$\s?39[.,]80 em dinheiro/);
+    await expect(mine.getByRole('link', { name: 'Abrir rota no Google Maps' })).toHaveAttribute('href', /google\.com\/maps\/dir\/.*Avenida%20Paulista/);
+    await expect(mine.getByRole('link', { name: 'Abrir rota no Waze' })).toHaveAttribute('href', /waze\.com\/ul\?q=Avenida%20Paulista/);
     await expect(mine.getByRole('link', { name: 'Ligar' })).toHaveAttribute('href', 'tel:11991112222');
     await mine.getByRole('button', { name: 'Saí para entrega' }).click();
 
@@ -71,6 +73,57 @@ test.describe('Entregador por convite', () => {
     await mine.getByRole('button', { name: 'Entreguei' }).click();
     await expect(mine).toContainText('Nenhuma entrega com você agora');
     expect(state.orders[0].status).toBe('DELIVERED');
+
+    await page.getByRole('button', { name: 'Ganhos e histórico' }).click();
+    await expect(page.getByTestId('courier-earnings')).toContainText(/Hoje\s*R\$\s?6[.,]90\s*1 entrega/);
+    await expect(page.getByTestId('courier-history')).toContainText('Bela Vista');
+    await expect(page.getByTestId('demo-data')).toHaveCount(0);
+  });
+
+  test('entregador fica offline, deixa de ver entregas e volta', async ({ page }) => {
+    await setupApiMocks(page, readyOrder());
+    await login(page, 'entregador@foodrush.com');
+    await page.goto('/entregas');
+    const available = page.getByTestId('available-deliveries');
+    const online = page.getByRole('switch', { name: 'Disponível para entregas' });
+    await expect(available.getByRole('button', { name: 'Aceitar entrega' })).toBeVisible();
+
+    await online.click();
+    await expect(online).not.toBeChecked();
+    await expect(available).toContainText('Fique online para ver as entregas disponíveis');
+    await page.reload();
+    await expect(online).not.toBeChecked();
+
+    await online.click();
+    await expect(available.getByRole('button', { name: 'Aceitar entrega' })).toBeVisible();
+  });
+
+  test('novo pedido aparece sem clicar em Atualizar', async ({ page }) => {
+    const state = readyOrder();
+    state.orders[0].status = 'PREPARING';
+    await page.clock.install();
+    await setupApiMocks(page, state);
+    await login(page, 'entregador@foodrush.com');
+    await expect(page.getByTestId('available-deliveries')).toContainText('Nenhum pedido pronto');
+    state.orders[0].status = 'READY';
+    await page.clock.runFor(21_000);
+    await expect(page.getByTestId('available-deliveries')).toContainText('Bela Vista');
+  });
+
+  test('conta demo vê exemplos identificados e não altera nada', async ({ page }) => {
+    const state = readyOrder();
+    state.demoCourier = true;
+    await setupApiMocks(page, state);
+    await login(page, 'entregador@foodrush.com');
+    await page.getByRole('switch').click();
+    await expect(page.getByText(/desativada no modo demonstração/).first()).toBeVisible();
+    await expect(page.getByRole('switch')).toBeChecked();
+    await page.getByRole('button', { name: 'Aceitar entrega' }).click();
+    await expect(page.getByTestId('my-deliveries')).toContainText('Nenhuma entrega com você agora');
+    expect(state.orders[0].status).toBe('READY');
+
+    await page.getByRole('button', { name: 'Ganhos e histórico' }).click();
+    await expect(page.getByTestId('demo-data')).toContainText('Dados de demonstração');
   });
 
   test('entrega não concluída volta ao restaurante, que escolhe outro entregador no KDS', async ({ page }) => {

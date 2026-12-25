@@ -30,4 +30,15 @@ describe('CourierService', () => {
     service.complete('o1', '4821').subscribe();
     expect(http.expectOne(`${environment.apiUrl}/deliveries/o1/complete`).request.body).toEqual({ code: '4821' });
   });
+
+  it('altera a disponibilidade e pagina o histórico', () => {
+    service.setAvailability(false).subscribe();
+    const toggle = http.expectOne(`${environment.apiUrl}/deliveries/availability`);
+    expect(toggle.request.method).toBe('PUT');
+    expect(toggle.request.body).toEqual({ online: false });
+    toggle.flush({ online: false });
+
+    service.getHistory(2).subscribe();
+    http.expectOne(`${environment.apiUrl}/deliveries/history?page=2&size=20`).flush({ content: [], last: true });
+  });
 });
