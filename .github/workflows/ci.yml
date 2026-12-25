@@ -50,3 +50,4 @@ jobs:
           e2e/courier-deliveries.spec.ts
           e2e/loading-states.spec.ts
           e2e/navbar-and-address-map.spec.ts
+          e2e/slow-load-forms.spec.ts

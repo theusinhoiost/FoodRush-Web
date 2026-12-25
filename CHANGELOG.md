@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Formato brasileiro (`app.config.ts`):** valores e distâncias usam vírgula (R$ 39,80). Coordenadas mantêm o ponto.
 
 ### Fixed
+- **Formulários em internet lenta (`core/utils/typed-values`):** login, cadastros e recuperação de senha não apagam mais o que foi digitado antes de a página terminar de carregar.
 - **Login:** uma tela de carregamento cobre a página até a conta abrir. O código do perfil (`COURIER`, `CLIENT`) saiu do menu e aparece traduzido em `/profile`.
 - **Menu no login:** as abas de cada perfil esperam a conta carregar, em vez de mostrar por um instante as do cliente.
 - **Pedidos e KDS:** erro de rede mostra aviso com "Tentar novamente", em vez de "Nenhum pedido encontrado", e não apaga os pedidos já exibidos.
