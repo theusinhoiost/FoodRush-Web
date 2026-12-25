@@ -50,4 +50,25 @@ test.describe('Múltiplos Endereços Salvos & Endereço Padrão', () => {
     await expect(selector.getByRole('button', { name: /Trabalho/i })).toBeVisible();
     await expect(selector.getByRole('button', { name: /Casa/i })).toBeVisible();
   });
+
+  test('salva nome e celular em /profile e mostra o motivo quando a API recusa', async ({ page }) => {
+    const state = await setupApiMocks(page);
+
+    await page.goto('/login');
+    await page.fill('#email', 'cliente@foodrush.com');
+    await page.fill('#password', '123456');
+    await page.getByRole('button', { name: 'Entrar na Plataforma' }).click();
+    await expect(page).toHaveURL(/\/restaurants/);
+    await page.goto('/profile');
+
+    await expect(page.locator('#profile-email')).not.toBeEditable();
+    await page.fill('#profile-phone', '11955554444');
+    await page.getByRole('button', { name: 'Salvar Dados do Perfil' }).click();
+    await expect(page.getByText('Perfil atualizado com sucesso!')).toBeVisible();
+
+    const otherPhone = state.users.find((user) => user.role === 'ADMIN')!.phone;
+    await page.fill('#profile-phone', otherPhone);
+    await page.getByRole('button', { name: 'Salvar Dados do Perfil' }).click();
+    await expect(page.getByRole('alert')).toContainText('Já existe outro usuário');
+  });
 });

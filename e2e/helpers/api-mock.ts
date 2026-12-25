@@ -321,6 +321,22 @@ export async function setupApiMocks(page: Page, customState?: MockState): Promis
       return;
     }
 
+    if (path === '/users/me' && method === 'PATCH') {
+      const user = resolveAuthUser();
+      const { name, phone } = request.postDataJSON();
+      if (phone && state.users.some((u) => u.id !== user.id && u.phone === phone)) {
+        await route.fulfill({
+          status: 422,
+          contentType: 'application/problem+json',
+          body: JSON.stringify({ status: 422, detail: 'Já existe outro usuário cadastrado com este telefone.' }),
+        });
+        return;
+      }
+      Object.assign(user, { ...(name && { name }), ...(phone && { phone }) });
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(user) });
+      return;
+    }
+
     if (path === '/users/me/image' && method === 'PATCH') {
       const user = resolveAuthUser();
       user.imageUrl = '/favicon-32x32.png';
