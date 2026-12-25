@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit, OnDestroy, computed } from '@angular/core';
+import { afterNextRender, Component, inject, Injector, signal, OnInit, OnDestroy, computed } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { CurrencyPipe, DecimalPipe, DOCUMENT } from '@angular/common';
@@ -98,6 +98,7 @@ function hasCoordinates(
 })
 export class RestaurantDetailComponent implements OnInit, OnDestroy {
   private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);
@@ -351,7 +352,11 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
     alcoholic: [false],
   });
 
+  /** True when the page was opened by a link to the cart (#checkout) and has not scrolled yet. */
+  private pendingCheckoutScroll = false;
+
   ngOnInit(): void {
+    this.pendingCheckoutScroll = this.route.snapshot.fragment === 'checkout';
     const id = this.route.snapshot.paramMap.get('id') ?? '';
     this.restaurantId.set(id);
 
@@ -439,6 +444,7 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
       next: (data) => {
         this.restaurant.set(data);
         this.isLoadingRestaurant.set(false);
+        this.scrollToCheckoutWhenLoaded();
         if (this.selectedSavedAddressId()) this.quoteSelectedAddress();
       },
       error: () => {
@@ -453,6 +459,7 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
       next: (items) => {
         this.menuItems.set(items);
         this.isLoadingMenu.set(false);
+        this.scrollToCheckoutWhenLoaded();
       },
       error: () => this.isLoadingMenu.set(false),
     });
@@ -1537,6 +1544,13 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
           this.couponError.set(problem?.detail || 'Cupom inválido ou indisponível.');
         },
       });
+  }
+
+  /** The cart sits below the menu, so its position is only final after both requests finish. */
+  private scrollToCheckoutWhenLoaded(): void {
+    if (!this.pendingCheckoutScroll || this.isLoadingRestaurant() || this.isLoadingMenu()) return;
+    this.pendingCheckoutScroll = false;
+    afterNextRender(() => this.scrollToCheckout(), { injector: this.injector });
   }
 
   scrollToCheckout(): void {

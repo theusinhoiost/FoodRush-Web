@@ -51,6 +51,27 @@ test.describe('Barra da sacola no celular', () => {
     await expect(page.getByRole('heading', { name: 'Sua Sacola' })).toBeInViewport({ ratio: 1 });
     await expect(bar).not.toBeInViewport();
   });
+
+  test('o carrinho do menu abre a sacola de qualquer tela', async ({ page }) => {
+    await addBatata(page);
+    const cart = page.getByTestId('navbar-cart');
+    const heading = page.getByRole('heading', { name: 'Sua Sacola' });
+
+    // Na própria página do restaurante
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(heading).not.toBeInViewport();
+    await cart.click();
+    await expect(heading).toBeInViewport({ ratio: 1 });
+
+    // Vindo da lista e da página de outro restaurante
+    for (const path of ['/restaurants', '/restaurants/rest-002']) {
+      await page.goto(path);
+      await cart.click();
+      await expect(page).toHaveURL(/\/restaurants\/rest-001#checkout/);
+      await expect(page.getByRole('heading', { name: 'Burger Rush Artesanal' })).toBeAttached();
+      await expect(heading).toBeInViewport({ ratio: 1 });
+    }
+  });
 });
 
 test('não mostra a barra da sacola no desktop', async ({ page }) => {
