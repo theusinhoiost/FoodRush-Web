@@ -12,6 +12,7 @@ import { WebPushService } from '../../core/services/web-push.service';
 
 describe('NavbarComponent (painel de notificações)', () => {
   const unread = signal(1);
+  const role = signal<string | null>('COURIER');
 
   function render() {
     unread.set(1);
@@ -20,7 +21,10 @@ describe('NavbarComponent (painel de notificações)', () => {
       providers: [
         provideRouter([]),
         provideIcons(lucide as unknown as Record<string, string>),
-        { provide: AuthService, useValue: { isAuthenticated: () => true, currentUser: () => ({ name: 'Lucas', role: 'COURIER' }) } },
+        { provide: AuthService, useValue: {
+            isAuthenticated: () => role() !== null,
+            currentUser: () => (role() ? { name: 'Lucas', role: role() } : null),
+          } },
         { provide: CartService, useValue: { itemCount: () => 0, totalItems: () => 0, total: () => 0, subtotal: () => 0 } },
         {
           provide: NotificationService,
@@ -76,5 +80,25 @@ describe('NavbarComponent (painel de notificações)', () => {
     fixture.detectChanges();
     expect(unread()).toBe(0);
     expect(panel()).not.toBeNull();
+  });
+
+  it('cada perfil tem um menu curto, com a tela de trabalho primeiro', () => {
+    const { fixture } = render();
+    const menu = () =>
+      [...fixture.nativeElement.querySelectorAll('nav a')].map((a) => (a as HTMLElement).textContent!.trim());
+    const expected: [string | null, string[]][] = [
+      ['COURIER', ['Entregas', 'Restaurantes', 'Meus Pedidos']],
+      ['CLIENT', ['Restaurantes', 'Meus Pedidos', 'Indique']],
+      ['RESTAURANT', ['Painel KDS', 'Restaurantes']],
+      ['ADMIN', ['Superadmin', 'Painel KDS', 'Restaurantes']],
+      [null, ['Restaurantes', 'Planos', 'Indique', 'Seja Parceiro']],
+    ];
+    for (const [profile, links] of expected) {
+      role.set(profile);
+      fixture.detectChanges();
+      expect(menu()).toEqual(links);
+      expect(fixture.nativeElement.querySelector('a[title="Meu Perfil"]') !== null).toBe(profile !== null);
+    }
+    role.set('COURIER');
   });
 });

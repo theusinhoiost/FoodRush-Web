@@ -80,6 +80,8 @@ export class OrderListComponent implements OnInit {
   protected readonly orders = signal<OrderResponse[]>([]);
   protected readonly restaurants = signal<RestaurantResponse[]>([]);
   protected readonly isLoading = signal(false);
+  /** A última busca falhou; os pedidos já exibidos continuam na tela. */
+  protected readonly ordersError = signal(false);
   protected readonly isLoadingRestaurants = signal(true);
   protected readonly restaurantsError = signal(false);
   /** Vazia para lojas sem entregadores: o KDS funciona normalmente sem equipe. */
@@ -140,6 +142,14 @@ export class OrderListComponent implements OnInit {
     }
   }
 
+  reloadOrders(): void {
+    if (this.activeTab() === 'CUSTOMER') {
+      this.loadCustomerOrders();
+    } else {
+      this.loadRestaurantOrders();
+    }
+  }
+
   switchTab(tab: 'CUSTOMER' | 'RESTAURANT'): void {
     this.activeTab.set(tab);
     if (tab === 'CUSTOMER') {
@@ -157,10 +167,11 @@ export class OrderListComponent implements OnInit {
     this.orderService.getOrdersByCustomer(customerId).subscribe({
       next: (data) => {
         this.orders.set(data);
+        this.ordersError.set(false);
         this.isLoading.set(false);
       },
       error: () => {
-        this.orders.set([]);
+        this.ordersError.set(true);
         this.isLoading.set(false);
       },
     });
@@ -186,10 +197,11 @@ export class OrderListComponent implements OnInit {
     this.orderService.getOrdersByRestaurant(restId, this.selectedStatus()).subscribe({
       next: (data) => {
         this.orders.set(data);
+        this.ordersError.set(false);
         this.isLoading.set(false);
       },
       error: () => {
-        this.orders.set([]);
+        this.ordersError.set(true);
         this.isLoading.set(false);
       },
     });

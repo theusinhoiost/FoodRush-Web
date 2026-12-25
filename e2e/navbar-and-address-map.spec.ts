@@ -19,6 +19,9 @@ test.describe('Painel de notificações', () => {
     test(`não cobre a navegação em ${viewport.width}px e fecha com Esc ou clique fora`, async ({ page }) => {
       await page.setViewportSize(viewport);
       await login(page);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
+      const logout = (await page.getByRole('button', { name: 'Sair' }).boundingBox())!;
+      expect(logout.x + logout.width).toBeLessThanOrEqual(viewport.width);
       const bell = page.getByRole('button', { name: 'Notificações' });
       const panel = page.getByRole('region', { name: 'Painel de notificações' });
 
@@ -86,4 +89,34 @@ test.describe('Mapa do endereço no perfil', () => {
     await button.click();
     await expect(page.getByRole('alert')).toContainText('CEP não encontrado.');
   });
+});
+
+test.describe('Menu por perfil', () => {
+  for (const email of ['cliente', 'restaurante', 'entregador', 'admin']) {
+    test(`${email}: nada cortado em tablet e desktop, e o avatar abre o perfil`, async ({ page }) => {
+      await setupApiMocks(page);
+      await page.goto('/login');
+      await page.fill('#email', `${email}@foodrush.com`);
+      await page.fill('#password', '123456');
+      await page.getByRole('button', { name: 'Entrar na Plataforma' }).click();
+      await expect(page).not.toHaveURL(/\/login/);
+      if (email === 'cliente') {
+        await page.goto('/restaurants/rest-001');
+        const dish = page.locator('[hlmCard]').filter({ hasText: 'Batata Rústica com Alecrim' }).first();
+        await dish.getByRole('button', { name: 'Adicionar' }).click();
+        await page.getByRole('button', { name: /Confirmar e Adicionar à Sacola/i }).click();
+        await expect(page.locator('header a[href="/restaurants/rest-001"]')).toBeVisible();
+      }
+      for (const width of [768, 1024, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        const nav = (await page.locator('header nav').boundingBox())!;
+        const bell = (await page.getByRole('button', { name: 'Notificações' }).boundingBox())!;
+        const logout = (await page.getByRole('button', { name: 'Sair' }).boundingBox())!;
+        expect(nav.x + nav.width).toBeLessThanOrEqual(bell.x);
+        expect(logout.x + logout.width).toBeLessThanOrEqual(width - 16);
+      }
+      await page.getByRole('link', { name: /Meu Perfil/ }).click();
+      await expect(page).toHaveURL(/\/profile/);
+    });
+  }
 });

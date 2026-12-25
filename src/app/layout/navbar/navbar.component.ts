@@ -32,10 +32,13 @@ export class NavbarComponent {
   private readonly notificationArea = viewChild<ElementRef<HTMLElement>>('notificationArea');
   private readonly notificationBell = viewChild('notificationBell', { read: ElementRef<HTMLElement> });
 
+  /** Só na barra do celular, onde o card de parceiros da home não aparece. */
   protected readonly canSeePartnerLink = computed(() => {
     const role = this.authService.currentUser()?.role;
-    return role !== 'RESTAURANT' && role !== 'ADMIN';
+    return role !== 'RESTAURANT' && role !== 'ADMIN' && role !== 'COURIER';
   });
+
+  protected readonly isClient = computed(() => this.authService.currentUser()?.role === 'CLIENT');
 
   protected readonly canOrder = computed(() => {
     const role = this.authService.currentUser()?.role;
@@ -89,7 +92,7 @@ export class NavbarComponent {
 
   /** Fecha o painel e devolve o foco ao sino, sem tirá-lo de outro campo que o usuário escolheu. */
   closeNotifications(): void {
-    if (!this.showNotifications()) return;
+    if (!isPlatformBrowser(this.platformId) || !this.showNotifications()) return;
     const focused = document.activeElement;
     const area = this.notificationArea()?.nativeElement;
     this.showNotifications.set(false);

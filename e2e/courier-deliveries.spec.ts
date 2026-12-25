@@ -61,7 +61,7 @@ test.describe('Entregador por convite', () => {
 
     const mine = page.getByTestId('my-deliveries');
     await expect(mine).toContainText('Avenida Paulista, 1000');
-    await expect(mine).toContainText(/Receber R\$\s?39[.,]80 em dinheiro/);
+    await expect(mine).toContainText(/Receber R\$\s?39,80 em dinheiro/);
     await expect(mine.getByRole('link', { name: 'Abrir rota no Google Maps' })).toHaveAttribute('href', /google\.com\/maps\/dir\/.*Avenida%20Paulista/);
     await expect(mine.getByRole('link', { name: 'Abrir rota no Waze' })).toHaveAttribute('href', /waze\.com\/ul\?q=Avenida%20Paulista/);
     await expect(mine.getByRole('link', { name: 'Ligar' })).toHaveAttribute('href', 'tel:11991112222');
@@ -76,7 +76,7 @@ test.describe('Entregador por convite', () => {
     expect(state.orders[0].status).toBe('DELIVERED');
 
     await page.getByRole('button', { name: 'Ganhos e histórico' }).click();
-    await expect(page.getByTestId('courier-earnings')).toContainText(/Hoje\s*R\$\s?6[.,]90\s*1 entrega/);
+    await expect(page.getByTestId('courier-earnings')).toContainText(/Hoje\s*R\$\s?6,90\s*1 entrega/);
     await expect(page.getByTestId('courier-history')).toContainText('Bela Vista');
     await expect(page.getByTestId('demo-data')).toHaveCount(0);
   });

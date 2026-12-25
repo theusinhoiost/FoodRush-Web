@@ -116,4 +116,25 @@ test.describe('Carregamento sem avisos falsos', () => {
     await page.getByRole('button', { name: 'Tentar novamente' }).click();
     await expect(page.getByTestId('open-count')).toContainText(/[1-9]\d*\s+Abertos/);
   });
+
+  test('Meus Pedidos separa erro de rede de lista vazia', async ({ page }) => {
+    await setupApiMocks(page);
+    await page.goto('/login');
+    await page.fill('#email', 'cliente@foodrush.com');
+    await page.fill('#password', '123456');
+    await page.getByRole('button', { name: 'Entrar na Plataforma' }).click();
+    await expect(page).not.toHaveURL(/\/login/);
+    await page.route('**/api/v1/orders/customer/**', (route) => route.abort());
+    await page.goto('/orders');
+
+    await expect(page.getByRole('alert')).toContainText('Não foi possível carregar os pedidos');
+    await expect(page.getByText('Nenhum pedido encontrado')).toHaveCount(0);
+    await expect(page.getByText('Total:')).toHaveCount(0);
+
+    await page.unroute('**/api/v1/orders/customer/**');
+    await page.getByRole('button', { name: 'Tentar novamente' }).click();
+    await expect(page.getByText(/Total: \d+ pedido/)).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(page.getByText(/R\$\s?\d+,\d{2}/).first()).toBeVisible();
+  });
 });
