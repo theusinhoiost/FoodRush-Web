@@ -1,7 +1,7 @@
 import { Component, inject, signal, OnInit, OnDestroy, computed } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { CurrencyPipe, DecimalPipe } from '@angular/common';
+import { CurrencyPipe, DecimalPipe, DOCUMENT } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Subscription } from 'rxjs';
 import { RestaurantService } from '../../../core/services/restaurant.service';
@@ -97,6 +97,7 @@ function hasCoordinates(
   templateUrl: './restaurant-detail.component.html',
 })
 export class RestaurantDetailComponent implements OnInit, OnDestroy {
+  private readonly document = inject(DOCUMENT);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);
@@ -1536,6 +1537,10 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
           this.couponError.set(problem?.detail || 'Cupom inválido ou indisponível.');
         },
       });
+  }
+
+  scrollToCheckout(): void {
+    this.document.getElementById('checkout')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   removeCoupon(): void {

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Barra da sacola no celular (`restaurant-detail`):** com itens na sacola, uma barra fixa no rodapé do cardápio mostra a quantidade e o total e leva ao checkout, sem rolar a página inteira.
+
 ### Changed
 - **Menu por perfil (`layout/navbar`):** menos abas e a tela de trabalho primeiro. Entregador: Entregas, Restaurantes e Meus Pedidos. Cliente: Restaurantes, Meus Pedidos e Indique. Restaurante: KDS e Restaurantes. Admin: Superadmin, KDS e Restaurantes. O perfil abre pelo avatar, e o menu não é mais cortado em tablets.
 - **Formato brasileiro (`app.config.ts`):** valores e distâncias usam vírgula (R$ 39,80). Coordenadas mantêm o ponto.
