@@ -38,6 +38,7 @@ describe('LoginComponent', () => {
           provide: AuthService,
           useValue: {
             login: loginSpy,
+            currentUser: () => null,
           },
         },
       ],

@@ -37,6 +37,16 @@
             <span>Meus Pedidos</span>
           </a>
         }
+        @if (isCourier()) {
+          <a
+            routerLink="/entregas"
+            routerLinkActive="bg-accent text-accent-foreground font-semibold"
+            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
+          >
+            <ng-icon name="lucideBike" class="text-base" />
+            <span>Entregas</span>
+          </a>
+        }
         @if (canAccessKds()) {
           <a
             routerLink="/kds"
@@ -302,6 +312,12 @@
         <span>Pedidos</span>
       </a>
     }
+    @if (isCourier()) {
+      <a routerLink="/entregas" routerLinkActive="text-primary font-semibold" class="flex flex-col items-center gap-0.5 py-1 px-2">
+        <ng-icon name="lucideBike" class="text-base" />
+        <span>Entregas</span>
+      </a>
+    }
     @if (canAccessKds()) {
       <a routerLink="/kds" routerLinkActive="text-primary font-semibold" class="flex flex-col items-center gap-0.5 py-1 px-2">
         <ng-icon name="lucideChefHat" class="text-base" />
@@ -314,7 +330,7 @@
         <span>Admin</span>
       </a>
     }
-    @if (canSeePartnerLink()) {
+    @if (canSeePartnerLink() && !isCourier()) {
       <a routerLink="/register/restaurant" routerLinkActive="text-primary font-semibold" class="flex flex-col items-center gap-0.5 py-1 px-2">
         <ng-icon name="lucideStore" class="text-base" />
         <span>Parceiro</span>

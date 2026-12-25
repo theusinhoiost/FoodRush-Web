@@ -69,9 +69,11 @@ A interface adapta menus, ações e formulários automaticamente conforme o pape
 - **`RESTAURANT` (Restaurante Parceiro)**:
   - Gerencia o cardápio da loja (adicionar novos pratos, pausar/ativar disponibilidade e excluir itens) e alterna status da loja (Abrir/Fechar Loja).
   - Opera o **Painel KDS** (`/kds`) para preparo e despacho de pedidos.
+  - Convida entregadores em **Meu Perfil** e escolhe quem leva cada pedido no KDS. É opcional: sem equipe, a própria loja avança o pedido até a entrega.
   - O link e banner de "Seja Parceiro" são ocultados para contas que já possuem perfil de restaurante.
 - **`COURIER` (Entregador)**:
-  - Acessa o **Painel KDS** (`/kds`) para acompanhamento de pedidos prontos e em rota de entrega.
+  - Entra somente pelo link de convite de um restaurante (`/entregador/convite/:token`); não há cadastro público.
+  - Em **Entregas** (`/entregas`), aceita pedidos prontos da equipe e conclui com o código de 4 dígitos do cliente. Endereço e telefone só aparecem depois do aceite.
   - Não visualiza ações de edição/exclusão de pratos no cardápio.
 - **`ADMIN` (Administrador)**:
   - Acesso completo a todas as funcionalidades, incluindo gerenciamento de usuários cadastrados (ativar/desativar contas) e console de geocodificação/endereços em `/profile`.
@@ -88,7 +90,7 @@ src/
 │   │   ├── models/             # Interfaces TypeScript (User, Restaurant, Menu, Order, Address)
 │   │   └── services/           # Serviços de comunicação com a API e estado (Auth, Cart, Order, etc.)
 │   ├── features/
-│   │   ├── auth/               # Login e cadastro de contas (Cliente, Restaurante, Entregador)
+│   │   ├── auth/               # Login e cadastro de contas (Cliente, Restaurante)
 │   │   ├── orders/             # Meus Pedidos (/orders), Painel KDS (/kds) e Detalhes (/orders/:id)
 │   │   ├── profile/            # Meu Perfil e painel administrativo de usuários/endereços
 │   │   └── restaurants/        # Listagem, detalhes/cardápio e cadastro de restaurante parceiro
@@ -108,7 +110,9 @@ src/
 | `/restaurants` | `RestaurantListComponent` | Catálogo de restaurantes e busca por proximidade | Público |
 | `/restaurants/:id` | `RestaurantDetailComponent` | Cardápio, carrinho, checkout e gestão de pratos | Público (Gestão: `RESTAURANT` / `ADMIN`) |
 | `/orders` | `OrderListComponent` | Histórico de pedidos do cliente autenticado | Autenticado |
-| `/kds` | `OrderListComponent` | Painel KDS para fila de cozinha e entregas | `RESTAURANT`, `COURIER`, `ADMIN` |
+| `/kds` | `OrderListComponent` | Painel KDS para fila de cozinha e entregas | `RESTAURANT`, `ADMIN` |
+| `/entregas` | `DeliveriesComponent` | Entregas disponíveis e em andamento | `COURIER` |
+| `/entregador/convite/:token` | `CourierInviteComponent` | Entrada na equipe por convite | Público |
 | `/orders/:id` | `OrderDetailComponent` | Rastreamento detalhado e linha do tempo do pedido | Autenticado |
 | `/register/restaurant` | `RegisterRestaurantComponent` | Cadastro de novo restaurante parceiro | Autenticado (Oculto no menu para `RESTAURANT`) |
 | `/profile` | `ProfileComponent` | Dados cadastrais do usuário (e gestão para Admin) | Autenticado |

@@ -47,3 +47,4 @@ jobs:
           e2e/hybrid-address.spec.ts
           e2e/strong-password.spec.ts
           e2e/checkout-delivery-fee.spec.ts
+          e2e/courier-deliveries.spec.ts

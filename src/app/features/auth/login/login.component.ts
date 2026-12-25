@@ -80,7 +80,7 @@ export class LoginComponent {
         if (target) {
           this.router.navigateByUrl(target);
         } else {
-          this.router.navigate(['/restaurants']);
+          this.router.navigate([this.authService.currentUser()?.role === 'COURIER' ? '/entregas' : '/restaurants']);
         }
       },
       error: (err: HttpErrorResponse) => {

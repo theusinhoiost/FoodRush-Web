@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Entregadores por convite (`features/courier`, `core/services/courier.service.ts`):**
+  - Card **Meus Entregadores** em `/profile` para convidar por link (cópia ou WhatsApp) e remover. O uso é opcional.
+  - Tela **Entregas** (`/entregas`) com pedidos disponíveis e em andamento, rota no Maps, ligação, conclusão com o código do cliente e devolução com motivo.
+  - Escolha do entregador e aviso de entrega devolvida no KDS; código de entrega em `/orders/:id` para o cliente.
+  - Adicionados testes unitários (`courier.service.spec.ts`, `deliveries.component.spec.ts`) e E2E (`e2e/courier-deliveries.spec.ts`).
+
+### Security
+- **Entregador fora do cadastro público:** `/register/client` oferece somente Cliente e Restaurante.
+- **Proteção de rotas (`app.routes.ts`):** os guards de `/kds` e `/admin` eram importados, mas não executados, e a tela abria para qualquer perfil. A API já recusava os dados.
+
 ### Fixed
 - **Pedido duplicado ao tentar de novo (`core/services/checkout-attempt.service.ts`):** a chave de idempotência agora é um UUID mantido enquanto o mesmo pedido é reenviado, inclusive após recarregar a página, e trocado quando o conteúdo do pedido muda ou ele é concluído. Adicionados testes em `checkout-attempt.service.spec.ts` e `e2e/checkout-delivery-fee.spec.ts`.
 - **Frete por distância no checkout (`features/restaurants/restaurant-detail`):**

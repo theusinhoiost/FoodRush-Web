@@ -62,7 +62,6 @@ export class RegisterClientComponent {
   protected readonly roles: { value: UserRole; label: string; icon: string }[] = [
     { value: 'CLIENT', label: 'Cliente', icon: 'lucideShoppingBag' },
     { value: 'RESTAURANT', label: 'Restaurante', icon: 'lucideChefHat' },
-    { value: 'COURIER', label: 'Entregador', icon: 'lucideBike' },
   ];
 
   protected readonly selectedRoleLabel = computed(() => {
