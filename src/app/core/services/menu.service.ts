@@ -15,6 +15,11 @@ export class MenuService {
     return this.http.get<MenuItemResponse[]>(`${this.apiUrl}/restaurants/${restaurantId}/menu`);
   }
 
+  /** Inclui os pratos pausados. Só para quem gerencia o restaurante. */
+  getManagedMenu(restaurantId: string): Observable<MenuItemResponse[]> {
+    return this.http.get<MenuItemResponse[]>(`${this.apiUrl}/restaurants/${restaurantId}/menu-items`);
+  }
+
   getMenuItemById(id: string): Observable<MenuItemResponse> {
     return this.http.get<MenuItemResponse>(`${this.apiUrl}/menu-items/${id}`);
   }
