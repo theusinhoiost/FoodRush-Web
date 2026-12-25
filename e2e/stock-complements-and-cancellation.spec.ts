@@ -207,4 +207,22 @@ test.describe('Builder de Tamanhos/Complementos, Alertas de Estoque e Cancelamen
       smashCard.locator('label').filter({ hasText: 'Monstro Triplo 270g' }).getByText('Esgotado')
     ).toBeVisible();
   });
+
+  test('prato pausado continua visível para a loja depois de recarregar e pode ser reativado', async ({ page }) => {
+    await setupApiMocks(page);
+    await page.goto('/login');
+    await page.fill('#email', 'restaurante@foodrush.com');
+    await page.fill('#password', '123456');
+    await page.getByRole('button', { name: 'Entrar na Plataforma' }).click();
+    await expect(page).not.toHaveURL(/login/);
+
+    await page.goto('/restaurants/rest-001');
+    const card = page.locator('[hlmCard]').filter({ hasText: 'Batata Rústica com Alecrim' }).first();
+    await card.getByRole('button', { name: 'Pausar' }).click();
+    await expect(card.getByRole('button', { name: 'Ativar' })).toBeVisible();
+
+    await page.reload();
+    await card.getByRole('button', { name: 'Ativar' }).click();
+    await expect(card.getByRole('button', { name: 'Pausar' })).toBeVisible();
+  });
 });
