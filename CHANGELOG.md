@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Perfil do restaurante em duas colunas:** em telas grandes, a conta fica à esquerda e a loja à direita (horário, entregadores, plano e Mercado Pago). Celular, tablet, cliente e entregador seguem em uma coluna.
 - **Spinner padrão (`shared/spinner/spinner.component.ts`):** anel na cor primária com a chama do logo, usado em KDS, Meus Pedidos, detalhe do pedido, restaurantes, cardápio, perfil, entregas, convite e admin.
 
 ### Fixed

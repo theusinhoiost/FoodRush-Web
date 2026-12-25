@@ -95,6 +95,17 @@ export class ProfileComponent implements OnInit, OnDestroy {
     return role === 'RESTAURANT' || role === 'ADMIN';
   });
 
+  /** Restaurante usa duas colunas em telas grandes; cliente e entregador têm poucos cards. */
+  protected readonly pageClass = computed(() => {
+    if (this.isAdmin()) return 'grid grid-cols-1 lg:grid-cols-12 gap-8 items-start';
+    return this.canManageRestaurant() ? 'max-w-2xl mx-auto lg:max-w-none' : 'max-w-2xl mx-auto';
+  });
+
+  protected readonly contentClass = computed(() => {
+    if (this.isAdmin()) return 'lg:col-span-5 space-y-6';
+    return this.canManageRestaurant() ? 'grid grid-cols-1 lg:grid-cols-2 gap-6 items-start' : 'w-full space-y-6';
+  });
+
   protected readonly myRestaurant = signal<RestaurantResponse | null>(null);
   protected readonly isLoadingRestaurant = signal(false);
   protected readonly restaurantError = signal(false);

@@ -70,4 +70,26 @@ test.describe('Carregamento sem avisos falsos', () => {
     await page.getByRole('button', { name: 'Tentar novamente' }).click();
     await expect(page.getByTestId('courier-team')).toBeVisible();
   });
+
+  test('perfil do restaurante usa duas colunas só em telas grandes', async ({ page }) => {
+    await setupApiMocks(page);
+    await login(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/profile');
+    await expect(page.getByTestId('courier-team')).toBeVisible();
+
+    const boxes = async () => ({
+      account: (await page.getByTestId('profile-account').boundingBox())!,
+      store: (await page.getByTestId('profile-store').boundingBox())!,
+    });
+    const wide = await boxes();
+    expect(wide.store.x).toBeGreaterThanOrEqual(wide.account.x + wide.account.width);
+    expect(wide.store.y).toBe(wide.account.y);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    const narrow = await boxes();
+    expect(narrow.store.x).toBe(narrow.account.x);
+    expect(narrow.store.y).toBeGreaterThan(narrow.account.y + narrow.account.height);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
 });
