@@ -120,3 +120,23 @@ test.describe('Menu por perfil', () => {
     });
   }
 });
+
+test('no login, as abas de outro perfil não piscam enquanto a conta carrega', async ({ page }) => {
+  await setupApiMocks(page);
+  let release!: () => void;
+  const released = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/api/v1/users/me', async (route) => {
+    await released;
+    await route.fallback();
+  });
+  await page.goto('/login');
+  await page.fill('#email', 'restaurante@foodrush.com');
+  await page.fill('#password', '123456');
+  await page.getByRole('button', { name: 'Entrar na Plataforma' }).click();
+
+  const menu = page.locator('header nav a');
+  await expect(page.getByRole('button', { name: 'Sair' })).toBeVisible();
+  await expect(menu).toHaveText(['Restaurantes']);
+  release();
+  await expect(menu).toHaveText(['Painel KDS', 'Restaurantes']);
+});

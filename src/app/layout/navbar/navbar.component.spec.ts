@@ -13,6 +13,7 @@ import { WebPushService } from '../../core/services/web-push.service';
 describe('NavbarComponent (painel de notificações)', () => {
   const unread = signal(1);
   const role = signal<string | null>('COURIER');
+  const profileLoaded = signal(true);
 
   function render() {
     unread.set(1);
@@ -23,7 +24,7 @@ describe('NavbarComponent (painel de notificações)', () => {
         provideIcons(lucide as unknown as Record<string, string>),
         { provide: AuthService, useValue: {
             isAuthenticated: () => role() !== null,
-            currentUser: () => (role() ? { name: 'Lucas', role: role() } : null),
+            currentUser: () => (role() && profileLoaded() ? { name: 'Lucas', role: role() } : null),
           } },
         { provide: CartService, useValue: { itemCount: () => 0, totalItems: () => 0, total: () => 0, subtotal: () => 0 } },
         {
@@ -100,5 +101,19 @@ describe('NavbarComponent (painel de notificações)', () => {
       expect(fixture.nativeElement.querySelector('a[title="Meu Perfil"]') !== null).toBe(profile !== null);
     }
     role.set('COURIER');
+  });
+
+  it('logo após o login espera o perfil antes de mostrar as abas dele', () => {
+    const { fixture } = render();
+    const el = fixture.nativeElement as HTMLElement;
+    profileLoaded.set(false);
+    fixture.detectChanges();
+    expect([...el.querySelectorAll('nav a')].map((a) => a.textContent!.trim())).toEqual(['Restaurantes']);
+    expect(el.textContent).not.toContain('Parceiro');
+    expect(el.textContent).not.toContain('CLIENT');
+
+    profileLoaded.set(true);
+    fixture.detectChanges();
+    expect(el.querySelector('nav a')!.textContent).toContain('Entregas');
   });
 });
