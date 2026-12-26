@@ -88,7 +88,7 @@ test.describe('Modais de Pré-visualização/Exclusão de Mídia e Callback OAut
     await expect(page).toHaveURL(/\/restaurants/);
 
     // Simular redirecionamento de retorno do OAuth do Mercado Pago
-    await page.goto('/profile?code=TG-mock-oauth-code-123&state=rest-001');
+    await page.goto('/profile?code=TG-mock-oauth-code-123&state=random-state');
 
     // Deve exibir feedback de sucesso com o collectorId retornado pelo backend
     await expect(
@@ -97,5 +97,16 @@ test.describe('Modais de Pré-visualização/Exclusão de Mídia e Callback OAut
 
     // Query params devem ser limpos da URL
     await expect(page).toHaveURL(/\/profile$/);
+  });
+
+  test('devolve ao app a conexão que começou nele, mesmo sem login no navegador', async ({ page }) => {
+    await setupApiMocks(page);
+    await page.goto('/profile?code=TG-mock-oauth-code-123&state=app.random-state');
+
+    await expect(page).toHaveURL(/\/app\/mercado-pago/);
+    await expect(page.getByRole('link', { name: 'Abrir o app' })).toHaveAttribute(
+      'href',
+      'foodrush://mercado-pago?code=TG-mock-oauth-code-123&state=app.random-state'
+    );
   });
 });
