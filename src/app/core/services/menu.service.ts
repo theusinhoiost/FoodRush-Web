@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, switchMap, map, catchError, of } from 'rxjs';
+import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { MenuItemRequest, MenuItemResponse, MenuItemSizeDetail, MenuItemSizeStockUpdateRequest } from '../models';
 
@@ -31,19 +31,9 @@ export class MenuService {
     );
   }
 
-  updateMenuItem(
-    restaurantId: string,
-    id: string,
-    dto: MenuItemRequest
-  ): Observable<MenuItemResponse> {
-    return this.createMenuItem(restaurantId, dto).pipe(
-      switchMap((created) =>
-        this.deleteMenuItem(id).pipe(
-          map(() => created),
-          catchError(() => of(created))
-        )
-      )
-    );
+  /** Mantém o ID, a foto e os pedidos antigos do prato. */
+  updateMenuItem(id: string, dto: MenuItemRequest): Observable<MenuItemResponse> {
+    return this.http.put<MenuItemResponse>(`${this.apiUrl}/menu-items/${id}`, dto);
   }
 
   toggleAvailable(id: string): Observable<MenuItemResponse> {
