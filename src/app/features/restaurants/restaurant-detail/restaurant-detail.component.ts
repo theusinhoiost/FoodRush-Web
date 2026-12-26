@@ -305,6 +305,7 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
 
   protected readonly dishSizes = signal<
     Array<{
+      id?: string;
       name: string;
       price: number;
       stockQuantity: number;
@@ -346,12 +347,13 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
   protected readonly isSavingStock = signal(false);
   protected readonly dishComplementGroups = signal<
     Array<{
+      id?: string;
       name: string;
       required: boolean;
       minQuantity: number;
       maxQuantity: number;
       groupType: ComplementGroupType;
-      items: Array<{ name: string; price: number }>;
+      items: Array<{ id?: string; name: string; price: number }>;
     }>
   >([]);
 
@@ -755,6 +757,7 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
     this.dishSizes.set(
       item.sizes && item.sizes.length > 0
         ? item.sizes.map((s) => ({
+            id: s.id,
             name: s.name,
             price: Number(s.price),
             stockQuantity: Number(s.stockQuantity ?? 30),
@@ -767,12 +770,13 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
     this.dishComplementGroups.set(
       item.complementGroups && item.complementGroups.length > 0
         ? item.complementGroups.map((g) => ({
+            id: g.id,
             name: g.name,
             required: Boolean(g.required),
             minQuantity: Number(g.minQuantity ?? 0),
             maxQuantity: Number(g.maxQuantity ?? 1),
             groupType: g.groupType ?? 'STANDARD',
-            items: (g.items ?? []).map((i) => ({ name: i.name, price: Number(i.price ?? 0) })),
+            items: (g.items ?? []).map((i) => ({ id: i.id, name: i.name, price: Number(i.price ?? 0) })),
           }))
         : []
     );
@@ -1297,23 +1301,26 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
     const val = this.newDishForm.getRawValue();
     const editId = this.editingItemId();
     const dishFile = this.selectedDishImageFile();
+    const original = editId ? this.menuItems().find((i) => i.id === editId) : undefined;
 
     const sizes = this.dishSizes()
       .filter((s) => s.name.trim().length > 0)
       .map((s) => ({
+        id: s.id,
         name: s.name.trim(),
         price: Number(s.price || val.basePrice),
-        stockQuantity: Number(s.stockQuantity ?? 20),
-        initialStock: Math.max(Number(s.stockQuantity ?? 20), 1),
+        ...this.getStockPayload(s, original),
         lowStockAlertPercent: Math.min(100, Math.max(1, Number(s.lowStockAlertPercent ?? 20))),
         maxFlavors: Math.min(4, Math.max(1, Number(s.maxFlavors ?? 1))),
         slices: s.slices != null && Number(s.slices) > 0 ? Number(s.slices) : null,
-        available: true,
+        // Ao editar, o que estava pausado continua pausado.
+        available: s.id ? undefined : true,
       }));
 
     const complementGroups = this.dishComplementGroups()
       .filter((g) => g.name.trim().length > 0)
       .map((g) => ({
+        id: g.id,
         name: g.name.trim(),
         required: Boolean(g.required),
         minQuantity: Number(g.minQuantity ?? 0),
@@ -1322,9 +1329,10 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
         items: g.items
           .filter((opt) => opt.name.trim().length > 0)
           .map((opt) => ({
+            id: opt.id,
             name: opt.name.trim(),
             price: Number(opt.price ?? 0),
-            available: true,
+            available: opt.id ? undefined : true,
           })),
       }))
       .filter((g) => g.items.length > 0);
@@ -1333,7 +1341,7 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
       name: val.name!,
       description: val.description || undefined,
       basePrice: Number(val.basePrice),
-      available: true,
+      available: editId ? undefined : true,
       category: (val.category as MenuCategory) ?? 'MAIN',
       pizzaPricingRule: (val.pizzaPricingRule as PizzaPricingRule) ?? 'HIGHEST_PRICE',
       alcoholic: Boolean(val.alcoholic) && val.category === 'DRINK',
@@ -1362,13 +1370,15 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
     };
 
     if (editId) {
-      this.menuService.updateMenuItem(this.restaurantId(), editId, payload).subscribe({
+      this.menuService.updateMenuItem(editId, payload).subscribe({
         next: (updated) => {
           this.menuItems.update((list) => list.map((i) => (i.id === editId ? updated : i)));
           finalizeWithOptionalImage(updated, updated.id);
         },
-        error: () => {
+        error: (err: HttpErrorResponse) => {
           this.isSavingDish.set(false);
+          const problem = err.error as ProblemDetail | undefined;
+          this.imageFeedback.set(problem?.detail || 'Erro ao salvar as alterações do prato.');
         },
       });
       return;
@@ -1383,6 +1393,14 @@ export class RestaurantDetailComponent implements OnInit, OnDestroy {
         this.isSavingDish.set(false);
       },
     });
+  }
+
+  /** Reenviar o estoque sem mudança desfaria as vendas feitas durante a edição. */
+  private getStockPayload(size: { id?: string; stockQuantity: number }, original?: MenuItemResponse) {
+    const stockQuantity = Number(size.stockQuantity ?? 20);
+    const saved = original?.sizes.find((s) => s.id === size.id);
+    if (!saved) return { stockQuantity, initialStock: Math.max(stockQuantity, 1) };
+    return saved.stockQuantity === stockQuantity ? {} : { stockQuantity };
   }
 
   onToggleItemAvailable(item: MenuItemResponse): void {

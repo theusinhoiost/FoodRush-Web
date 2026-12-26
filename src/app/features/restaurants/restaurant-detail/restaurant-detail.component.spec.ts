@@ -166,3 +166,84 @@ describe('RestaurantDetailComponent (frete no checkout)', () => {
     checkout.remove();
   });
 });
+
+describe('RestaurantDetailComponent (edição de prato)', () => {
+  const dish = {
+    id: 'm1',
+    restaurantId: 'rest-1',
+    name: 'Lasanha',
+    basePrice: 30,
+    available: false,
+    category: 'MAIN',
+    sizes: [
+      { id: 's1', name: 'Pequena', price: 30, stockQuantity: 7, initialStock: 20, available: false },
+      { id: 's2', name: 'Grande', price: 50, stockQuantity: 5, available: true },
+    ],
+    complementGroups: [
+      {
+        id: 'g1',
+        name: 'Extras',
+        required: false,
+        minQuantity: 0,
+        maxQuantity: 1,
+        items: [{ id: 'c1', name: 'Bacon', price: 4, available: true }],
+      },
+    ],
+  };
+
+  function setup(result$: unknown) {
+    const updateMenuItem = vi.fn().mockReturnValue(result$);
+    TestBed.configureTestingModule({
+      imports: [RestaurantDetailComponent],
+      providers: [
+        provideRouter([]),
+        { provide: RestaurantService, useValue: {} },
+        { provide: AddressService, useValue: {} },
+        { provide: MenuService, useValue: { updateMenuItem } },
+        { provide: OrderService, useValue: {} },
+        { provide: CouponService, useValue: {} },
+        { provide: CartService, useValue: { restaurantId: signal(null), items: signal([]), total: signal(0) } },
+        {
+          provide: AuthService,
+          useValue: { currentUser: signal({ id: 'a1', role: 'ADMIN' }), isAuthenticated: () => true },
+        },
+      ],
+    });
+    TestBed.overrideComponent(RestaurantDetailComponent, { set: { template: '', imports: [] } });
+    const component = TestBed.createComponent(RestaurantDetailComponent).componentInstance as any;
+    component.canManageMenu = () => true;
+    component.menuItems.set([dish]);
+    component.onEditMenuItem(dish);
+    return { component, updateMenuItem };
+  }
+
+  it('mantém os IDs, não reativa o prato e só envia o estoque alterado', () => {
+    const { component, updateMenuItem } = setup(of({ ...dish, name: 'Lasanha da casa' }));
+    component.newDishForm.patchValue({ name: 'Lasanha da casa' });
+    component.updateDishSize(1, 'stockQuantity', 12);
+    component.addDishSize();
+    component.updateDishSize(2, 'name', 'Família');
+    component.onCreateMenuItem();
+
+    const [id, payload] = updateMenuItem.mock.calls[0];
+    expect(id).toBe('m1');
+    expect(payload.available).toBeUndefined();
+    expect(payload.sizes[0]).toMatchObject({ id: 's1', name: 'Pequena' });
+    expect(payload.sizes[0].stockQuantity).toBeUndefined();
+    expect(payload.sizes[0].available).toBeUndefined();
+    expect(payload.sizes[1]).toMatchObject({ id: 's2', stockQuantity: 12 });
+    expect(payload.sizes[2]).toMatchObject({ name: 'Família', stockQuantity: 30, available: true });
+    expect(payload.sizes[2].id).toBeUndefined();
+    expect(payload.complementGroups[0]).toMatchObject({ id: 'g1', items: [{ id: 'c1', name: 'Bacon' }] });
+    expect(component.menuItems()[0].name).toBe('Lasanha da casa');
+    expect(component.showNewItemModal()).toBe(false);
+  });
+
+  it('mostra o erro e mantém o formulário aberto quando a API recusa', () => {
+    const { component } = setup(throwError(() => ({ error: { detail: 'Prato não encontrado' } })));
+    component.onCreateMenuItem();
+    expect(component.imageFeedback()).toBe('Prato não encontrado');
+    expect(component.showNewItemModal()).toBe(true);
+    expect(component.isSavingDish()).toBe(false);
+  });
+});
