@@ -3,12 +3,16 @@ export type PizzaPricingRule = 'HIGHEST_PRICE' | 'AVERAGE_PRICE';
 export type ComplementGroupType = 'STANDARD' | 'FLAVOR' | 'CRUST';
 
 export interface ComplementItemRequest {
+  /** ID do que já existe, ao editar um prato. Sem ele, a API cria outro. */
+  id?: string;
   name: string;
   price: number;
   available?: boolean;
 }
 
 export interface ComplementGroupRequest {
+  /** ID do que já existe, ao editar um prato. Sem ele, a API cria outro. */
+  id?: string;
   name: string;
   required?: boolean;
   minQuantity?: number;
@@ -18,9 +22,12 @@ export interface ComplementGroupRequest {
 }
 
 export interface MenuItemSizeRequest {
+  /** ID do que já existe, ao editar um prato. Sem ele, a API cria outro. */
+  id?: string;
   name: string;
   price: number;
-  stockQuantity: number;
+  /** Obrigatório em tamanhos novos. Ao editar, omitir mantém o estoque atual. */
+  stockQuantity?: number;
   initialStock?: number;
   lowStockAlertPercent?: number;
   maxFlavors?: number;
