@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { adminGuard } from './core/guards/admin.guard';
 import { courierGuard } from './core/guards/courier.guard';
 import { kdsGuard } from './core/guards/kds.guard';
+import { mpAppReturnGuard } from './core/guards/mp-app-return.guard';
 
 export const routes: Routes = [
   {
@@ -58,8 +59,16 @@ export const routes: Routes = [
   },
   {
     path: 'profile',
+    canActivate: [mpAppReturnGuard],
     loadComponent: () =>
       import('./features/profile/profile.component').then((m) => m.ProfileComponent),
+  },
+  {
+    path: 'app/mercado-pago',
+    loadComponent: () =>
+      import('./features/app-return/mercado-pago-return.component').then(
+        (m) => m.MercadoPagoReturnComponent
+      ),
   },
   {
     path: 'login',

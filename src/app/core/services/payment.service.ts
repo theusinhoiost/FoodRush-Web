@@ -33,12 +33,8 @@ export class PaymentService {
     });
   }
 
-  connectMpAccount(restaurantId: string, code?: string, collectorId?: string): Observable<RestaurantResponse> {
-    return this.http.post<RestaurantResponse>(`${this.baseUrl}/connect/callback`, {
-      restaurantId,
-      code,
-      collectorId,
-    });
+  connectMpAccount(state: string, code: string): Observable<RestaurantResponse> {
+    return this.http.post<RestaurantResponse>(`${this.baseUrl}/connect/callback`, { state, code });
   }
 
   quickConnectMp(restaurantId: string): Observable<RestaurantResponse> {

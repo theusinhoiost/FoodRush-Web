@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **Conexão com o Mercado Pago (`payment.service`):** envia à API o `state` aleatório e de uso único, no lugar do ID da loja. Exige a versão da API com `V42`.
 - **Pratos pausados (`restaurant-detail`):** continuam visíveis para quem gerencia a loja, que pode reativá-los. Antes sumiam ao recarregar a página.
 - **Edição de pratos (`menu.service`, `restaurant-detail`):** usa `PUT /menu-items/{id}`, que mantém o ID, a foto e os pedidos antigos. Antes o site criava outro prato e apagava o original, o que perdia a foto e duplicava pratos já pedidos. Editar também não reativa mais um prato pausado nem sobrescreve o estoque que não foi alterado, e uma falha ao salvar agora aparece na tela.
 - **Edição do perfil (`features/profile`):** salvar nome e celular volta a funcionar, agora em `PATCH /users/me`. A rota anterior não existia na API e a falha não aparecia na tela. O e-mail passou a ser só leitura.
@@ -16,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Carrinho do menu (`layout/navbar`):** o clique agora leva até a sacola. Antes não fazia nada na página do próprio restaurante, abria no topo vindo de outra tela e não trocava de loja vindo de outro restaurante.
 
 ### Added
+- **Mercado Pago no app (`app-return`, `mp-app-return.guard`):** quando a conexão começa no app, o retorno do Mercado Pago é entregue a ele pelo link `foodrush://mercado-pago`.
 - **Barra da sacola no celular (`restaurant-detail`):** com itens na sacola, uma barra fixa no rodapé do cardápio mostra a quantidade e o total e leva ao checkout, sem rolar a página inteira.
 
 ### Changed

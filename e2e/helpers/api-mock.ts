@@ -1079,7 +1079,11 @@ export async function setupApiMocks(page: Page, customState?: MockState): Promis
 
     if (path === '/payments/connect/callback' && method === 'POST') {
       const body = request.postDataJSON();
-      const rest = state.restaurants.find((r) => r.id === body?.restaurantId) || state.restaurants[0];
+      if (!body?.state || !body?.code) {
+        await route.fulfill({ status: 400, contentType: 'application/problem+json', body: '{}' });
+        return;
+      }
+      const rest = state.restaurants[0];
       if (rest) {
         rest.mpCollectorId = 'MP-COLLECTOR-999888';
         rest.mpConnected = true;
