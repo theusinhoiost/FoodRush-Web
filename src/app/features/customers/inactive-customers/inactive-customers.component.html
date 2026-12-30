@@ -1,0 +1,664 @@
+<div class="container mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 space-y-6">
+  <!-- Header -->
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div class="space-y-1">
+      <div class="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+        <ng-icon name="lucideUsers" class="text-sm" />
+        <span>Reativação de clientes</span>
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+        Clientes sumidos
+      </h1>
+      <p class="text-sm text-muted-foreground max-w-2xl">
+        Veja quem já pediu na sua loja e está há dias sem voltar. Chame pelo WhatsApp com uma mensagem pronta e personalizada em um clique.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      @if (availableRestaurants().length > 1) {
+        <label class="sr-only" for="inactive-restaurant-select">Selecionar restaurante</label>
+        <select
+          id="inactive-restaurant-select"
+          [ngModel]="selectedRestaurantId()"
+          (ngModelChange)="selectRestaurant($event)"
+          class="h-9 rounded-lg border border-input bg-background px-3 text-sm font-medium text-foreground shadow-xs focus:outline-none focus:ring-2 focus:ring-primary/40"
+        >
+          @for (rest of availableRestaurants(); track rest.id) {
+            <option [value]="rest.id">{{ rest.tradeName }}</option>
+          }
+        </select>
+      }
+
+      @if (selectedRestaurantId()) {
+        <button
+          hlmBtn
+          variant="outline"
+          size="sm"
+          type="button"
+          (click)="toggleTemplateEditor()"
+          class="gap-1.5"
+        >
+          <ng-icon name="lucideSlidersHorizontal" class="text-sm" />
+          <span>Modelo da mensagem</span>
+        </button>
+        <button
+          hlmBtn
+          variant="ghost"
+          size="sm"
+          type="button"
+          (click)="refreshAll()"
+          [disabled]="isLoadingList() || isLoadingSummary()"
+          title="Atualizar dados"
+          class="gap-1.5"
+        >
+          <ng-icon name="lucideRefreshCw" class="text-sm" [class.animate-spin]="isLoadingList()" />
+          <span class="hidden sm:inline">Atualizar</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Loading restaurants -->
+  @if (isLoadingRestaurants()) {
+    <app-skeleton-cards [count]="3" />
+  } @else if (restaurantsError()) {
+    <div hlmCard class="p-8 text-center space-y-3">
+      <ng-icon name="lucideAlertCircle" class="text-3xl text-destructive mx-auto" />
+      <p class="text-sm font-semibold text-foreground">
+        Não foi possível carregar suas lojas.
+      </p>
+      <button hlmBtn size="sm" type="button" (click)="loadRestaurants()">
+        Tentar novamente
+      </button>
+    </div>
+  } @else if (availableRestaurants().length === 0) {
+    <div hlmCard class="p-8 text-center space-y-3">
+      <ng-icon name="lucideStore" class="text-3xl text-muted-foreground mx-auto" />
+      <h2 class="text-lg font-bold text-foreground">Nenhum restaurante vinculado</h2>
+      <p class="text-sm text-muted-foreground max-w-md mx-auto">
+        Cadastre sua loja para acompanhar pedidos e recuperar clientes sumidos.
+      </p>
+      <a routerLink="/register/restaurant" hlmBtn size="sm">Cadastrar restaurante</a>
+    </div>
+  } @else {
+    <!-- Demo Preview Banner -->
+    @if (summary()?.demo) {
+      <div
+        data-testid="demo-preview-banner"
+        class="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs sm:text-sm text-amber-900 dark:text-amber-200"
+      >
+        <ng-icon name="lucideSparkles" class="text-base shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+        <p>
+          <strong>Modo demonstração:</strong> exibindo clientes fictícios de exemplo para você conhecer o recurso. Registrar contatos fica desativado em contas demo.
+        </p>
+      </div>
+    }
+
+    <!-- Action Feedback -->
+    @if (actionFeedback(); as feedback) {
+      <div
+        data-testid="contact-feedback"
+        class="flex items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm font-medium text-emerald-800 dark:text-emerald-200"
+      >
+        <div class="flex items-center gap-2">
+          <ng-icon name="lucideCheckCircle2" class="text-base text-emerald-600 dark:text-emerald-400 shrink-0" />
+          <span>{{ feedback }}</span>
+        </div>
+        <button
+          type="button"
+          (click)="actionFeedback.set(null)"
+          aria-label="Fechar aviso"
+          class="text-emerald-700 hover:opacity-75 dark:text-emerald-300"
+        >
+          <ng-icon name="lucideX" class="text-sm" />
+        </button>
+      </div>
+    }
+
+    <!-- Collapsible Reusable Template Editor -->
+    @if (showTemplateEditor()) {
+      <section
+        hlmCard
+        data-testid="template-editor-panel"
+        class="p-4 sm:p-5 space-y-3 border-primary/25 bg-primary/[0.03]"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-foreground">Modelo padrão da mensagem</h2>
+            <p class="text-xs text-muted-foreground">
+              Salvo para {{ selectedRestaurant()?.tradeName }}. Você ainda pode editar antes de enviar para cada cliente.
+            </p>
+          </div>
+          <button
+            hlmBtn
+            variant="ghost"
+            size="sm"
+            type="button"
+            (click)="resetTemplate()"
+            class="gap-1.5 text-xs"
+          >
+            <ng-icon name="lucideRotateCcw" class="text-xs" />
+            <span>Restaurar padrão</span>
+          </button>
+        </div>
+
+        <textarea
+          rows="3"
+          [value]="messageTemplate()"
+          (input)="onTemplateChange($any($event.target).value)"
+          aria-label="Modelo padrão de mensagem do WhatsApp"
+          class="w-full rounded-xl border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+        ></textarea>
+
+        <div class="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+          <span>Variáveis disponíveis:</span>
+          @for (token of templateVariables; track token) {
+            <button
+              type="button"
+              (click)="insertTemplateVariable(token)"
+              class="rounded-md border border-border bg-background px-2 py-0.5 font-mono text-[11px] font-semibold text-foreground hover:border-primary hover:text-primary transition-colors"
+            >
+              {{ token }}
+            </button>
+          }
+        </div>
+      </section>
+    }
+
+    <!-- Summary Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" aria-label="Resumo de clientes sumidos">
+      <button
+        type="button"
+        (click)="setDaysFilter(15)"
+        data-testid="summary-card-15"
+        class="text-left rounded-2xl border p-4 transition-all hover:shadow-sm"
+        [class.border-primary]="selectedDays() === 15"
+        [class.bg-primary/5]="selectedDays() === 15"
+        [class.border-border]="selectedDays() !== 15"
+        [class.bg-card]="selectedDays() !== 15"
+      >
+        <div class="flex items-center justify-between text-xs font-semibold text-muted-foreground">
+          <span>Sumidos há 15+ dias</span>
+          <ng-icon name="lucideClock" class="text-sm text-amber-500" />
+        </div>
+        <p class="mt-2 text-2xl sm:text-3xl font-extrabold text-foreground">
+          {{ summary()?.inactive15DaysCount ?? 0 }}
+        </p>
+        <p class="mt-1 text-xs text-muted-foreground">
+          {{ (summary()?.inactive15DaysRevenue ?? 0) | currency:'BRL':'symbol':'1.2-2' }} histórico
+        </p>
+      </button>
+
+      <button
+        type="button"
+        (click)="setDaysFilter(30)"
+        data-testid="summary-card-30"
+        class="text-left rounded-2xl border p-4 transition-all hover:shadow-sm"
+        [class.border-primary]="selectedDays() === 30"
+        [class.bg-primary/5]="selectedDays() === 30"
+        [class.border-border]="selectedDays() !== 30"
+        [class.bg-card]="selectedDays() !== 30"
+      >
+        <div class="flex items-center justify-between text-xs font-semibold text-muted-foreground">
+          <span>Sumidos há 30+ dias</span>
+          <ng-icon name="lucideClock" class="text-sm text-orange-500" />
+        </div>
+        <p class="mt-2 text-2xl sm:text-3xl font-extrabold text-foreground">
+          {{ summary()?.inactive30DaysCount ?? 0 }}
+        </p>
+        <p class="mt-1 text-xs text-muted-foreground">
+          {{ (summary()?.inactive30DaysRevenue ?? 0) | currency:'BRL':'symbol':'1.2-2' }} histórico
+        </p>
+      </button>
+
+      <button
+        type="button"
+        (click)="setDaysFilter(60)"
+        data-testid="summary-card-60"
+        class="text-left rounded-2xl border p-4 transition-all hover:shadow-sm"
+        [class.border-primary]="selectedDays() === 60"
+        [class.bg-primary/5]="selectedDays() === 60"
+        [class.border-border]="selectedDays() !== 60"
+        [class.bg-card]="selectedDays() !== 60"
+      >
+        <div class="flex items-center justify-between text-xs font-semibold text-muted-foreground">
+          <span>Sumidos há 60+ dias</span>
+          <ng-icon name="lucideClock" class="text-sm text-red-500" />
+        </div>
+        <p class="mt-2 text-2xl sm:text-3xl font-extrabold text-foreground">
+          {{ summary()?.inactive60DaysCount ?? 0 }}
+        </p>
+        <p class="mt-1 text-xs text-muted-foreground">
+          {{ (summary()?.inactive60DaysRevenue ?? 0) | currency:'BRL':'symbol':'1.2-2' }} histórico
+        </p>
+      </button>
+
+      <div
+        data-testid="summary-card-revenue"
+        class="rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-4 flex flex-col justify-between"
+      >
+        <div class="flex items-center justify-between text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+          <span>Receita em clientes parados</span>
+          <ng-icon name="lucideTrendingDown" class="text-sm" />
+        </div>
+        <p class="mt-2 text-2xl sm:text-3xl font-extrabold text-emerald-700 dark:text-emerald-300">
+          {{ activePeriodRevenue() | currency:'BRL':'symbol':'1.2-2' }}
+        </p>
+        <p class="mt-1 text-xs text-muted-foreground">
+          {{ activePeriodCount() }} {{ activePeriodCount() === 1 ? 'cliente' : 'clientes' }} sem pedir há {{ selectedDays() }}+ dias
+        </p>
+      </div>
+    </section>
+
+    <!-- Filters Bar -->
+    <section
+      class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-border bg-card px-4 py-3"
+    >
+      <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar por dias sem pedir">
+        <span class="text-xs font-semibold text-muted-foreground mr-1">Sem pedir há:</span>
+        @for (days of periodOptions; track days) {
+          <button
+            type="button"
+            (click)="setDaysFilter(days)"
+            [attr.data-testid]="'filter-days-' + days"
+            class="rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors"
+            [class.bg-primary]="selectedDays() === days"
+            [class.text-primary-foreground]="selectedDays() === days"
+            [class.bg-muted]="selectedDays() !== days"
+            [class.text-muted-foreground]="selectedDays() !== days"
+            [class.hover:text-foreground]="selectedDays() !== days"
+          >
+            {{ days }} dias
+          </button>
+        }
+      </div>
+
+      <label
+        class="inline-flex items-center gap-2.5 text-xs sm:text-sm font-medium text-foreground cursor-pointer select-none"
+      >
+        <input
+          type="checkbox"
+          data-testid="hide-recent-toggle"
+          [ngModel]="hideRecentlyContacted()"
+          (ngModelChange)="toggleHideRecentlyContacted($event)"
+          class="h-4 w-4 rounded border-input accent-primary"
+        />
+        <span>Ocultar contatados nos últimos 7 dias</span>
+      </label>
+    </section>
+
+    <!-- Error State -->
+    @if (listError(); as errorMsg) {
+      <div hlmCard class="p-6 text-center space-y-3 border-destructive/30">
+        <ng-icon name="lucideAlertCircle" class="text-2xl text-destructive mx-auto" />
+        <p class="text-sm font-medium text-foreground">{{ errorMsg }}</p>
+        <button hlmBtn variant="outline" size="sm" type="button" (click)="refreshAll()">
+          Tentar novamente
+        </button>
+      </div>
+    } @else if (isLoadingList()) {
+      <app-skeleton-cards [count]="4" />
+    } @else if (customers().length === 0) {
+      <!-- Empty States -->
+      <div hlmCard data-testid="empty-state" class="p-8 sm:p-12 text-center space-y-3">
+        @if (summary() && !summary()!.hasCompletedOrders) {
+          <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
+            <ng-icon name="lucidePackage" class="text-2xl" />
+          </div>
+          <h2 class="text-lg font-bold text-foreground">
+            Ainda não há pedidos concluídos nesta loja
+          </h2>
+          <p class="text-sm text-muted-foreground max-w-md mx-auto">
+            Conforme seus pedidos forem entregues, os clientes que ficarem {{ selectedDays() }} dias ou mais sem pedir aparecerão automaticamente aqui para você chamar de volta.
+          </p>
+        } @else {
+          <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600">
+            <ng-icon name="lucideCheckCircle2" class="text-2xl" />
+          </div>
+          <h2 class="text-lg font-bold text-foreground">
+            Nenhum cliente sumido nesse período. 🎉
+          </h2>
+          <p class="text-sm text-muted-foreground max-w-md mx-auto">
+            @if (hideRecentlyContacted()) {
+              Todos os clientes sumidos há {{ selectedDays() }}+ dias já foram contatados nos últimos 7 dias.
+            } @else {
+              Seus clientes estão voltando com frequência! Experimente alternar para 15 dias para acompanhar quem está começando a esfriar.
+            }
+          </p>
+          @if (hideRecentlyContacted()) {
+            <button
+              hlmBtn
+              variant="outline"
+              size="sm"
+              type="button"
+              (click)="toggleHideRecentlyContacted(false)"
+            >
+              Mostrar contatados recentemente
+            </button>
+          }
+        }
+      </div>
+    } @else {
+      <!-- Desktop Table -->
+      <div hlmCard class="hidden md:block overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="border-b border-border bg-muted/40 text-xs uppercase tracking-wider text-muted-foreground">
+              <tr>
+                <th class="px-4 py-3 text-left font-semibold">Cliente</th>
+                <th class="px-4 py-3 text-left font-semibold">Último pedido</th>
+                <th class="px-4 py-3 text-right font-semibold">Pedidos</th>
+                <th class="px-4 py-3 text-right font-semibold">Ticket médio</th>
+                <th class="px-4 py-3 text-left font-semibold">Prato favorito</th>
+                <th class="px-4 py-3 text-right font-semibold">Ação</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border/70">
+              @for (customer of customers(); track customer.customerId) {
+                <tr class="hover:bg-muted/30 transition-colors" [attr.data-testid]="'customer-row-' + customer.customerId">
+                  <td class="px-4 py-3.5">
+                    <div class="flex flex-col gap-1">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="font-semibold text-foreground">{{ customer.name }}</span>
+                        @if (isContactedRecently(customer.lastContactedAt)) {
+                          <span
+                            data-testid="recent-contact-badge"
+                            class="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300"
+                          >
+                            <ng-icon name="lucideCheck" class="text-xs" />
+                            {{ formatContactedAgo(customer.lastContactedAt!) }}
+                          </span>
+                        } @else if (customer.lastContactedAt) {
+                          <span class="text-[11px] text-muted-foreground">
+                            {{ formatContactedAgo(customer.lastContactedAt) }}
+                          </span>
+                        }
+                      </div>
+                      <span class="text-xs text-muted-foreground font-mono">
+                        {{ customer.phone || 'Sem telefone' }}
+                      </span>
+                    </div>
+                  </td>
+
+                  <td class="px-4 py-3.5">
+                    <div class="font-medium text-foreground">
+                      {{ customer.lastOrderAt | date:'dd/MM/yyyy' }}
+                    </div>
+                    <div class="text-xs text-amber-600 dark:text-amber-400 font-semibold">
+                      há {{ customer.daysSinceLastOrder }} {{ customer.daysSinceLastOrder === 1 ? 'dia' : 'dias' }}
+                    </div>
+                  </td>
+
+                  <td class="px-4 py-3.5 text-right font-semibold text-foreground">
+                    {{ customer.totalOrders }}
+                  </td>
+
+                  <td class="px-4 py-3.5 text-right">
+                    <div class="font-semibold text-foreground">
+                      {{ customer.averageTicket | currency:'BRL':'symbol':'1.2-2' }}
+                    </div>
+                    <div class="text-[11px] text-muted-foreground">
+                      Total {{ customer.totalSpent | currency:'BRL':'symbol':'1.2-2' }}
+                    </div>
+                  </td>
+
+                  <td class="px-4 py-3.5 text-foreground">
+                    {{ customer.favoriteDish || '—' }}
+                  </td>
+
+                  <td class="px-4 py-3.5 text-right">
+                    <button
+                      type="button"
+                      (click)="openWhatsAppModal(customer)"
+                      [disabled]="!customer.phone"
+                      data-testid="whatsapp-action-btn"
+                      class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 px-3 py-2 text-xs font-bold text-white shadow-xs transition-colors"
+                    >
+                      <ng-icon name="lucideMessageCircle" class="text-sm" />
+                      <span>Chamar no WhatsApp</span>
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Mobile Cards -->
+      <div class="md:hidden space-y-3">
+        @for (customer of customers(); track customer.customerId) {
+          <article
+            hlmCard
+            class="p-4 space-y-3"
+            [attr.data-testid]="'customer-card-' + customer.customerId"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <div class="space-y-0.5">
+                <h3 class="font-bold text-base text-foreground">{{ customer.name }}</h3>
+                <p class="text-xs text-muted-foreground font-mono">{{ customer.phone || 'Sem telefone' }}</p>
+              </div>
+              <span class="shrink-0 rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-bold text-amber-700 dark:text-amber-300">
+                há {{ customer.daysSinceLastOrder }}d
+              </span>
+            </div>
+
+            @if (isContactedRecently(customer.lastContactedAt)) {
+              <div
+                class="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300"
+              >
+                <ng-icon name="lucideCheck" class="text-xs" />
+                <span>{{ formatContactedAgo(customer.lastContactedAt!) }}</span>
+              </div>
+            }
+
+            <div class="grid grid-cols-3 gap-2 rounded-xl bg-muted/40 p-2.5 text-xs">
+              <div>
+                <span class="text-muted-foreground block">Último</span>
+                <span class="font-semibold text-foreground">{{ customer.lastOrderAt | date:'dd/MM/yy' }}</span>
+              </div>
+              <div>
+                <span class="text-muted-foreground block">Pedidos</span>
+                <span class="font-semibold text-foreground">{{ customer.totalOrders }}</span>
+              </div>
+              <div>
+                <span class="text-muted-foreground block">Ticket</span>
+                <span class="font-semibold text-foreground">{{ customer.averageTicket | currency:'BRL':'symbol':'1.2-2' }}</span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <ng-icon name="lucideUtensils" class="text-sm text-primary shrink-0" />
+              <span class="truncate">Prato favorito: <strong class="text-foreground">{{ customer.favoriteDish || '—' }}</strong></span>
+            </div>
+
+            <button
+              type="button"
+              (click)="openWhatsAppModal(customer)"
+              [disabled]="!customer.phone"
+              class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 px-4 py-2.5 text-sm font-bold text-white shadow-xs transition-colors"
+            >
+              <ng-icon name="lucideMessageCircle" class="text-base" />
+              <span>Chamar no WhatsApp</span>
+            </button>
+          </article>
+        }
+      </div>
+
+      <!-- Pagination -->
+      @if (totalPages() > 1) {
+        <div class="flex items-center justify-between gap-3 pt-2">
+          <p class="text-xs text-muted-foreground">
+            Mostrando página {{ currentPage() + 1 }} de {{ totalPages() }} ({{ totalElements() }} clientes)
+          </p>
+          <div class="flex items-center gap-2">
+            <button
+              hlmBtn
+              variant="outline"
+              size="sm"
+              type="button"
+              [disabled]="currentPage() === 0"
+              (click)="goToPage(currentPage() - 1)"
+            >
+              <ng-icon name="lucideChevronLeft" class="text-sm" />
+              <span>Anterior</span>
+            </button>
+            <button
+              hlmBtn
+              variant="outline"
+              size="sm"
+              type="button"
+              [disabled]="currentPage() + 1 >= totalPages()"
+              (click)="goToPage(currentPage() + 1)"
+            >
+              <span>Próxima</span>
+              <ng-icon name="lucideChevronRight" class="text-sm" />
+            </button>
+          </div>
+        </div>
+      }
+    }
+  }
+</div>
+
+<!-- WhatsApp Assisted Message Modal -->
+@if (activeModalCustomer(); as customer) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+    (click)="closeWhatsAppModal()"
+    data-testid="whatsapp-modal-backdrop"
+  >
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="whatsapp-modal-title"
+      data-testid="whatsapp-modal"
+      (click)="$event.stopPropagation()"
+      class="w-full max-w-lg rounded-2xl border border-border bg-card text-card-foreground shadow-2xl overflow-hidden"
+    >
+      <div class="flex items-start justify-between gap-3 border-b border-border px-5 py-4 bg-muted/30">
+        <div>
+          <h2 id="whatsapp-modal-title" class="text-base sm:text-lg font-extrabold text-foreground">
+            Chamar {{ customer.name }} no WhatsApp
+          </h2>
+          <p class="text-xs text-muted-foreground mt-0.5">
+            Último pedido há {{ customer.daysSinceLastOrder }} dias • {{ customer.favoriteDish || 'Sem prato favorito' }}
+          </p>
+        </div>
+        <button
+          type="button"
+          (click)="closeWhatsAppModal()"
+          aria-label="Fechar modal"
+          class="rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+        >
+          <ng-icon name="lucideX" class="text-lg" />
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        @if (isContactedRecently(customer.lastContactedAt)) {
+          <div class="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-800 dark:text-amber-200">
+            <ng-icon name="lucideAlertCircle" class="text-sm shrink-0 mt-0.5" />
+            <span>
+              {{ formatContactedAgo(customer.lastContactedAt!) }}. Confirme se deseja enviar uma nova mensagem agora.
+            </span>
+          </div>
+        }
+
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label for="whatsapp-message-input" class="text-xs font-bold text-foreground">
+              Mensagem (editável)
+            </label>
+            <button
+              type="button"
+              (click)="resetModalMessage()"
+              class="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1"
+            >
+              <ng-icon name="lucideRotateCcw" class="text-xs" />
+              <span>Restaurar sugestão</span>
+            </button>
+          </div>
+          <textarea
+            id="whatsapp-message-input"
+            data-testid="whatsapp-message-textarea"
+            rows="5"
+            [value]="modalMessage()"
+            (input)="modalMessage.set($any($event.target).value)"
+            class="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm text-foreground leading-relaxed focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+          ></textarea>
+          <p class="text-[11px] text-muted-foreground">
+            O WhatsApp abrirá em uma nova aba com a mensagem preenchida para você revisar e enviar manualmente.
+          </p>
+        </div>
+
+        @if (activeCoupons().length > 0) {
+          <div
+            data-testid="coupon-inclusion-box"
+            class="rounded-xl border border-border bg-muted/30 p-3 space-y-2.5"
+          >
+            <label class="inline-flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-foreground cursor-pointer select-none">
+              <input
+                type="checkbox"
+                data-testid="include-coupon-checkbox"
+                [ngModel]="includeCoupon()"
+                (ngModelChange)="onToggleIncludeCoupon($event)"
+                class="h-4 w-4 rounded border-input accent-emerald-600"
+              />
+              <ng-icon name="lucideTag" class="text-sm text-primary" />
+              <span>Incluir cupom ativo na mensagem</span>
+            </label>
+
+            @if (includeCoupon()) {
+              @if (activeCoupons().length > 1) {
+                <select
+                  data-testid="coupon-select"
+                  [ngModel]="selectedCouponCode()"
+                  (ngModelChange)="onSelectCouponCode($event)"
+                  class="w-full h-9 rounded-lg border border-input bg-background px-3 text-xs font-semibold text-foreground"
+                >
+                  @for (coupon of activeCoupons(); track coupon.id) {
+                    <option [value]="coupon.code">
+                      {{ coupon.code }} — {{ formatCouponLabel(coupon) }}
+                    </option>
+                  }
+                </select>
+              } @else if (selectedCoupon(); as coupon) {
+                <p class="text-xs text-muted-foreground pl-6">
+                  Código: <strong class="font-mono text-foreground">{{ coupon.code }}</strong> ({{ formatCouponLabel(coupon) }})
+                </p>
+              }
+            }
+          </div>
+        }
+
+        @if (modalError(); as err) {
+          <p class="text-xs font-semibold text-destructive" role="alert">{{ err }}</p>
+        }
+      </div>
+
+      <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 border-t border-border px-5 py-3.5 bg-muted/20">
+        <button
+          hlmBtn
+          variant="outline"
+          size="sm"
+          type="button"
+          (click)="closeWhatsAppModal()"
+          [disabled]="isSubmittingContact()"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          data-testid="confirm-open-whatsapp-btn"
+          (click)="confirmOpenWhatsApp()"
+          [disabled]="isSubmittingContact() || !modalMessage().trim()"
+          class="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 px-4 py-2 text-sm font-bold text-white shadow-xs transition-colors"
+        >
+          <ng-icon name="lucideExternalLink" class="text-sm" />
+          <span>{{ isSubmittingContact() ? 'Registrando...' : 'Abrir WhatsApp' }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+}

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Clientes sumidos (`/clientes-sumidos`, `features/customers/inactive-customers`, `core/services/inactive-customer.service.ts`):**
+  - Nova tela no menu de restaurantes e administradores com cards de resumo (sumidos há 15/30/60 dias + receita histórica parada), filtro por período e toggle "ocultar contatados nos últimos 7 dias".
+  - Lista responsiva (tabela no desktop, cards no celular) com último pedido, dias sem pedir, total de pedidos, ticket médio, prato favorito e badge de contato recente.
+  - Modal de envio assistido pelo WhatsApp (`https://wa.me/<telefone>?text=<mensagem>`) com mensagem editável, modelo personalizável por loja (`{nome}`, `{pratoFavorito}`, `{restaurante}`, `{linkCardapio}`), checkbox opcional para incluir cupom ativo existente e registro do contato via `POST /restaurants/{id}/customers/{customerId}/contacted` (bloqueado com aviso amigável em contas demo).
+  - Adicionados testes unitários (`inactive-customer.service.spec.ts`, `inactive-customers.component.spec.ts`) e E2E (`e2e/inactive-customers.spec.ts`).
+
 ### Fixed
 - **Conexão com o Mercado Pago (`payment.service`):** envia à API o `state` aleatório e de uso único, no lugar do ID da loja. Exige a versão da API com `V42`.
 - **Pratos pausados (`restaurant-detail`):** continuam visíveis para quem gerencia a loja, que pode reativá-los. Antes sumiam ao recarregar a página.
