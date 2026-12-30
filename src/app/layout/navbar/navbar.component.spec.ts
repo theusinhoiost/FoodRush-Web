@@ -90,8 +90,8 @@ describe('NavbarComponent (painel de notificações)', () => {
     const expected: [string | null, string[]][] = [
       ['COURIER', ['Entregas', 'Restaurantes', 'Meus Pedidos']],
       ['CLIENT', ['Restaurantes', 'Meus Pedidos', 'Indique']],
-      ['RESTAURANT', ['Painel KDS', 'Restaurantes']],
-      ['ADMIN', ['Superadmin', 'Painel KDS', 'Restaurantes']],
+      ['RESTAURANT', ['Painel KDS', 'Clientes sumidos', 'Restaurantes']],
+      ['ADMIN', ['Superadmin', 'Painel KDS', 'Clientes sumidos', 'Restaurantes']],
       [null, ['Restaurantes', 'Planos', 'Indique', 'Seja Parceiro']],
     ];
     for (const [profile, links] of expected) {

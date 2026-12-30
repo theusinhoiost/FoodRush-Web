@@ -68,7 +68,7 @@ A interface adapta menus, ações e formulários automaticamente conforme o pape
   - Não visualiza botões administrativos de cardápio (adicionar/pausar/excluir prato) nem o Painel KDS.
 - **`RESTAURANT` (Restaurante Parceiro)**:
   - Gerencia o cardápio da loja (adicionar novos pratos, pausar/ativar disponibilidade e excluir itens) e alterna status da loja (Abrir/Fechar Loja).
-  - Opera o **Painel KDS** (`/kds`) para preparo e despacho de pedidos.
+  - Opera o **Painel KDS** (`/kds`) para preparo e despacho de pedidos e acompanha **Clientes sumidos** (`/clientes-sumidos`) para reativação manual via WhatsApp.
   - Convida entregadores em **Meu Perfil** e escolhe quem leva cada pedido no KDS. É opcional: sem equipe, a própria loja avança o pedido até a entrega.
   - O link e banner de "Seja Parceiro" são ocultados para contas que já possuem perfil de restaurante.
 - **`COURIER` (Entregador)**:
@@ -112,6 +112,7 @@ src/
 | `/restaurants/:id` | `RestaurantDetailComponent` | Cardápio, carrinho, checkout e gestão de pratos | Público (Gestão: `RESTAURANT` / `ADMIN`) |
 | `/orders` | `OrderListComponent` | Histórico de pedidos do cliente autenticado | Autenticado |
 | `/kds` | `OrderListComponent` | Painel KDS para fila de cozinha e entregas | `RESTAURANT`, `ADMIN` |
+| `/clientes-sumidos` | `InactiveCustomersComponent` | Clientes inativos (15/30/60 dias) com reativação assistida pelo WhatsApp | `RESTAURANT`, `ADMIN` |
 | `/entregas` | `DeliveriesComponent` | Entregas disponíveis e em andamento, ganhos e histórico | `COURIER` |
 | `/entregador/convite/:token` | `CourierInviteComponent` | Entrada na equipe por convite | Público |
 | `/orders/:id` | `OrderDetailComponent` | Rastreamento detalhado e linha do tempo do pedido | Autenticado |

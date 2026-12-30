@@ -40,6 +40,14 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'clientes-sumidos',
+    canActivate: [kdsGuard],
+    loadComponent: () =>
+      import('./features/customers/inactive-customers/inactive-customers.component').then(
+        (m) => m.InactiveCustomersComponent
+      ),
+  },
+  {
     path: 'entregas',
     canActivate: [courierGuard],
     loadComponent: () =>

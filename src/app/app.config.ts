@@ -67,6 +67,12 @@ import {
   lucidePercent,
   lucideTag,
   lucideGift,
+  lucideUsers,
+  lucideMessageCircle,
+  lucideRotateCcw,
+  lucideAlertCircle,
+  lucideSlidersHorizontal,
+  lucideTrendingDown,
 } from '@ng-icons/lucide';
 
 registerLocaleData(localePt);
@@ -138,6 +144,12 @@ export const appConfig: ApplicationConfig = {
       lucidePercent,
       lucideTag,
       lucideGift,
+      lucideUsers,
+      lucideMessageCircle,
+      lucideRotateCcw,
+      lucideAlertCircle,
+      lucideSlidersHorizontal,
+      lucideTrendingDown,
     }),
   ],
 };

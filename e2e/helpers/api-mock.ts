@@ -13,6 +13,12 @@ export interface MockState {
   courierOnline?: boolean;
   /** Conta demo: a API recusa alterações e devolve dados de exemplo. */
   demoCourier?: boolean;
+  /** Clientes sumidos por restaurante para testes E2E. */
+  inactiveCustomersByRestaurant?: Record<string, any[]>;
+  /** Cupons por restaurante para testes E2E. */
+  couponsByRestaurant?: Record<string, any[]>;
+  /** Conta demo de restaurante: bloqueia POST de contato com 403 demo-mode. */
+  demoRestaurant?: boolean;
 }
 
 export function createInitialMockState(): MockState {
@@ -1530,6 +1536,115 @@ export async function setupApiMocks(page: Page, customState?: MockState): Promis
           'Cache-Control': 'no-cache',
         },
         body: sseBody,
+      });
+      return;
+    }
+
+    // 22. INACTIVE CUSTOMERS (CLIENTES SUMIDOS) & RESTAURANT COUPONS
+    const restCouponsMatch = path.match(/^\/coupons\/restaurant\/([^/]+)$/);
+    if (restCouponsMatch && method === 'GET') {
+      const restId = restCouponsMatch[1];
+      const coupons = state.couponsByRestaurant?.[restId] ?? [];
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(coupons),
+      });
+      return;
+    }
+
+    const inactiveSummaryMatch = path.match(/^\/restaurants\/([^/]+)\/customers\/inactive\/summary$/);
+    if (inactiveSummaryMatch && method === 'GET') {
+      const restId = inactiveSummaryMatch[1];
+      const list = state.inactiveCustomersByRestaurant?.[restId] ?? [];
+      const sum = (minDays: number) =>
+        list.filter((c: any) => c.daysSinceLastOrder >= minDays);
+      const rev = (items: any[]) =>
+        Number(items.reduce((acc: number, c: any) => acc + (c.totalSpent || 0), 0).toFixed(2));
+      const c15 = sum(15);
+      const c30 = sum(30);
+      const c60 = sum(60);
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          inactive15DaysCount: c15.length,
+          inactive15DaysRevenue: rev(c15),
+          inactive30DaysCount: c30.length,
+          inactive30DaysRevenue: rev(c30),
+          inactive60DaysCount: c60.length,
+          inactive60DaysRevenue: rev(c60),
+          hasCompletedOrders: list.length > 0 || state.orders.some((o: any) => o.restaurantId === restId && o.status === 'DELIVERED'),
+          demo: Boolean(state.demoRestaurant),
+        }),
+      });
+      return;
+    }
+
+    const inactiveListMatch = path.match(/^\/restaurants\/([^/]+)\/customers\/inactive$/);
+    if (inactiveListMatch && method === 'GET') {
+      const restId = inactiveListMatch[1];
+      const days = Number(url.searchParams.get('days') || '30');
+      const hideRecent = url.searchParams.get('hideRecentlyContacted') === 'true';
+      const pageNum = Number(url.searchParams.get('page') || '0');
+      const sizeNum = Number(url.searchParams.get('size') || '20');
+      const recentCutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
+      const filtered = (state.inactiveCustomersByRestaurant?.[restId] ?? [])
+        .filter((c: any) => c.daysSinceLastOrder >= days)
+        .filter((c: any) => {
+          if (!hideRecent || !c.lastContactedAt) return true;
+          return new Date(c.lastContactedAt).getTime() < recentCutoff;
+        })
+        .sort((a: any, b: any) => a.daysSinceLastOrder - b.daysSinceLastOrder);
+      const from = pageNum * sizeNum;
+      const content = filtered.slice(from, from + sizeNum);
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          content,
+          page: pageNum,
+          size: sizeNum,
+          totalElements: filtered.length,
+          totalPages: Math.max(1, Math.ceil(filtered.length / sizeNum)),
+          first: pageNum === 0,
+          last: from + sizeNum >= filtered.length,
+        }),
+      });
+      return;
+    }
+
+    const markContactedMatch = path.match(/^\/restaurants\/([^/]+)\/customers\/([^/]+)\/contacted$/);
+    if (markContactedMatch && method === 'POST') {
+      if (state.demoRestaurant) {
+        await route.fulfill({
+          status: 403,
+          contentType: 'application/problem+json',
+          body: JSON.stringify({
+            type: 'https://api.foodrush.com/errors/demo-mode',
+            title: 'Modo Demonstração',
+            status: 403,
+            detail: 'Esta ação está desativada no modo demonstração. Nenhuma alteração foi salva.',
+          }),
+        });
+        return;
+      }
+      const [, restId, customerId] = markContactedMatch;
+      const nowIso = new Date().toISOString();
+      const target = (state.inactiveCustomersByRestaurant?.[restId] ?? []).find(
+        (c: any) => c.customerId === customerId
+      );
+      if (target) {
+        target.lastContactedAt = nowIso;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          restaurantId: restId,
+          customerId,
+          lastContactedAt: nowIso,
+        }),
       });
       return;
     }

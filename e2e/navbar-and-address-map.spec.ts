@@ -144,7 +144,7 @@ test('login mostra a tela de carregamento até a conta chegar, sem piscar o menu
   await expect(loading).toHaveCount(0);
   await expect(page).toHaveURL(/\/restaurants/);
   await expect(page.locator('header')).not.toContainText('RESTAURANT');
-  await expect(menu).toHaveText(['Painel KDS', 'Restaurantes']);
+  await expect(menu).toHaveText(['Painel KDS', 'Clientes sumidos', 'Restaurantes']);
 });
 
 test('a tela de carregamento some quando a senha está errada ou a conta não carrega', async ({ page }) => {
